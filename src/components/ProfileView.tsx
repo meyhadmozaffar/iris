@@ -5,7 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Post } from '../data/types';
 import { useToggleFollow } from '../hooks/useActions';
-import { artworkById, exhibitionById, exhibitionDates, userOf, useStore, venueById } from '../store';
+import { artworkById, exhibitionById, exhibitionDates, userOf, usePostScope, useStore, venueById } from '../store';
 import { colors, fonts, radius } from '../theme';
 import { ArtImage } from './ArtImage';
 import { GalleryGrid, GalleryWall } from './GalleryWall';
@@ -33,6 +33,7 @@ function badgesFor(seen: Post[]) {
 
 export function ProfileView({ userId, onBack }: { userId: string; onBack?: () => void }) {
   const { posts, me, following, wantToSee, setWallLayout, followerCount, followingCount: countFollowing } = useStore();
+  usePostScope('member', userId);
   const toast = useToast();
   const toggleFollow = useToggleFollow();
   const [view, setView] = useState<View_>('wall');
