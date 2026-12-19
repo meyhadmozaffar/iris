@@ -23,7 +23,7 @@ export interface SearchTarget {
 export function showHaystack(exhibitionId: string) {
   const e = exhibitionById[exhibitionId];
   const v = venueById[e.venueId];
-  return [e.title, v.name, v.city, ...e.tags, ...e.artworkIds.map((a) => artworkById[a].artist)].join(' ').toLowerCase();
+  return [e.title, v.name, v.city, ...e.tags, ...e.artworkIds.flatMap((a) => [artworkById[a].artist, artworkById[a].title])].join(' ').toLowerCase();
 }
 
 /** Live suggestions while typing, grouped the way the dropdown shows them. */
