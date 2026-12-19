@@ -103,17 +103,15 @@ function load(id: string) {
 /** What an <Image> should load for a photo: saved photos are fetched (once) from Firestore. */
 export function usePhotoUri(uri: string | undefined): string | undefined {
   const id = uri && storedId(uri);
-  const [loaded, setLoaded] = useState<string | undefined>(() => (id ? cache.get(id) : undefined));
+  const [loaded, setLoaded] = useState<{ id: string; uri: string }>();
+  const cached = id ? cache.get(id) : undefined;
   useEffect(() => {
-    if (!id) return;
-    const hit = cache.get(id);
-    if (hit) return setLoaded(hit);
-    setLoaded(undefined);
+    if (!id || cached) return;
     let live = true;
-    load(id).then((u) => live && setLoaded(u));
+    (cache.has(id) ? Promise.resolve(cache.get(id)) : load(id)).then((uri) => { if (live && uri) setLoaded({ id, uri }); });
     return () => {
       live = false;
     };
-  }, [id]);
-  return id ? loaded : uri;
+  }, [id, cached]);
+  return id ? (loaded?.id === id ? loaded.uri : cached) : uri;
 }

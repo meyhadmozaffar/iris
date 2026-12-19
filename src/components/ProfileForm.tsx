@@ -32,22 +32,22 @@ export function ProfileForm({ existing, submitLabel, onSaved }: { existing?: Use
   const [bio, setBio] = useState(existing?.bio ?? '');
   const [photo, setPhoto] = useState<UserPhoto | undefined>(existing?.photo ?? undefined);
   const photoUri = usePhotoUri(photo?.uri);
-  const [handleState, setHandleState] = useState<HandleState>('idle');
+  const [checked, setChecked] = useState<{ handle: string; state: HandleState }>();
   const [saving, setSaving] = useState(false);
 
   const h = normalizeHandle(handle);
 
-  // Check the handle a moment after typing stops.
+  const handleState: HandleState = !h ? 'idle' : !HANDLE_PATTERN.test(h) ? 'invalid'
+    : h === existing?.handle ? 'ok' : checked?.handle === h ? checked.state : 'checking';
+
+  // Only display a lookup result for the handle it belongs to.
   useEffect(() => {
-    if (!h) return setHandleState('idle');
-    if (!HANDLE_PATTERN.test(h)) return setHandleState('invalid');
-    if (h === existing?.handle) return setHandleState('ok');
-    setHandleState('checking');
+    if (!HANDLE_PATTERN.test(h) || h === existing?.handle) return;
     let live = true;
     const t = setTimeout(() => {
       handleAvailable(h)
-        .then((ok) => live && setHandleState(ok ? 'ok' : 'taken'))
-        .catch(() => live && setHandleState('idle'));
+        .then((ok) => live && setChecked({ handle: h, state: ok ? 'ok' : 'taken' }))
+        .catch(() => live && setChecked({ handle: h, state: 'idle' }));
     }, 400);
     return () => {
       live = false;
@@ -57,11 +57,6 @@ export function ProfileForm({ existing, submitLabel, onSaved }: { existing?: Use
 
   const pickPhoto = async () => {
     try {
-      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!perm.granted) {
-        toast({ message: 'Allow photo access in Settings to add a profile photo.', icon: 'lock-closed-outline' });
-        return;
-      }
       const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.85, allowsEditing: true, aspect: [1, 1] });
       if (r.canceled || !r.assets[0]) return;
       const a = r.assets[0];
@@ -83,7 +78,7 @@ export function ProfileForm({ existing, submitLabel, onSaved }: { existing?: Use
       onSaved();
     } catch (e) {
       const taken = e instanceof Error && e.message === 'handle-taken';
-      if (taken) setHandleState('taken');
+      if (taken) setChecked({ handle: h, state: 'taken' });
       toast({ message: taken ? `@${h} was just taken. Try another.` : 'Couldn’t save your profile. Check your connection and try again.', icon: 'alert-circle-outline' });
     } finally {
       setSaving(false);
@@ -117,7 +112,7 @@ export function ProfileForm({ existing, submitLabel, onSaved }: { existing?: Use
         )}
 
         <Text style={styles.label}>Name</Text>
-        <TextInput value={name} onChangeText={setName} placeholder="e.g. Maya Chen" placeholderTextColor={colors.muted} style={styles.input} maxLength={50} autoComplete="name" textContentType="name" accessibilityLabel="Name" />
+        <TextInput defaultValue={existing?.name ?? ''} onChangeText={setName} placeholder="e.g. Maya Chen" placeholderTextColor={colors.muted} style={styles.input} maxLength={50} autoComplete="name" textContentType="name" accessibilityLabel="Name" />
 
         <Text style={styles.label}>Handle</Text>
         <View style={styles.handleRow}>
@@ -144,7 +139,7 @@ export function ProfileForm({ existing, submitLabel, onSaved }: { existing?: Use
         </Text>
 
         <Text style={styles.label}>Bio (optional)</Text>
-        <TextInput value={bio} onChangeText={(t) => setBio(t.slice(0, BIO_LIMIT))} placeholder="What do you love to see?" placeholderTextColor={colors.muted} style={[styles.input, styles.bio]} multiline accessibilityLabel="Bio" />
+        <TextInput defaultValue={existing?.bio ?? ''} maxLength={BIO_LIMIT} onChangeText={setBio} placeholder="What do you love to see?" placeholderTextColor={colors.muted} style={[styles.input, styles.bio]} multiline accessibilityLabel="Bio" />
         <Text style={[styles.hint, { textAlign: 'right' }]}>
           {bio.length}/{BIO_LIMIT}
         </Text>
@@ -178,4 +173,3 @@ const styles = StyleSheet.create({
   submitText: { color: colors.white, fontWeight: '800', fontSize: 16 },
   problem: { color: colors.muted, textAlign: 'center', marginTop: 10, fontSize: 13 },
 });
-

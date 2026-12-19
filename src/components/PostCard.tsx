@@ -1,16 +1,16 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Link, router } from 'expo-router';
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Post, REACTIONS, VERDICTS } from '../data/types';
-import { artworkById, coverPhoto, exhibitionById, postShowTitle, postWork, timeAgo, userOf, useStore, venueById, visitedLabel, withNames } from '../store';
+import { Post, REACTIONS, User, VERDICTS } from '../data/types';
+import { artworkById, coverPhoto, exhibitionById, postShowTitle, postWork, timeAgo, userOf, useReactionAction, venueById, visitedLabel, withNames } from '../store';
 import { colors, fonts, radius, shadow } from '../theme';
 import { ArtImage, postAspect } from './ArtImage';
 import { Avatar, Chip } from './ui';
 
 export function ReactionBar({ post, compact }: { post: Post; compact?: boolean }) {
-  const { toggleReaction } = useStore();
+  const toggleReaction = useReactionAction();
   const [expanded, setExpanded] = useState(!compact);
   const hidden = REACTIONS.some(({ key }) => !post.reactions[key] && post.myReaction !== key);
   return (
@@ -36,7 +36,8 @@ export function ReactionBar({ post, compact }: { post: Post; compact?: boolean }
   );
 }
 
-export function PostCard({ post, rank }: { post: Post; rank?: number }) {
+// Names, avatars and comment handles can change independently of a visit.
+export const PostCard = memo(function PostCard({ post, rank }: { post: Post; rank?: number; users: User[] }) {
   const user = userOf(post.userId);
   const exhibition = exhibitionById[post.exhibitionId];
   const venue = venueById[exhibition.venueId];
@@ -130,7 +131,7 @@ export function PostCard({ post, rank }: { post: Post; rank?: number }) {
       </View>
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   card: { backgroundColor: colors.white, borderRadius: radius.lg, marginBottom: 18, overflow: 'hidden', ...shadow },

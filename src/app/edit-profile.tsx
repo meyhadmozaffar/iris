@@ -15,7 +15,8 @@ export default function EditProfile() {
       submitLabel="Save"
       onSaved={() => {
         toast({ message: 'Profile saved', icon: 'checkmark-circle' });
-        router.canGoBack() ? router.back() : router.replace('/profile');
+        if (router.canGoBack()) router.back();
+        else router.replace('/profile');
       }}
     />
   );

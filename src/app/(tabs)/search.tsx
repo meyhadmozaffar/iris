@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { ComponentRef, useEffect, useMemo, useRef, useState } from 'react';
+import { ComponentRef, useMemo, useRef, useState } from 'react';
 import { Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -9,7 +9,6 @@ import { OnViewWidget } from '../../components/OnViewWidget';
 import { SearchDropdown } from '../../components/SearchDropdown';
 import { InviteButton } from '../../components/InviteButton';
 import { Avatar } from '../../components/ui';
-import { exhibitions } from '../../data/seed';
 import { useToggleFollow } from '../../hooks/useActions';
 import { useRecentSearches } from '../../hooks/useRecentSearches';
 import { useUserLocation } from '../../hooks/useUserLocation';
@@ -20,23 +19,33 @@ import { colors, fonts, noWebOutline, radius } from '../../theme';
 export default function Search() {
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ q?: string }>();
-  const { following, posts, users, me } = useStore();
+  const { following, posts, users, me, catalog } = useStore();
   const toggleFollow = useToggleFollow();
   const { location } = useUserLocation();
   const { recent, add, remove, clear } = useRecentSearches();
   const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
 
-  const [query, setQuery] = useState('');
+  // Native owns the live text. Reinitialize only for a programmatic replacement,
+  // so a delayed render cannot write an older query over newer keystrokes.
+  const [inputVersion, setInputVersion] = useState(0);
+  const [query, setQuery] = useState(params.q ?? '');
   /** The search actually being shown below; the input can differ while typing. */
   const [committed, setCommitted] = useState(params.q ?? '');
   const [active, setActive] = useState(false);
 
-  useEffect(() => {
+  const replaceQuery = (text: string) => {
+    setQuery(text);
+    setInputVersion((version) => version + 1);
+  };
+
+  const [lastQuery, setLastQuery] = useState(params.q);
+  if (params.q !== lastQuery) {
+    setLastQuery(params.q);
     if (params.q) {
       setCommitted(params.q);
-      setQuery(params.q);
+      replaceQuery(params.q);
     }
-  }, [params.q]);
+  }
 
   const suggestions = useMemo(() => forYou(posts, me), [posts, me]);
 
@@ -51,12 +60,12 @@ export default function Search() {
     close();
     if (t.kind === 'show' && t.id) return router.push(`/exhibition/${t.id}`);
     if (t.kind === 'user' && t.id) return router.push(`/user/${t.id}`);
-    setQuery(t.label);
+    replaceQuery(t.label);
     setCommitted(t.label);
   };
 
   const q = committed.trim().toLowerCase();
-  const shows = q ? exhibitions.filter((e) => showHaystack(e.id).includes(q)) : [];
+  const shows = useMemo(() => q ? catalog.filter((e) => showHaystack(e.id).includes(q)) : [], [q, catalog]);
   const qHandle = q.replace(/^@/, '');
   const people = users.filter((u) => u.id !== me && (u.name.toLowerCase().includes(q) || u.handle.includes(qHandle)));
   const peopleMatched = q && people.length > 0;
@@ -75,11 +84,17 @@ export default function Search() {
         <View style={[styles.search, active && styles.searchActive]}>
           <Ionicons name="search" size={18} color={colors.iris500} />
           <TextInput
+            key={inputVersion}
             ref={inputRef}
-            value={query}
+            defaultValue={committed}
+            autoCorrect={false}
+            spellCheck={false}
             onChangeText={setQuery}
             onFocus={() => setActive(true)}
-            onSubmitEditing={() => query.trim() && choose({ kind: 'query', label: query.trim() })}
+            onSubmitEditing={({ nativeEvent }) => {
+              const label = nativeEvent.text.trim();
+              if (label) choose({ kind: 'query', label });
+            }}
             returnKeyType="search"
             placeholder="Artists, museums, galleries, tags…"
             placeholderTextColor={colors.muted}
@@ -89,6 +104,7 @@ export default function Search() {
           {!!query && (
             <Pressable
               onPress={() => {
+                inputRef.current?.clear();
                 setQuery('');
                 if (!active) setCommitted('');
                 inputRef.current?.focus();
@@ -103,7 +119,7 @@ export default function Search() {
         {active && (
           <Pressable
             onPress={() => {
-              setQuery(committed);
+              replaceQuery(committed);
               close();
             }}
             hitSlop={8}

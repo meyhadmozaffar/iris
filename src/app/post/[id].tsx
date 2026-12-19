@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { ComponentRef, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { ArtImage, postAspect } from '../../components/ArtImage';
@@ -8,6 +8,7 @@ import { ReactionBar } from '../../components/PostCard';
 import { useToast } from '../../components/Toast';
 import { Avatar, Chip } from '../../components/ui';
 import { VERDICTS } from '../../data/types';
+import { isLocalPhoto } from '../../firebase/photos';
 import { haptics } from '../../feedback';
 import { artworkById, coverPhoto, exhibitionById, postShowTitle, postWork, timeAgo, userOf, useStore, venueById, visitedLabel, withNames } from '../../store';
 import { colors, fonts, noWebOutline, radius } from '../../theme';
@@ -16,6 +17,7 @@ export default function PostDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { posts, me, addComment, deleteComment, restoreComment, removePost, restorePost } = useStore();
   const toast = useToast();
+  const commentInput = useRef<ComponentRef<typeof TextInput>>(null);
   const [draft, setDraft] = useState('');
   const [shown, setShown] = useState(0);
   const post = posts.find((p) => p.id === id);
@@ -31,9 +33,14 @@ export default function PostDetail() {
   const venue = venueById[exhibition.venueId];
   const verdict = VERDICTS.find((v) => v.key === post.verdict);
 
+  // While the optimistic visit has local photos, its Firestore document does not exist yet.
+  const uploading = photos.some(({ photo }) => isLocalPhoto(photo));
+  const waitForPhotos = () => toast({ message: 'Photos are still saving. Try again in a moment.' });
   const send = () => {
     if (!draft.trim()) return;
+    if (uploading) return waitForPhotos();
     addComment(post.id, draft.trim());
+    commentInput.current?.clear();
     setDraft('');
     haptics.tap();
   };
@@ -43,7 +50,8 @@ export default function PostDetail() {
     if (!removed) return;
     haptics.warning();
     // Opened from a link there may be nothing to go back to.
-    router.canGoBack() ? router.back() : router.replace('/profile');
+    if (router.canGoBack()) router.back();
+    else router.replace('/profile');
     toast({ message: 'Post deleted', icon: 'trash-outline', actionLabel: 'Undo', onAction: () => restorePost(removed.post, removed.index) });
   };
 
@@ -119,11 +127,11 @@ export default function PostDetail() {
           </Pressable>
           {post.userId === me && (
             <View style={styles.ownerActions}>
-              <Pressable style={styles.ownerBtn} onPress={() => router.push(`/edit/${post.id}`)} accessibilityRole="button">
+              <Pressable style={styles.ownerBtn} onPress={uploading ? waitForPhotos : () => router.push(`/edit/${post.id}`)} accessibilityRole="button">
                 <Ionicons name="create-outline" size={16} color={colors.iris700} />
                 <Text style={styles.ownerBtnText}>Edit</Text>
               </Pressable>
-              <Pressable style={styles.ownerBtn} onPress={remove} accessibilityRole="button" accessibilityHint="You can undo this for a few seconds">
+              <Pressable style={styles.ownerBtn} onPress={uploading ? waitForPhotos : remove} accessibilityRole="button" accessibilityHint="You can undo this for a few seconds">
                 <Ionicons name="trash-outline" size={16} color="#B3261E" />
                 <Text style={[styles.ownerBtnText, { color: '#B3261E' }]}>Delete</Text>
               </Pressable>
@@ -172,7 +180,7 @@ export default function PostDetail() {
       </ScrollView>
       <View style={styles.inputBar}>
         <Avatar user={userOf(me)} size={30} />
-        <TextInput value={draft} onChangeText={setDraft} placeholder="Add a comment…" placeholderTextColor={colors.muted} style={styles.input} onSubmitEditing={send} returnKeyType="send" accessibilityLabel="Add a comment" />
+        <TextInput ref={commentInput} onChangeText={setDraft} placeholder="Add a comment…" placeholderTextColor={colors.muted} style={styles.input} onSubmitEditing={send} returnKeyType="send" accessibilityLabel="Add a comment" />
         <Pressable onPress={send} disabled={!draft.trim()} accessibilityRole="button">
           <Text style={[styles.post, !draft.trim() && { opacity: 0.4 }]}>Post</Text>
         </Pressable>

@@ -1,10 +1,11 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef } from 'react';
 import { Platform } from 'react-native';
 
+import { useToast } from '../components/Toast';
 import { PostPhoto } from '../data/types';
+import { loadRecord, saveRecord } from '../storage';
 
-const KEY = 'iris.logDraft.v1';
+const KEY = 'logDraft';
 const SAVE_DELAY_MS = 600;
 
 export interface LogDraft {
@@ -31,39 +32,50 @@ const hasContent = (d: Omit<LogDraft, 'savedAt'>) => !!(d.exhibitionId || d.revi
  * Keeps an unfinished Log a visit form on the device so it's waiting when the user comes back.
  * `restored` is the draft found on launch (once); `save` debounces; `clear` runs after posting.
  */
-export function useLogDraft(enabled: boolean) {
-  const [restored, setRestored] = useState<LogDraft | null>(null);
+export function useLogDraft(enabled: boolean, restore: (value: LogDraft) => void) {
+  const onRestore = useEffectEvent(restore);
+  const toast = useToast();
+  const report = useCallback(() => toast({ message: 'Could not access local draft.' }), [toast]);
+  const loaded = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  useLayoutEffect(() => () => clearTimeout(timer.current), []);
 
   useEffect(() => {
     if (!enabled) return;
-    AsyncStorage.getItem(KEY)
-      .then((raw) => raw && setRestored(JSON.parse(raw)))
-      .catch(() => {});
-    return () => clearTimeout(timer.current);
-  }, [enabled]);
+    let active = true;
+    loadRecord(KEY).then((raw) => {
+      if (!active) return;
+      loaded.current = true;
+      if (raw) onRestore(raw);
+    }).catch(report);
+    return () => {
+      active = false;
+      loaded.current = false;
+    };
+  }, [enabled, report]);
 
   const save = useCallback(
     (draft: Omit<LogDraft, 'savedAt'>) => {
-      if (!enabled) return;
+      if (!enabled || !loaded.current) return;
       clearTimeout(timer.current);
       timer.current = setTimeout(() => {
         if (!hasContent(draft)) {
-          AsyncStorage.removeItem(KEY).catch(() => {});
+          saveRecord(KEY, null).catch(report);
           return;
         }
         // Web photo URLs are temporary blob: links that don't survive a reload, so drafts skip them there.
         const photos = Platform.OS === 'web' ? [] : draft.photos;
-        AsyncStorage.setItem(KEY, JSON.stringify({ ...draft, photos, savedAt: new Date().toISOString() })).catch(() => {});
+        saveRecord(KEY, { ...draft, photos, savedAt: new Date().toISOString() }).catch(report);
       }, SAVE_DELAY_MS);
     },
-    [enabled],
+    [enabled, report],
   );
 
   const clear = useCallback(() => {
     clearTimeout(timer.current);
-    AsyncStorage.removeItem(KEY).catch(() => {});
-  }, []);
+    saveRecord(KEY, null).catch(report);
+  }, [report]);
 
-  return { restored, save, clear, dismissRestored: () => setRestored(null) };
+  return { save, clear };
 }

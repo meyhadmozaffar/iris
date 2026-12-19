@@ -2,12 +2,11 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { exhibitions } from '../data/seed';
 import { Exhibition } from '../data/types';
 import { formatDistance } from '../featured';
 import { UserLocation } from '../hooks/useUserLocation';
 import { buildRegions } from '../mapRegions';
-import { artworkById, CLOSING_SOON_DAYS, distanceKm, exhibitionDates, isOnViewDuring, sameDay, startOfDay, venueById } from '../store';
+import { artworkById, CLOSING_SOON_DAYS, distanceKm, exhibitionDates, isOnViewDuring, sameDay, startOfDay, useStore, venueById } from '../store';
 import { colors, fonts, radius, shadow } from '../theme';
 import { ArtImage } from './ArtImage';
 import { MonthCalendar } from './MonthCalendar';
@@ -66,24 +65,44 @@ export function OnViewWidget({ location }: { location: UserLocation }) {
   const [regionId, setRegionId] = useState<string | undefined>();
   const [venueId, setVenueId] = useState<string | undefined>();
 
-  const onView = useMemo(() => exhibitions.filter((e) => isOnViewDuring(e, day, last)), [day, last]);
-  const regions = useMemo(() => buildRegions([...new Set(onView.map((e) => e.venueId))], location), [onView, location]);
+  const { catalog: exhibitions } = useStore();
+  const onView = useMemo(() => exhibitions.filter((e) => isOnViewDuring(e, day, last)), [day, last, exhibitions]);
+  const byVenue = useMemo(() => {
+    const groups = new Map<string, Exhibition[]>();
+    for (const show of onView) {
+      const group = groups.get(show.venueId) ?? [];
+      group.push(show);
+      groups.set(show.venueId, group);
+    }
+    return groups;
+  }, [onView]);
+  const regions = useMemo(() => buildRegions([...byVenue.keys()], location), [byVenue, location]);
   const region = regions.find((r) => r.id === regionId) ?? regions[0];
 
   const pins: MapPin[] = useMemo(
     () =>
       (region?.venueIds ?? []).map((vid) => {
         const v = venueById[vid];
-        const shows = onView.filter((e) => e.venueId === vid);
-        return { id: vid, lat: v.lat, lng: v.lng, title: v.name, subtitle: shows.map((s) => s.title).join(' · '), count: shows.length, closing: shows.some((s) => closingOn(s, day)) };
+        const shows = byVenue.get(vid) ?? [];
+        return { id: vid, lat: v.lat!, lng: v.lng!, title: v.name, subtitle: shows.map((s) => s.title).join(' · '), count: shows.length, closing: shows.some((s) => closingOn(s, day)) };
       }),
-    [region, onView, day],
+    [region, byVenue, day],
   );
 
-  const marks = (d: Date) => ({
-    opens: exhibitions.filter((e) => e.opens && sameDay(new Date(e.opens), d)).length,
-    closes: exhibitions.filter((e) => e.closes && sameDay(new Date(e.closes), d)).length,
-  });
+  const marks = useMemo(() => {
+    const counts = new Map<string, { opens: number; closes: number }>();
+    for (const show of exhibitions) {
+      for (const field of ['opens', 'closes'] as const) {
+        const date = show[field];
+        if (!date) continue;
+        const key = new Date(date).toDateString();
+        const count = counts.get(key) ?? { opens: 0, closes: 0 };
+        count[field]++;
+        counts.set(key, count);
+      }
+    }
+    return (day: Date) => counts.get(day.toDateString()) ?? { opens: 0, closes: 0 };
+  }, [exhibitions]);
 
   // The calendar is about run dates, so it leaves out permanent collections.
   const list = (mode === 'map' ? onView.filter((e) => (venueId ? e.venueId === venueId : region?.venueIds.includes(e.venueId))) : onView.filter((e) => e.closes))
@@ -140,7 +159,7 @@ export function OnViewWidget({ location }: { location: UserLocation }) {
               {regions.map((r, i) => (
                 <Chip
                   key={r.id}
-                  label={`${i === 0 && location.source === 'device' ? '📍 ' : ''}${r.label} · ${onView.filter((e) => r.venueIds.includes(e.venueId)).length}`}
+                  label={`${i === 0 && location.source === 'device' ? '📍 ' : ''}${r.label} · ${r.venueIds.reduce((total, id) => total + (byVenue.get(id)?.length ?? 0), 0)}`}
                   active={r.id === region?.id}
                   onPress={() => {
                     setRegionId(r.id);
@@ -208,7 +227,7 @@ export function OnViewWidget({ location }: { location: UserLocation }) {
                 {e.title}
               </Text>
               <Text style={styles.rowMeta} numberOfLines={1}>
-                {venue.name} · {formatDistance(distanceKm(location, venue))}
+                {venue.name}{venue.lat != null && venue.lng != null && ` · ${formatDistance(distanceKm(location, venue))}`}
               </Text>
               <RunBar e={e} month={mode === 'calendar' ? month : new Date(day.getFullYear(), day.getMonth(), 1)} selected={day} rangeEnd={rangeEnd} />
               <Text style={[styles.rowMeta, closing && styles.closing]}>

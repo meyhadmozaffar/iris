@@ -8,7 +8,9 @@ type IconName = keyof typeof Ionicons.glyphMap;
 
 const icon =
   (name: IconName, focusedName: IconName) =>
-  ({ color, focused, size }: { color: ColorValue; focused: boolean; size: number }) => <Ionicons name={focused ? focusedName : name} size={size} color={color as string} />;
+  function TabIcon({ color, focused, size }: { color: ColorValue; focused: boolean; size: number }) {
+    return <Ionicons name={focused ? focusedName : name} size={size} color={color as string} />;
+  };
 
 export default function TabsLayout() {
   return (

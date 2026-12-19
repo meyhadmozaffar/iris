@@ -13,7 +13,7 @@ import { colors, fonts, radius } from '../../theme';
 
 export default function ExhibitionDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { posts, wantToSee } = useStore();
+  const { posts, users, wantToSee } = useStore();
   const toggleWant = useToggleWant();
   const exhibition = exhibitionById[id];
   if (!exhibition) return <Text style={{ padding: 40 }}>Exhibition not found.</Text>;
@@ -65,7 +65,7 @@ export default function ExhibitionDetail() {
 
         <Text style={styles.section}>What people are saying ({related.length})</Text>
         {related.map((p) => (
-          <PostCard key={p.id} post={p} />
+          <PostCard users={users} key={p.id} post={p} />
         ))}
       </View>
     </ScrollView>

@@ -169,9 +169,9 @@ function FeaturedTile({ item }: { item: FeaturedItem }) {
 
 export default function Home() {
   const insets = useSafeAreaInsets();
-  const { posts, following, me } = useStore();
+  const { posts, following, me, catalog } = useStore();
   const { location, request } = useUserLocation();
-  const featured = useMemo(() => buildFeatured(posts, location, TILES_PER_ROW, me), [posts, location, me]);
+  const featured = useMemo(() => buildFeatured(catalog, posts, location, TILES_PER_ROW, me), [posts, location, catalog, me]);
 
   const friendPosts = useMemo(() => posts.filter((p) => following.has(p.userId)).sort((a, b) => b.createdAt.localeCompare(a.createdAt)), [posts, following]);
 

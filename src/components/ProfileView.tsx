@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Post } from '../data/types';
@@ -39,15 +39,17 @@ export function ProfileView({ userId, onBack }: { userId: string; onBack?: () =>
   const user = userOf(userId);
   const isMe = userId === me;
 
-  const own = posts.filter((p) => p.userId === userId);
-  // Visits someone else logged and tagged this person in also hang on their wall,
-  // unless they logged that show themselves.
-  const ownShows = new Set(own.filter((p) => p.status === 'seen').map((p) => p.exhibitionId));
-  const tagged = posts.filter((p) => p.userId !== userId && p.status === 'seen' && p.withUserIds?.includes(userId) && !ownShows.has(p.exhibitionId));
-  const mine = [...own, ...tagged];
-  const seen = mine.filter((p) => p.status === 'seen');
-  const wantIds = isMe ? [...wantToSee] : [...new Set([...(user.want ?? []), ...mine.filter((p) => p.status === 'want').map((p) => p.exhibitionId)])];
-  const { badges, venues, cities } = badgesFor(seen);
+  const { seen, wantIds, badges, venues, cities } = useMemo(() => {
+    const own = posts.filter((p) => p.userId === userId);
+    // Visits someone else logged and tagged this person in also hang on their wall,
+    // unless they logged that show themselves.
+    const ownShows = new Set(own.filter((p) => p.status === 'seen').map((p) => p.exhibitionId));
+    const tagged = posts.filter((p) => p.userId !== userId && p.status === 'seen' && p.withUserIds?.includes(userId) && !ownShows.has(p.exhibitionId));
+    const mine = [...own, ...tagged];
+    const seen = mine.filter((p) => p.status === 'seen');
+    const wantIds = isMe ? [...wantToSee] : [...new Set([...(user.want ?? []), ...mine.filter((p) => p.status === 'want').map((p) => p.exhibitionId)])];
+    return { seen, wantIds, ...badgesFor(seen) };
+  }, [posts, userId, isMe, wantToSee, user.want]);
   const followingCount = countFollowing(userId);
   const followers = followerCount(userId);
 

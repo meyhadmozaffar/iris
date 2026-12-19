@@ -32,13 +32,16 @@ export function PhotosField({ artwork, exhibitionId, value, onChange }: { artwor
       return;
     }
     try {
-      const perm = source === 'camera' ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!perm.granted) {
-        toast({ message: source === 'camera' ? 'Allow camera access in Settings to take a photo.' : 'Allow photo access in Settings to add pictures.', icon: 'lock-closed-outline' });
+      if (source === 'camera' && !(await ImagePicker.requestCameraPermissionsAsync()).granted) {
+        toast({ message: 'Allow camera access in Settings to take a photo.', icon: 'lock-closed-outline' });
         return;
       }
       const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.8, allowsMultipleSelection: source === 'library', selectionLimit: room };
-      const result = source === 'camera' ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
+      const result = source === 'camera' ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync({
+        ...options,
+        // Request a format the iOS upload resizer can decode for mixed HEIC/JPEG selections.
+        preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
+      });
       if (result.canceled || !result.assets.length) return;
 
       const next = [...value];

@@ -1,21 +1,23 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { exhibitions, logHighlights } from '../data/seed';
+import type { Exhibition } from '../data/types';
+import { logHighlights } from '../data/seed';
 import { haptics } from '../feedback';
 import { showHaystack } from '../search';
 import { artworkById, exhibitionById, exhibitionDates, isClosed, isJustClosed, shortArtist, useStore, venueById } from '../store';
 
+import { colors, fonts, noWebOutline, radius } from '../theme';
+import { AddShowForm } from './AddShowForm';
+import { ArtImage } from './ArtImage';
+
 /** Highlighted shows first, then everything on view; shows that closed this week stay at the end of their group. */
-function loggableShows() {
+function loggableShows(exhibitions: Exhibition[]) {
   const ok = exhibitions.filter((e) => !isClosed(e) || isJustClosed(e));
   const rank = (id: string) => (logHighlights.includes(id) ? logHighlights.indexOf(id) : logHighlights.length);
   return ok.map((e, i) => ({ e, i })).sort((a, b) => rank(a.e.id) - rank(b.e.id) || a.i - b.i).map(({ e }) => e);
 }
-import { colors, fonts, noWebOutline, radius } from '../theme';
-import { AddShowForm } from './AddShowForm';
-import { ArtImage } from './ArtImage';
 
 const artistsOf = (id: string) => [...new Set(exhibitionById[id].artworkIds.map((a) => artworkById[a].artist))].join(', ');
 
@@ -24,7 +26,7 @@ const artistsOf = (id: string) => [...new Set(exhibitionById[id].artworkIds.map(
  * collapses to a card with the photo that will be saved with the post.
  */
 export function ShowPicker({ value, onChange, photoNote }: { value?: string; onChange: (id: string | undefined) => void; photoNote?: string }) {
-  useStore(); // re-render when a user-added show joins the catalog
+  const { catalog: exhibitions } = useStore();
   const [query, setQuery] = useState('');
   const [adding, setAdding] = useState(false);
   const q = query.trim().toLowerCase();
@@ -130,8 +132,8 @@ export function ShowPicker({ value, onChange, photoNote }: { value?: string; onC
       ) : (
         <>
           <Text style={styles.suggestHead}>On view now</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ gap: 10, paddingHorizontal: 16 }}>
-            {loggableShows().map((e) => (
+          <FlatList horizontal data={loggableShows(exhibitions)} showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ gap: 10, paddingHorizontal: 16 }}
+            renderItem={({ item: e }) => (
               <Pressable key={e.id} onPress={() => choose(e.id)} style={styles.card} accessibilityRole="button" accessibilityLabel={`${e.title} at ${venueById[e.venueId].name}`}>
                 <ArtImage artwork={artworkById[e.artworkIds[0]]} style={styles.cardArt} />
                 <Text style={styles.cardTitle} numberOfLines={2}>
@@ -150,8 +152,8 @@ export function ShowPicker({ value, onChange, photoNote }: { value?: string; onC
                   </Text>
                 )}
               </Pressable>
-            ))}
-          </ScrollView>
+            )}
+          />
           {addLink}
         </>
       )}

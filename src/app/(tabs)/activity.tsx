@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Href, router } from 'expo-router';
-import { useMemo } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ArtImage } from '../../components/ArtImage';
@@ -59,44 +59,44 @@ export default function Activity() {
     return list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }, [posts, wantToSee, follows, me]);
 
-  const dayAgo = Date.now() - 24 * 3600_000;
+  const [dayAgo] = useState(() => Date.now() - 24 * 3600_000);
   const groups = [
-    { title: 'Today', items: items.filter((i) => new Date(i.createdAt).getTime() >= dayAgo) },
-    { title: 'Earlier', items: items.filter((i) => new Date(i.createdAt).getTime() < dayAgo) },
-  ].filter((g) => g.items.length);
+    { title: 'Today', data: items.filter((i) => new Date(i.createdAt).getTime() >= dayAgo) },
+    { title: 'Earlier', data: items.filter((i) => new Date(i.createdAt).getTime() < dayAgo) },
+  ].filter((g) => g.data.length);
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.iris50 }} contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 16, paddingBottom: 32 }}>
-      <Text style={styles.h1}>Activity</Text>
-      {groups.length === 0 && (
+    <SectionList
+      style={{ flex: 1, backgroundColor: colors.iris50 }}
+      contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 16, paddingBottom: 32 }}
+      sections={groups}
+      stickySectionHeadersEnabled={false}
+      ListHeaderComponent={<Text style={styles.h1}>Activity</Text>}
+      ListEmptyComponent={
         <View style={styles.empty}>
           <Ionicons name="notifications-outline" size={28} color={colors.iris400} />
           <Text style={styles.emptyText}>When people follow you, react to or comment on your visits, or tag you, you’ll see it here.</Text>
         </View>
+      }
+      renderSectionHeader={({ section }) => <Text style={styles.group}>{section.title}</Text>}
+      renderItem={({ item }) => (
+        <Pressable key={item.id} style={styles.row} onPress={() => router.push(item.href)}>
+          {item.user ? (
+            <Avatar user={item.user} size={40} />
+          ) : (
+            <View style={styles.iconBubble}>
+              <Ionicons name={item.icon ?? 'sparkles'} size={20} color={colors.iris700} />
+            </View>
+          )}
+          <Text style={styles.text}>
+            {item.user && <Text style={{ fontWeight: '700' }}>{item.user.name} </Text>}
+            {item.text}
+            <Text style={styles.time}> {timeAgo(item.createdAt)}</Text>
+          </Text>
+          {item.artworkId && artworkById[item.artworkId] && <ArtImage artwork={artworkById[item.artworkId]} style={styles.thumb} />}
+        </Pressable>
       )}
-      {groups.map((g) => (
-        <View key={g.title}>
-          <Text style={styles.group}>{g.title}</Text>
-          {g.items.map((item) => (
-            <Pressable key={item.id} style={styles.row} onPress={() => router.push(item.href)}>
-              {item.user ? (
-                <Avatar user={item.user} size={40} />
-              ) : (
-                <View style={styles.iconBubble}>
-                  <Ionicons name={item.icon ?? 'sparkles'} size={20} color={colors.iris700} />
-                </View>
-              )}
-              <Text style={styles.text}>
-                {item.user && <Text style={{ fontWeight: '700' }}>{item.user.name} </Text>}
-                {item.text}
-                <Text style={styles.time}> {timeAgo(item.createdAt)}</Text>
-              </Text>
-              {item.artworkId && <ArtImage artwork={artworkById[item.artworkId]} style={styles.thumb} />}
-            </Pressable>
-          ))}
-        </View>
-      ))}
-    </ScrollView>
+    />
   );
 }
 

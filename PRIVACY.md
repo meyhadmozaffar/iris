@@ -8,6 +8,8 @@ _Last updated December 2026_
 
 **What is stored, and who can see it.** Your profile (name, @handle, bio, profile photo and banner), your visits (photos, reviews, hearts, tags and who you went with), your comments and reactions, who you follow, your Want to see list, your banner artwork, your gallery wall layout and any shows you add are stored with Google Firebase, which runs Iris’s servers. Anyone using Iris can see your profile, visits, comments, reactions and follows. Iris uses no analytics or ad tracking and does not sell or share your data.
 
+**On this device.** Drafts, recent searches and records from the device-only beta are encrypted locally. Earlier visits are not automatically published to your Firebase profile. Deleting your account clears these records. Photo files are managed separately by your device.
+
 **Photos.** If you allow it, Iris reads the photos you pick, or takes a photo with the camera. Only the photos you attach to a visit or your profile are uploaded, shrunk to about 1080 pixels, and other people using Iris can see them. Deleting a visit deletes its photos.
 
 **Location.** If you allow it, Iris uses your approximate location while the app is open to sort exhibitions by distance. Your location is not stored or uploaded. If you say no, Iris uses New York as a default.

@@ -17,8 +17,9 @@ import {
   updateDoc,
   writeBatch,
 } from 'firebase/firestore';
-import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, ReactNode, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
+import { eraseData, loadState } from './storage';
 import type { WallLayout } from './components/GalleryWall';
 import { PHOTO_UPLOADS } from './config';
 import { artworks, exhibitions, venues } from './data/seed';
@@ -61,8 +62,6 @@ export interface NewExhibition {
   city: string;
   opens?: string;
   closes?: string;
-  /** Where to pin a new venue until it's reviewed (the user's location). */
-  near: { lat: number; lng: number };
 }
 
 export interface ProfileInput {
@@ -109,8 +108,7 @@ interface Store {
   followerCount: (userId: string) => number;
   followingCount: (userId: string) => number;
   wantToSee: Set<string>;
-  /** Bumps when someone adds a show, so lists built from the catalog refresh. */
-  catalogVersion: number;
+  catalog: Exhibition[];
   /** The last thing that failed to save, for a toast. Cleared by clearSyncError. */
   syncError: string;
   clearSyncError: () => void;
@@ -143,6 +141,13 @@ interface Store {
   toggleWant: (exhibitionId: string) => void;
   setWant: (exhibitionId: string, on: boolean) => void;
   setFollow: (userId: string, on: boolean) => void;
+}
+
+const ReactionContext = createContext<Store['toggleReaction'] | null>(null);
+export function useReactionAction() {
+  const action = useContext(ReactionContext);
+  if (!action) throw new Error('Missing StoreProvider');
+  return action;
 }
 
 const StoreContext = createContext<Store | null>(null);
@@ -195,13 +200,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [pending, setPending] = useState<Record<string, Post>>({});
   const [follows, setFollows] = useState<Follow[]>([]);
   const [comments, setComments] = useState<(Comment & { postId: string })[]>([]);
-  const [catalogVersion, setCatalogVersion] = useState(0);
+  const [catalog, setCatalog] = useState(() => [...exhibitions]);
+  const [localReady, setLocalReady] = useState(false);
   const [syncError, setSyncError] = useState('');
 
   const me = authed?.uid ?? '';
   const fail = useCallback((what: string) => (e: unknown) => {
     console.warn(what, e);
     setSyncError(what);
+  }, []);
+
+  useEffect(() => {
+    // Upgrade device-only data without publishing earlier private visits to Firebase.
+    loadState().catch(() => setSyncError('Local storage unavailable. Drafts and searches cannot be saved.'))
+      .finally(() => setLocalReady(true));
   }, []);
 
   // No sign-in screen: whoever opens Iris gets an account for this device automatically
@@ -217,21 +229,22 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     () =>
       onAuthStateChanged(auth, (u) => {
         setAuthed(u ? { uid: u.uid } : undefined);
-        if (!u) startAccount();
+        if (!u) {
+          setUsers([]);
+          setUsersLoaded(false);
+          setPostDocs([]);
+          setPending({});
+          setFollows([]);
+          setComments([]);
+          startAccount();
+        }
       }),
     [startAccount],
   );
 
   // Everything below is readable only when signed in (see firestore.rules).
   useEffect(() => {
-    if (!me) {
-      setUsers([]);
-      setUsersLoaded(false);
-      setPostDocs([]);
-      setFollows([]);
-      setComments([]);
-      return;
-    }
+    if (!me) return;
     const unsubs = [
       onSnapshot(
         collection(db, 'users'),
@@ -262,7 +275,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             const { exhibition, artwork, venue } = d.data() as { exhibition: Exhibition; artwork: Artwork; venue?: Venue };
             registerShow({ exhibition, artwork, venue: venue ?? undefined });
           });
-          setCatalogVersion((v) => v + 1);
+          setCatalog([...exhibitions]);
         },
         fail('Couldn’t load added shows'),
       ),
@@ -281,18 +294,24 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [comments]);
 
   const posts = useMemo(() => {
-    const live = postDocs.map(({ id, d }) => fromDoc(id, d, me, commentsByPost[id] ?? []));
+    // Posts and their shared catalog entries arrive in independent snapshots.
+    const known = new Set(catalog.map((e) => e.id));
+    const live = postDocs
+      .filter(({ d }) => known.has(d.exhibitionId) && artworkById[d.artworkId] && venueById[exhibitionById[d.exhibitionId].venueId])
+      .map(({ id, d }) => fromDoc(id, d, me, commentsByPost[id] ?? []));
     const liveIds = new Set(live.map((p) => p.id));
     const waiting = Object.values(pending).filter((p) => !liveIds.has(p.id));
     return [...waiting, ...live].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  }, [postDocs, pending, me, commentsByPost]);
+  }, [postDocs, pending, me, commentsByPost, catalog]);
 
   const postsRef = useRef(posts);
-  postsRef.current = posts;
   const docsRef = useRef(postDocs);
-  docsRef.current = postDocs;
   const commentsRef = useRef(comments);
-  commentsRef.current = comments;
+  useLayoutEffect(() => {
+    postsRef.current = posts;
+    docsRef.current = postDocs;
+    commentsRef.current = comments;
+  }, [posts, postDocs, comments]);
 
   const following = useMemo(() => new Set(follows.filter((f) => f.follower === me).map((f) => f.followee)), [follows, me]);
   const followerCount = useCallback((uid: string) => follows.filter((f) => f.followee === uid).length, [follows]);
@@ -352,6 +371,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (handle) batch.delete(doc(db, 'handles', handle));
     batch.delete(doc(db, 'users', uid));
     await batch.commit();
+    await eraseData();
     await deletePhotos(`users/${uid}/`);
     // Firebase may refuse to remove a long-lived sign-in; the data is already gone, so just leave it behind.
     await deleteUser(user).catch(() => fbSignOut(auth));
@@ -419,7 +439,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       let venueId = input.venueId;
       if (!venueId) {
         venueId = `v_${stamp}`;
-        venue = { id: venueId, name: input.venueName.trim(), city: input.city.trim() || 'Unknown city', kind: 'gallery', lat: input.near.lat, lng: input.near.lng };
+        venue = { id: venueId, name: input.venueName.trim(), city: input.city.trim() || 'Unknown city', kind: 'gallery' };
       }
       const artwork: Artwork = {
         id: `a_${stamp}`,
@@ -441,7 +461,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         userAdded: true,
       };
       registerShow({ exhibition, artwork, venue });
-      setCatalogVersion((v) => v + 1);
+      setCatalog([...exhibitions]);
       setDoc(doc(db, 'shows', exhibition.id), { exhibition, artwork, venue: venue ?? null, addedBy: me, createdAt: new Date().toISOString() }).catch(fail('Couldn’t share the show you added'));
       return exhibition.id;
     },
@@ -453,6 +473,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const toggleReaction = useCallback(
     (postId: string, key: ReactionKey) => {
       if (!me) return;
+      if (!docsRef.current.some(({ id }) => id === postId)) {
+        setSyncError('Photos are still saving. Try again in a moment.');
+        return;
+      }
       const current = postsRef.current.find((p) => p.id === postId)?.myReaction;
       updateDoc(doc(db, 'posts', postId), { [`reactions.${me}`]: current === key ? deleteField() : { key, at: new Date().toISOString() } }).catch(fail('Couldn’t save your reaction'));
     },
@@ -577,7 +601,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       followerCount,
       followingCount,
       wantToSee,
-      catalogVersion,
+      catalog,
       syncError,
       clearSyncError: () => setSyncError(''),
       retryAuth: startAccount,
@@ -601,10 +625,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setWant,
       setFollow,
     }),
-    [status, me, authed, users, posts, follows, following, followerCount, followingCount, wantToSee, catalogVersion, syncError, startAccount, handleAvailable, saveProfile, deleteAccount, deleteComment, restoreComment, addExhibition, setBanner, setBannerArtwork, setWallLayout, toggleReaction, addComment, addPost, updatePost, removePost, restorePost, toggleFollow, toggleWant, setWant, setFollow],
+    [status, me, users, posts, follows, following, followerCount, followingCount, wantToSee, catalog, syncError, startAccount, handleAvailable, saveProfile, deleteAccount, deleteComment, restoreComment, addExhibition, setBanner, setBannerArtwork, setWallLayout, toggleReaction, addComment, addPost, updatePost, removePost, restorePost, toggleFollow, toggleWant, setWant, setFollow],
   );
 
-  return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
+  return (
+    <StoreContext.Provider value={value}>
+      <ReactionContext.Provider key={me} value={toggleReaction}>{localReady && children}</ReactionContext.Provider>
+    </StoreContext.Provider>
+  );
 }
 
 export function useStore() {
@@ -671,7 +699,8 @@ export function isClosingSoon(e: Exhibition) {
 }
 
 /** Great-circle distance in kilometers. */
-export function distanceKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
+export function distanceKm(a: { lat?: number; lng?: number }, b: { lat?: number; lng?: number }) {
+  if (a.lat == null || a.lng == null || b.lat == null || b.lng == null) return Infinity;
   const rad = (x: number) => (x * Math.PI) / 180;
   const dLat = rad(b.lat - a.lat);
   const dLng = rad(b.lng - a.lng);

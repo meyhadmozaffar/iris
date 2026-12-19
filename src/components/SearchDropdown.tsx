@@ -65,6 +65,7 @@ export function SearchDropdown({
   onRemoveRecent: (t: SearchTarget) => void;
   onClearRecent: () => void;
 }) {
+  const { catalog, users, me } = useStore();
   const q = query.trim();
 
   if (!q) {
@@ -93,8 +94,7 @@ export function SearchDropdown({
     );
   }
 
-  const { users, me } = useStore();
-  const s = suggest(q, users, me);
+  const s = suggest(q, catalog, users, me);
   const groups: [string, SearchTarget[]][] = [
     ['Exhibitions', s.shows],
     ['Artists', s.artists],

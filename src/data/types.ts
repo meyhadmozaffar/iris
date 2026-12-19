@@ -1,5 +1,3 @@
-import type { ImageSourcePropType } from 'react-native';
-
 export type ReactionKey = 'heart' | 'love' | 'mind' | 'sad' | 'laugh' | 'gross';
 
 export const REACTIONS: { key: ReactionKey; emoji: string }[] = [
@@ -41,8 +39,8 @@ export interface Venue {
   name: string;
   city: string;
   kind: 'museum' | 'gallery';
-  lat: number;
-  lng: number;
+  lat?: number;
+  lng?: number;
 }
 
 export interface Artwork {
@@ -53,7 +51,7 @@ export interface Artwork {
   /** width / height */
   aspect: number;
   /** Bundled public-domain image; when missing, a stand-in is drawn from the palette. */
-  image?: ImageSourcePropType;
+  image?: number;
   palette: string[];
   /** Not a real work: stands in for an artist when the show's checklist isn't known. */
   standIn?: boolean;
