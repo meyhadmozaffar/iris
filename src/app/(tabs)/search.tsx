@@ -25,17 +25,25 @@ export default function Search() {
   const { recent, add, remove, clear } = useRecentSearches();
   const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
 
+  // Native owns the live text. Reinitialize only for a programmatic replacement,
+  // so a delayed render cannot write an older query over newer keystrokes.
+  const [inputVersion, setInputVersion] = useState(0);
   const [query, setQuery] = useState(params.q ?? '');
   /** The search actually being shown below; the input can differ while typing. */
   const [committed, setCommitted] = useState(params.q ?? '');
   const [active, setActive] = useState(false);
+
+  const replaceQuery = (text: string) => {
+    setQuery(text);
+    setInputVersion((version) => version + 1);
+  };
 
   const [lastQuery, setLastQuery] = useState(params.q);
   if (params.q !== lastQuery) {
     setLastQuery(params.q);
     if (params.q) {
       setCommitted(params.q);
-      setQuery(params.q);
+      replaceQuery(params.q);
     }
   }
 
@@ -52,7 +60,7 @@ export default function Search() {
     close();
     if (t.kind === 'show' && t.id) return router.push(`/exhibition/${t.id}`);
     if (t.kind === 'user' && t.id) return router.push(`/user/${t.id}`);
-    setQuery(t.label);
+    replaceQuery(t.label);
     setCommitted(t.label);
   };
 
@@ -73,11 +81,17 @@ export default function Search() {
         <View style={[styles.search, active && styles.searchActive]}>
           <Ionicons name="search" size={18} color={colors.iris500} />
           <TextInput
+            key={inputVersion}
             ref={inputRef}
-            value={query}
+            defaultValue={committed}
+            autoCorrect={false}
+            spellCheck={false}
             onChangeText={setQuery}
             onFocus={() => setActive(true)}
-            onSubmitEditing={() => query.trim() && choose({ kind: 'query', label: query.trim() })}
+            onSubmitEditing={({ nativeEvent }) => {
+              const label = nativeEvent.text.trim();
+              if (label) choose({ kind: 'query', label });
+            }}
             returnKeyType="search"
             placeholder="Artists, museums, galleries, tags…"
             placeholderTextColor={colors.muted}
@@ -87,6 +101,7 @@ export default function Search() {
           {!!query && (
             <Pressable
               onPress={() => {
+                inputRef.current?.clear();
                 setQuery('');
                 if (!active) setCommitted('');
                 inputRef.current?.focus();
@@ -101,7 +116,7 @@ export default function Search() {
         {active && (
           <Pressable
             onPress={() => {
-              setQuery(committed);
+              replaceQuery(committed);
               close();
             }}
             hitSlop={8}

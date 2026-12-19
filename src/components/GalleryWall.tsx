@@ -197,13 +197,18 @@ export function GalleryWall({ posts, layout, onLayoutChange }: { posts: Post[]; 
   );
 }
 
+const GRID_GAP = 3;
+
 export function GalleryGrid({ posts }: { posts: Post[] }) {
+  // Give the absolute-fill artwork a concrete square before it mounts.
+  const [width, setWidth] = useState(0);
+  const side = (width - 2 * GRID_GAP) / 3;
   return (
-    <View style={styles.grid}>
-      {posts.map((post) => {
+    <View style={styles.grid} onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
+      {side > 0 && posts.map((post) => {
         const verdict = VERDICTS.find((v) => v.key === post.verdict);
         return (
-          <Pressable key={post.id} style={styles.tile} onPress={() => router.push(`/post/${post.id}`)} accessibilityLabel={postWork(post).title}>
+          <Pressable key={post.id} style={{ width: side, height: side }} accessibilityRole="button" onPress={() => router.push(`/post/${post.id}`)} accessibilityLabel={postWork(post).title}>
             <ArtImage artwork={artworkById[post.artworkId]} photo={coverPhoto(post)} style={StyleSheet.absoluteFill} />
             {verdict && <Text style={styles.tileBadge}>{verdict.emoji}</Text>}
           </Pressable>
@@ -239,7 +244,6 @@ const styles = StyleSheet.create({
   linkMuted: { color: colors.iris700, fontWeight: '700', fontSize: 14 },
   doneBtn: { backgroundColor: colors.iris700, paddingHorizontal: 18, minHeight: 36, justifyContent: 'center', borderRadius: radius.pill },
   doneText: { color: colors.white, fontWeight: '800', fontSize: 14 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 3, borderRadius: 14, overflow: 'hidden' },
-  tile: { width: '32.6%', aspectRatio: 1 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GRID_GAP, borderRadius: 14, overflow: 'hidden' },
   tileBadge: { position: 'absolute', right: 6, bottom: 6, fontSize: 16 },
 });
