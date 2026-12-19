@@ -1,0 +1,197 @@
+import { Ionicons } from '@expo/vector-icons';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+
+import { ArtImage, postAspect } from '../../components/ArtImage';
+import { ReactionBar } from '../../components/PostCard';
+import { useToast } from '../../components/Toast';
+import { Avatar, Chip } from '../../components/ui';
+import { ME } from '../../data/seed';
+import { VERDICTS } from '../../data/types';
+import { haptics } from '../../feedback';
+import { artworkById, coverPhoto, exhibitionById, postShowTitle, postWork, timeAgo, userById, useStore, venueById, visitedLabel, withNames } from '../../store';
+import { colors, fonts, noWebOutline, radius } from '../../theme';
+
+export default function PostDetail() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { posts, addComment, removePost, restorePost } = useStore();
+  const toast = useToast();
+  const [draft, setDraft] = useState('');
+  const [shown, setShown] = useState(0);
+  const post = posts.find((p) => p.id === id);
+  if (!post) return <Text style={{ padding: 40 }}>Post not found.</Text>;
+
+  const user = userById[post.userId];
+  const artwork = artworkById[post.artworkId];
+  const photos = post.photos ?? [];
+  const current = photos[Math.min(shown, photos.length - 1)];
+  // With several photos, the heading follows the one being viewed.
+  const work = current ? { title: current.artworkTitle || 'Untitled', artist: current.artistName || 'Unknown artist', year: '' } : postWork(post);
+  const exhibition = exhibitionById[post.exhibitionId];
+  const venue = venueById[exhibition.venueId];
+  const verdict = VERDICTS.find((v) => v.key === post.verdict);
+
+  const send = () => {
+    if (!draft.trim()) return;
+    addComment(post.id, draft.trim());
+    setDraft('');
+    haptics.tap();
+  };
+
+  const remove = () => {
+    const removed = removePost(post.id);
+    if (!removed) return;
+    haptics.warning();
+    // Opened from a link there may be nothing to go back to.
+    router.canGoBack() ? router.back() : router.replace('/profile');
+    toast({ message: 'Post deleted', icon: 'trash-outline', actionLabel: 'Undo', onAction: () => restorePost(removed.post, removed.index) });
+  };
+
+  return (
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={90}>
+      <Stack.Screen options={{ title: work.title }} />
+      <ScrollView style={{ flex: 1, backgroundColor: colors.iris50 }} contentContainerStyle={{ paddingBottom: 30 }}>
+        <View style={[styles.stage, { backgroundColor: artwork.palette[0] }]}>
+          <ArtImage
+            artwork={artwork}
+            photo={current?.photo ?? coverPhoto(post)}
+            style={[styles.art, { aspectRatio: current ? current.photo.width / current.photo.height : postAspect(post, artwork) }]}
+          />
+          {photos.length > 1 && (
+            <Text style={styles.counter}>
+              {Math.min(shown, photos.length - 1) + 1} / {photos.length}
+            </Text>
+          )}
+        </View>
+        {photos.length > 1 && (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.strip}>
+            {photos.map((p, i) => (
+              <Pressable
+                key={i}
+                onPress={() => setShown(i)}
+                style={[styles.stripItem, i === shown && styles.stripItemOn]}
+                accessibilityRole="button"
+                accessibilityState={{ selected: i === shown }}
+                accessibilityLabel={`Photo ${i + 1}: ${p.artworkTitle || 'Untitled'}${p.artistName ? ` by ${p.artistName}` : ''}`}
+              >
+                <ArtImage artwork={artwork} photo={p.photo} style={styles.stripThumb} />
+                <Text style={styles.stripTitle} numberOfLines={1}>
+                  {p.artworkTitle || 'Untitled'}
+                </Text>
+                <Text style={styles.stripArtist} numberOfLines={1}>
+                  {p.artistName}
+                </Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+        )}
+        <View style={styles.swatches}>
+          {artwork.palette.map((c) => (
+            <View key={c} style={[styles.swatch, { backgroundColor: c }]} />
+          ))}
+        </View>
+
+        <View style={{ padding: 16 }}>
+          <Text style={styles.title}>{work.title}</Text>
+          <Text style={styles.meta}>
+            {work.artist}
+            {work.year ? `, ${work.year}` : ''}
+          </Text>
+          <Pressable onPress={() => router.push(`/exhibition/${exhibition.id}`)} style={styles.exRow}>
+            <Ionicons name="location-outline" size={16} color={colors.iris700} />
+            <Text style={styles.exText}>
+              {postShowTitle(post)} · {post.venueName ? post.venueName : `${venue.name}, ${venue.city}`}
+            </Text>
+          </Pressable>
+
+          <Pressable style={styles.author} onPress={() => router.push(`/user/${user.id}`)}>
+            <Avatar user={user} size={40} />
+            <View style={{ flex: 1, marginLeft: 10 }}>
+              <Text style={{ fontWeight: '700', color: colors.ink }}>{user.name}</Text>
+              <Text style={{ color: colors.muted, fontSize: 12 }}>
+                {post.status === 'want' ? 'Wants to see' : verdict ? `${verdict.emoji} ${verdict.label}` : 'Posted'} · {timeAgo(post.createdAt)} ago
+                {[withNames(post.withUserIds), visitedLabel(post)]
+                  .filter(Boolean)
+                  .map((t) => ` · ${t}`)
+                  .join('')}
+              </Text>
+            </View>
+          </Pressable>
+          {post.userId === ME && (
+            <View style={styles.ownerActions}>
+              <Pressable style={styles.ownerBtn} onPress={() => router.push(`/edit/${post.id}`)} accessibilityRole="button">
+                <Ionicons name="create-outline" size={16} color={colors.iris700} />
+                <Text style={styles.ownerBtnText}>Edit</Text>
+              </Pressable>
+              <Pressable style={styles.ownerBtn} onPress={remove} accessibilityRole="button" accessibilityHint="You can undo this for a few seconds">
+                <Ionicons name="trash-outline" size={16} color="#B3261E" />
+                <Text style={[styles.ownerBtnText, { color: '#B3261E' }]}>Delete</Text>
+              </Pressable>
+            </View>
+          )}
+          <Text style={styles.caption}>{post.caption}</Text>
+          <View style={styles.tags}>
+            {post.tags.map((t) => (
+              <Chip key={t} label={`#${t}`} />
+            ))}
+          </View>
+          <ReactionBar post={post} />
+
+          <Text style={styles.section}>Comments</Text>
+          {post.comments.length === 0 && <Text style={{ color: colors.muted }}>No comments yet. Start the conversation.</Text>}
+          {post.comments.map((c) => {
+            const u = userById[c.userId];
+            return (
+              <View key={c.id} style={styles.comment}>
+                <Avatar user={u} size={30} />
+                <View style={{ flex: 1, marginLeft: 10 }}>
+                  <Text style={{ color: colors.ink }}>
+                    <Text style={{ fontWeight: '700' }}>{u.handle}</Text> {c.text}
+                  </Text>
+                  <Text style={{ color: colors.muted, fontSize: 11, marginTop: 2 }}>{timeAgo(c.createdAt)}</Text>
+                </View>
+              </View>
+            );
+          })}
+        </View>
+      </ScrollView>
+      <View style={styles.inputBar}>
+        <Avatar user={userById[ME]} size={30} />
+        <TextInput value={draft} onChangeText={setDraft} placeholder="Add a comment…" placeholderTextColor={colors.muted} style={styles.input} onSubmitEditing={send} returnKeyType="send" accessibilityLabel="Add a comment" />
+        <Pressable onPress={send} disabled={!draft.trim()} accessibilityRole="button">
+          <Text style={[styles.post, !draft.trim() && { opacity: 0.4 }]}>Post</Text>
+        </Pressable>
+      </View>
+    </KeyboardAvoidingView>
+  );
+}
+
+const styles = StyleSheet.create({
+  stage: { padding: 24, alignItems: 'center' },
+  art: { width: '86%', maxWidth: 520, borderWidth: 6, borderColor: '#2B1F17' },
+  counter: { position: 'absolute', right: 12, bottom: 10, color: colors.white, fontWeight: '700', fontSize: 12, backgroundColor: 'rgba(30,16,54,0.6)', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10, overflow: 'hidden' },
+  strip: { gap: 10, padding: 12 },
+  stripItem: { width: 92, padding: 4, borderRadius: radius.md, borderWidth: 2, borderColor: 'transparent' },
+  stripItemOn: { borderColor: colors.iris600, backgroundColor: colors.white },
+  stripThumb: { width: '100%', height: 84, borderRadius: 8 },
+  stripTitle: { fontSize: 11, fontWeight: '700', color: colors.ink, marginTop: 4 },
+  stripArtist: { fontSize: 10, color: colors.muted },
+  swatches: { flexDirection: 'row', height: 10 },
+  swatch: { flex: 1 },
+  title: { fontFamily: fonts.serif, fontSize: 26, fontWeight: '700', fontStyle: 'italic', color: colors.ink },
+  meta: { color: colors.muted, marginTop: 2 },
+  exRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10 },
+  exText: { color: colors.iris700, fontWeight: '600', flex: 1 },
+  author: { flexDirection: 'row', alignItems: 'center', marginTop: 18 },
+  ownerActions: { flexDirection: 'row', gap: 10, marginTop: 14 },
+  ownerBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 9, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white, minHeight: 44 },
+  ownerBtnText: { fontWeight: '700', color: colors.iris700 },
+  caption: { fontSize: 16, lineHeight: 23, color: colors.ink, marginTop: 12 },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 12 },
+  section: { fontFamily: fonts.serif, fontSize: 19, fontWeight: '700', color: colors.ink, marginTop: 24, marginBottom: 10 },
+  comment: { flexDirection: 'row', marginBottom: 14 },
+  inputBar: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, paddingHorizontal: 14, backgroundColor: colors.white, borderTopWidth: 1, borderTopColor: colors.line },
+  input: { flex: 1, backgroundColor: colors.iris50, borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 9, color: colors.ink, ...noWebOutline },
+  post: { color: colors.iris700, fontWeight: '800' },
+});

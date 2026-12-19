@@ -1,0 +1,196 @@
+import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { ME } from '../data/seed';
+import { Post } from '../data/types';
+import { useToggleFollow } from '../hooks/useActions';
+import { artworkById, exhibitionById, exhibitionDates, userById, useStore, venueById } from '../store';
+import { colors, fonts, radius } from '../theme';
+import { ArtImage } from './ArtImage';
+import { GalleryGrid, GalleryWall } from './GalleryWall';
+import { ProfileBanner } from './ProfileBanner';
+import { useToast } from './Toast';
+import { Avatar, KindBadge, Segmented } from './ui';
+
+type View_ = 'wall' | 'grid' | 'want';
+
+function badgesFor(seen: Post[]) {
+  const venues = new Set(seen.map((p) => exhibitionById[p.exhibitionId].venueId));
+  const cities = new Set([...venues].map((v) => venueById[v].city));
+  const artists = seen.map((p) => artworkById[p.artworkId].artist);
+  const badges: { emoji: string; label: string; earned: boolean; hint: string }[] = [
+    { emoji: '🎟️', label: 'First Log', earned: seen.length > 0, hint: 'Log your first visit' },
+    { emoji: '🏛️', label: 'Museum Regular', earned: venues.size >= 3, hint: `${venues.size}/3 venues` },
+    { emoji: '✈️', label: 'Globetrotter', earned: cities.size >= 4, hint: `${cities.size}/4 cities` },
+    { emoji: '🌻', label: 'Van Gogh Devotee', earned: artists.filter((a) => a === 'Vincent van Gogh').length >= 2, hint: 'See 2 Van Goghs' },
+    { emoji: '🌊', label: 'Wave Rider', earned: artists.includes('Katsushika Hokusai'), hint: 'See a Hokusai' },
+    { emoji: '📐', label: 'Vitruvian', earned: artists.includes('Leonardo da Vinci'), hint: 'See a da Vinci' },
+  ];
+  return { badges, venues: venues.size, cities: cities.size };
+}
+
+export function ProfileView({ userId }: { userId: string }) {
+  const { posts, following, wantToSee, wallLayouts, setWallLayout } = useStore();
+  const toast = useToast();
+  const toggleFollow = useToggleFollow();
+  const [view, setView] = useState<View_>('wall');
+  const user = userById[userId];
+  const isMe = userId === ME;
+
+  const own = posts.filter((p) => p.userId === userId);
+  // Visits someone else logged and tagged this person in also hang on their wall,
+  // unless they logged that show themselves.
+  const ownShows = new Set(own.filter((p) => p.status === 'seen').map((p) => p.exhibitionId));
+  const tagged = posts.filter((p) => p.userId !== userId && p.status === 'seen' && p.withUserIds?.includes(userId) && !ownShows.has(p.exhibitionId));
+  const mine = [...own, ...tagged];
+  const seen = mine.filter((p) => p.status === 'seen');
+  const wantIds = isMe ? [...wantToSee] : [...new Set(mine.filter((p) => p.status === 'want').map((p) => p.exhibitionId))];
+  const { badges, venues, cities } = badgesFor(seen);
+  const followingCount = isMe ? following.size : 180 + user.name.length * 7;
+  const followers = user.followers + (!isMe && following.has(userId) ? 1 : 0);
+
+  return (
+    <ScrollView style={{ flex: 1, backgroundColor: colors.iris50 }} contentContainerStyle={{ paddingBottom: 40 }}>
+      <ProfileBanner user={user} isMe={isMe} />
+      {/* Overlaps the banner's bottom edge; box-none lets taps reach the banner's buttons. */}
+      <View style={styles.identity} pointerEvents="box-none">
+        <View style={styles.avatarRing}>
+          <Avatar user={user} size={96} />
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 10 }}>
+          <Text style={styles.name}>{user.name}</Text>
+          <KindBadge user={user} />
+        </View>
+        <Text style={styles.handle}>@{user.handle}</Text>
+        <Text style={styles.bio}>{user.bio}</Text>
+        {!isMe && (
+          <Pressable onPress={() => toggleFollow(userId)} style={[styles.follow, following.has(userId) && styles.following]} accessibilityRole="button">
+            <Text style={[styles.followText, following.has(userId) && { color: colors.iris700 }]}>{following.has(userId) ? 'Following' : 'Follow'}</Text>
+          </Pressable>
+        )}
+      </View>
+
+      <View style={{ paddingHorizontal: 16, marginTop: 18 }}>
+        <Text style={[styles.section, { marginLeft: 0 }]}>{isMe ? 'Your gallery wall' : `${user.name.split(' ')[0]}’s gallery wall`}</Text>
+        <Segmented<View_>
+          value={view}
+          onChange={setView}
+          options={[
+            { key: 'wall', label: '🖼  Wall' },
+            { key: 'grid', label: '▦  Grid' },
+            { key: 'want', label: `🔖  Want (${wantIds.length})` },
+          ]}
+        />
+        <View style={{ marginTop: 14 }}>
+          {view === 'wall' &&
+            (seen.length ? (
+              <GalleryWall
+                posts={seen}
+                layout={wallLayouts[userId]}
+                onLayoutChange={
+                  isMe
+                    ? (l) => {
+                        const before = wallLayouts[userId];
+                        setWallLayout(userId, l);
+                        toast({ message: l ? 'Wall arranged' : 'Wall reset to automatic layout', icon: 'images', actionLabel: 'Undo', onAction: () => setWallLayout(userId, before) });
+                      }
+                    : undefined
+                }
+              />
+            ) : (
+              <Empty text="Nothing on the wall yet. Log a visit to hang your first piece." />
+            ))}
+          {view === 'grid' && (seen.length ? <GalleryGrid posts={seen} /> : <Empty text="Nothing logged yet." />)}
+          {view === 'want' &&
+            (wantIds.length ? (
+              wantIds.map((id) => {
+                const ex = exhibitionById[id];
+                if (!ex) return null;
+                const venue = venueById[ex.venueId];
+                return (
+                  <Pressable key={id} style={styles.wantRow} onPress={() => router.push(`/exhibition/${id}`)}>
+                    <ArtImage artwork={artworkById[ex.artworkIds[0]]} style={styles.wantThumb} />
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.wantTitle}>{ex.title}</Text>
+                      <Text style={styles.wantMeta}>
+                        {venue.name} · {venue.city}
+                      </Text>
+                      <Text style={styles.wantMeta}>{exhibitionDates(ex)}</Text>
+                    </View>
+                    <Ionicons name="chevron-forward" size={18} color={colors.iris400} />
+                  </Pressable>
+                );
+              })
+            ) : (
+              <Empty text="No shows saved yet." />
+            ))}
+        </View>
+      </View>
+
+      <Text style={styles.section}>Badges</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 10 }}>
+        {badges.map((b) => (
+          <View key={b.label} style={[styles.badge, !b.earned && { opacity: 0.45 }]}>
+            <Text style={{ fontSize: 26 }}>{b.emoji}</Text>
+            <Text style={styles.badgeLabel}>{b.label}</Text>
+            <Text style={styles.badgeHint}>{b.earned ? 'Earned' : b.hint}</Text>
+          </View>
+        ))}
+      </ScrollView>
+
+      {/* Plain text under the badges: what they've seen, then their people. */}
+      <View style={styles.statsBlock}>
+        {[
+          [
+            [seen.length, seen.length === 1 ? 'visit' : 'visits'],
+            [venues, venues === 1 ? 'venue' : 'venues'],
+            [cities, cities === 1 ? 'city' : 'cities'],
+          ],
+          [
+            [followers.toLocaleString(), 'followers'],
+            [followingCount, 'following'],
+          ],
+        ].map((line, li) => (
+          <Text key={li} style={styles.statsLine}>
+            {line.map(([n, label], i) => (
+              <Text key={String(label)}>
+                {i > 0 && <Text style={styles.statSep}>{'  ·  '}</Text>}
+                <Text style={styles.statN}>{n}</Text>
+                {`\u00a0${label}`}
+              </Text>
+            ))}
+          </Text>
+        ))}
+      </View>
+    </ScrollView>
+  );
+}
+
+function Empty({ text }: { text: string }) {
+  return <Text style={{ color: colors.muted, textAlign: 'center', padding: 30 }}>{text}</Text>;
+}
+
+const styles = StyleSheet.create({
+  identity: { alignItems: 'center', paddingHorizontal: 24, marginTop: -48 },
+  avatarRing: { borderRadius: 54, padding: 4, backgroundColor: colors.iris50 },
+  name: { fontFamily: fonts.serif, fontSize: 26, color: colors.ink, fontWeight: '700' },
+  handle: { color: colors.muted, marginTop: 2 },
+  bio: { color: colors.ink, textAlign: 'center', marginTop: 8, lineHeight: 20 },
+  follow: { marginTop: 14, backgroundColor: colors.beard, paddingHorizontal: 28, paddingVertical: 9, borderRadius: radius.pill },
+  following: { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: colors.iris700 },
+  followText: { fontWeight: '800', color: colors.iris950 },
+  section: { fontFamily: fonts.serif, fontSize: 20, color: colors.ink, fontWeight: '700', marginLeft: 16, marginTop: 22, marginBottom: 10 },
+  badge: { width: 104, backgroundColor: colors.white, borderRadius: radius.md, padding: 10, alignItems: 'center', borderWidth: 1, borderColor: colors.line },
+  badgeLabel: { fontWeight: '700', fontSize: 12, color: colors.ink, marginTop: 4, textAlign: 'center' },
+  badgeHint: { fontSize: 11, color: colors.muted, marginTop: 2 },
+  statsBlock: { marginTop: 20, paddingHorizontal: 16, gap: 2 },
+  statsLine: { color: colors.muted, fontSize: 14, lineHeight: 22, textAlign: 'center' },
+  statN: { color: colors.ink, fontWeight: '800' },
+  statSep: { color: colors.iris300 },
+  wantRow: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.white, padding: 10, borderRadius: radius.md, marginBottom: 10, borderWidth: 1, borderColor: colors.line },
+  wantThumb: { width: 56, height: 56, borderRadius: 10 },
+  wantTitle: { fontWeight: '700', color: colors.ink, fontSize: 15 },
+  wantMeta: { color: colors.muted, fontSize: 12, marginTop: 2 },
+});

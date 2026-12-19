@@ -1,0 +1,162 @@
+import { Ionicons } from '@expo/vector-icons';
+import { Link, router } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { Post, REACTIONS, VERDICTS } from '../data/types';
+import { artworkById, coverPhoto, exhibitionById, postShowTitle, postWork, timeAgo, userById, useStore, venueById, visitedLabel, withNames } from '../store';
+import { colors, fonts, radius, shadow } from '../theme';
+import { ArtImage, postAspect } from './ArtImage';
+import { Avatar, Chip, KindBadge } from './ui';
+
+export function ReactionBar({ post, compact }: { post: Post; compact?: boolean }) {
+  const { toggleReaction } = useStore();
+  const [expanded, setExpanded] = useState(!compact);
+  const hidden = REACTIONS.some(({ key }) => !post.reactions[key] && post.myReaction !== key);
+  return (
+    <View style={styles.reactions}>
+      {REACTIONS.map(({ key, emoji }) => {
+        const count = post.reactions[key];
+        const mine = post.myReaction === key;
+        if (!expanded && !count && !mine) return null;
+        return (
+          <Pressable key={key} onPress={() => toggleReaction(post.id, key)} style={[styles.reaction, mine && styles.reactionMine]} accessibilityLabel={`React ${key}`} accessibilityState={{ selected: mine }}>
+            <Text style={styles.reactionEmoji}>{emoji}</Text>
+            {count > 0 && <Text style={[styles.reactionCount, mine && { color: colors.white }]}>{count}</Text>}
+          </Pressable>
+        );
+      })}
+      {!expanded && hidden && (
+        <Pressable onPress={() => setExpanded(true)} style={styles.reaction} accessibilityLabel="More reactions">
+          <Ionicons name="add" size={16} color={colors.iris700} />
+        </Pressable>
+      )}
+    </View>
+  );
+}
+
+export function PostCard({ post, rank }: { post: Post; rank?: number }) {
+  const user = userById[post.userId];
+  const exhibition = exhibitionById[post.exhibitionId];
+  const venue = venueById[exhibition.venueId];
+  const artwork = artworkById[post.artworkId];
+  const work = postWork(post);
+  const verdict = VERDICTS.find((v) => v.key === post.verdict);
+  const extra = [withNames(post.withUserIds), visitedLabel(post)].filter(Boolean).join(' · ');
+
+  return (
+    <View style={styles.card}>
+      <View style={styles.header}>
+        <Pressable onPress={() => router.push(`/user/${user.id}`)}>
+          <Avatar user={user} />
+        </Pressable>
+        <View style={{ flex: 1, marginLeft: 10 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <Text style={styles.name} onPress={() => router.push(`/user/${user.id}`)}>
+              {user.name}
+            </Text>
+            <KindBadge user={user} />
+          </View>
+          <Text style={styles.meta} numberOfLines={1}>
+            {post.status === 'want' ? 'wants to see' : 'saw'}{' '}
+            <Text style={styles.metaStrong} onPress={() => router.push(`/exhibition/${exhibition.id}`)}>
+              {postShowTitle(post)}
+            </Text>
+          </Text>
+          {!!extra && (
+            <Text style={styles.meta} numberOfLines={1}>
+              {extra}
+            </Text>
+          )}
+        </View>
+        {rank ? <Text style={styles.rank}>#{rank}</Text> : <Text style={styles.time}>{timeAgo(post.createdAt)}</Text>}
+      </View>
+
+      <Pressable onPress={() => router.push(`/post/${post.id}`)}>
+        <ArtImage artwork={artwork} photo={coverPhoto(post)} style={[styles.image, { aspectRatio: Math.max(postAspect(post, artwork), 0.8) }]} />
+        {(post.photos?.length ?? 0) > 1 && (
+          <View style={styles.multi}>
+            <Ionicons name="images" size={12} color={colors.white} />
+            <Text style={styles.multiText}>{post.photos!.length}</Text>
+          </View>
+        )}
+        <View style={styles.venuePill}>
+          <Ionicons name="location" size={12} color={colors.white} />
+          <Text style={styles.venuePillText}>{post.venueName ? post.venueName : `${venue.name} · ${venue.city}`}</Text>
+        </View>
+        {post.status === 'want' && (
+          <View style={[styles.verdict, { backgroundColor: colors.beard }]}>
+            <Text style={[styles.verdictText, { color: colors.iris950 }]}>🔖 Want to see</Text>
+          </View>
+        )}
+        {verdict && (
+          <View style={styles.verdict}>
+            <Text style={styles.verdictText}>
+              {verdict.emoji} {verdict.label}
+            </Text>
+          </View>
+        )}
+      </Pressable>
+
+      <View style={styles.body}>
+        <Text style={styles.artwork}>
+          <Text style={{ fontStyle: 'italic' }}>{work.title}</Text>
+          <Text style={styles.artworkBy}>
+            {'  '}
+            {work.artist}
+            {work.year ? `, ${work.year}` : ''}
+          </Text>
+        </Text>
+        <Text style={styles.caption}>{post.caption}</Text>
+        {post.tags.length > 0 && (
+          <View style={styles.tags}>
+            {post.tags.map((t) => (
+              <Chip key={t} label={`#${t}`} />
+            ))}
+          </View>
+        )}
+        <ReactionBar post={post} compact />
+        {post.comments.length > 0 && (
+          <Link href={`/post/${post.id}`} asChild>
+            <Pressable style={{ marginTop: 8 }}>
+              <Text style={styles.commentPreview} numberOfLines={1}>
+                <Text style={{ fontWeight: '700', color: colors.ink }}>{userById[post.comments[post.comments.length - 1].userId].handle}</Text>{' '}
+                {post.comments[post.comments.length - 1].text}
+              </Text>
+              {post.comments.length > 1 && <Text style={styles.viewAll}>View all {post.comments.length} comments</Text>}
+            </Pressable>
+          </Link>
+        )}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: { backgroundColor: colors.white, borderRadius: radius.lg, marginBottom: 18, overflow: 'hidden', ...shadow },
+  header: { flexDirection: 'row', alignItems: 'center', padding: 12 },
+  name: { fontWeight: '700', color: colors.ink, fontSize: 15 },
+  meta: { color: colors.muted, fontSize: 13, marginTop: 1 },
+  metaStrong: { color: colors.iris700, fontWeight: '600' },
+  time: { color: colors.muted, fontSize: 12 },
+  rank: { color: colors.iris600, fontFamily: fonts.serif, fontSize: 22, fontWeight: '700' },
+  image: { width: '100%', maxHeight: 460 },
+  multi: { position: 'absolute', left: 10, top: 10, flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(30,16,54,0.72)', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999 },
+  multiText: { color: colors.white, fontSize: 12, fontWeight: '700' },
+  venuePill: { position: 'absolute', left: 10, bottom: 10, flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(30, 16, 54, 0.72)', paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.pill },
+  venuePillText: { color: colors.white, fontSize: 12, fontWeight: '600' },
+  verdict: { position: 'absolute', right: 10, top: 10, backgroundColor: 'rgba(255,255,255,0.92)', paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.pill },
+  verdictText: { fontSize: 12, fontWeight: '700', color: colors.iris800 },
+  body: { padding: 14, paddingTop: 12 },
+  artwork: { fontFamily: fonts.serif, fontSize: 17, color: colors.ink },
+  artworkBy: { fontFamily: undefined, fontSize: 13, color: colors.muted, fontStyle: 'normal' },
+  caption: { color: colors.ink, fontSize: 15, lineHeight: 21, marginTop: 6 },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 },
+  reactions: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 12 },
+  reaction: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.pill, backgroundColor: colors.iris50, borderWidth: 1, borderColor: colors.line },
+  reactionMine: { backgroundColor: colors.iris600, borderColor: colors.iris600 },
+  reactionEmoji: { fontSize: 15 },
+  reactionCount: { fontSize: 13, fontWeight: '700', color: colors.iris800 },
+  commentPreview: { color: colors.ink, fontSize: 14 },
+  viewAll: { color: colors.muted, fontSize: 13, marginTop: 3 },
+});
