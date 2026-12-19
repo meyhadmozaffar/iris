@@ -63,6 +63,9 @@
         }
       ]
     ],
-    "scheme": "iris"
+    "scheme": "iris",
+    "experiments": {
+      "baseUrl": "/iris"
+    }
   }
 }
