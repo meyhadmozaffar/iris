@@ -1,30 +1,119 @@
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
-import { deleteObject, getDownloadURL, listAll, ref, uploadBytes, type StorageReference } from 'firebase/storage';
+import { collection, deleteDoc, doc, getDoc, getDocs, query, setDoc, where } from 'firebase/firestore';
+import { useEffect, useState } from 'react';
 
+import { PHOTO_STORE } from '../config';
 import type { UserPhoto } from '../data/types';
-import { storage } from './index';
+import { db } from './index';
 
-const MAX_EDGE = 1600;
+/**
+ * Photos are saved one of two ways (PHOTO_STORE in config.ts):
+ * - 'firestore' (free Spark plan): shrunk to a small JPEG and kept as its own document in
+ *   /photos. A post refers to it as "iris-photo:{id}", and it is only downloaded when shown.
+ * - 'storage' (Blaze plan): uploaded to Firebase Storage and referred to by its https URL.
+ */
+export const PHOTO_SCHEME = 'iris-photo:';
 
-/** True for a photo that only exists on this device (picked or taken, not uploaded yet). */
-export const isLocalPhoto = (p: UserPhoto) => !/^https?:\/\//.test(p.uri);
+/** True for a photo that only exists on this device (picked or taken, not saved yet). */
+export const isLocalPhoto = (p: UserPhoto) => !/^https?:\/\//.test(p.uri) && !p.uri.startsWith(PHOTO_SCHEME);
 
-/** Shrinks a photo to at most 1600px on its long edge, uploads it as JPEG, and returns the hosted copy. */
-export async function uploadPhoto(photo: UserPhoto, path: string): Promise<UserPhoto> {
-  const scale = Math.min(1, MAX_EDGE / Math.max(photo.width || MAX_EDGE, photo.height || MAX_EDGE));
+const storedId = (uri: string) => (uri.startsWith(PHOTO_SCHEME) ? uri.slice(PHOTO_SCHEME.length) : undefined);
+
+/** Firestore documents max out at 1 MiB; stay well under it. */
+const MAX_DATA = 700_000;
+/** Tried in order until the photo is small enough. */
+const SIZES = [
+  { edge: 1080, quality: 0.6 },
+  { edge: 900, quality: 0.55 },
+  { edge: 800, quality: 0.5 },
+  { edge: 600, quality: 0.45 },
+];
+
+async function shrink(photo: UserPhoto, edge: number, quality: number, base64: boolean) {
+  const scale = Math.min(1, edge / Math.max(photo.width || edge, photo.height || edge));
   const resize = scale < 1 ? [{ resize: { width: Math.round(photo.width * scale) } }] : [];
-  const small = await manipulateAsync(photo.uri, resize, { compress: 0.75, format: SaveFormat.JPEG });
-  const blob = await (await fetch(small.uri)).blob();
-  const target = ref(storage, path);
-  await uploadBytes(target, blob, { contentType: 'image/jpeg' });
-  return { uri: await getDownloadURL(target), width: small.width, height: small.height };
+  return manipulateAsync(photo.uri, resize, { compress: quality, format: SaveFormat.JPEG, base64 });
 }
 
-/** Deletes everything under a folder in Storage, ignoring files that are already gone. */
-export async function deleteFolder(path: string): Promise<void> {
-  const walk = async (folder: StorageReference): Promise<void> => {
-    const list = await listAll(folder);
-    await Promise.all([...list.items.map((i) => deleteObject(i).catch(() => {})), ...list.prefixes.map(walk)]);
-  };
-  await walk(ref(storage, path)).catch(() => {});
+/**
+ * Saves a photo from this device and returns the saved copy to store on a post or profile.
+ * `path` says whose it is and what it belongs to, e.g. users/{uid}/posts/{postId}/1.jpg,
+ * so deletePhotos can find everything under a post or a member.
+ */
+export async function uploadPhoto(photo: UserPhoto, path: string): Promise<UserPhoto> {
+  const owner = path.split('/')[1];
+  if (PHOTO_STORE === 'storage') {
+    const { uploadToStorage } = await import('./storagePhotos');
+    const small = await shrink(photo, 1600, 0.75, false);
+    return uploadToStorage(small, path);
+  }
+  for (const { edge, quality } of SIZES) {
+    const small = await shrink(photo, edge, quality, true);
+    const data = (small.base64 ?? '').replace(/^data:[^,]*,/, '');
+    if (!data || data.length > MAX_DATA) continue;
+    const ref = doc(collection(db, 'photos'));
+    await setDoc(ref, { owner, path, data, width: small.width, height: small.height, createdAt: new Date().toISOString() });
+    cache.set(ref.id, `data:image/jpeg;base64,${data}`);
+    return { uri: PHOTO_SCHEME + ref.id, width: small.width, height: small.height };
+  }
+  throw new Error('photo-too-large');
+}
+
+/** Deletes one saved photo (no-op for bundled or device photos). */
+export async function deletePhoto(photo: UserPhoto | undefined | null): Promise<void> {
+  const id = photo && storedId(photo.uri);
+  if (id) await deleteDoc(doc(db, 'photos', id)).catch(() => {});
+}
+
+/** Deletes every saved photo whose path starts with `prefix` (e.g. everything of a member, or of one post). */
+export async function deletePhotos(prefix: string): Promise<void> {
+  if (PHOTO_STORE === 'storage') {
+    const { deleteStorageFolder } = await import('./storagePhotos');
+    return deleteStorageFolder(prefix);
+  }
+  const owner = prefix.split('/')[1];
+  const snap = await getDocs(query(collection(db, 'photos'), where('owner', '==', owner))).catch(() => undefined);
+  if (!snap) return;
+  await Promise.all(snap.docs.filter((d) => String(d.data().path).startsWith(prefix)).map((d) => deleteDoc(d.ref).catch(() => {})));
+}
+
+// ---- Showing saved photos ----
+
+const cache = new Map<string, string>();
+const inflight = new Map<string, Promise<string | undefined>>();
+
+function load(id: string) {
+  let p = inflight.get(id);
+  if (!p) {
+    p = getDoc(doc(db, 'photos', id))
+      .then((s) => {
+        const data = s.exists() ? (s.data().data as string) : undefined;
+        if (!data) return undefined;
+        const uri = `data:image/jpeg;base64,${data}`;
+        cache.set(id, uri);
+        return uri;
+      })
+      .catch(() => undefined)
+      .finally(() => inflight.delete(id));
+    inflight.set(id, p);
+  }
+  return p;
+}
+
+/** What an <Image> should load for a photo: saved photos are fetched (once) from Firestore. */
+export function usePhotoUri(uri: string | undefined): string | undefined {
+  const id = uri && storedId(uri);
+  const [loaded, setLoaded] = useState<string | undefined>(() => (id ? cache.get(id) : undefined));
+  useEffect(() => {
+    if (!id) return;
+    const hit = cache.get(id);
+    if (hit) return setLoaded(hit);
+    setLoaded(undefined);
+    let live = true;
+    load(id).then((u) => live && setLoaded(u));
+    return () => {
+      live = false;
+    };
+  }, [id]);
+  return id ? loaded : uri;
 }

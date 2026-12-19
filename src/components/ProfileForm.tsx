@@ -5,6 +5,7 @@ import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, Pressable, Sc
 
 import { PHOTO_UPLOADS } from '../config';
 import { User, UserPhoto } from '../data/types';
+import { usePhotoUri } from '../firebase/photos';
 import { haptics } from '../feedback';
 import { avatarColorFor, HANDLE_PATTERN, normalizeHandle, useStore } from '../store';
 import { colors, noWebOutline, radius } from '../theme';
@@ -30,6 +31,7 @@ export function ProfileForm({ existing, submitLabel, onSaved }: { existing?: Use
   const handle = typedHandle ?? handleFromName(name);
   const [bio, setBio] = useState(existing?.bio ?? '');
   const [photo, setPhoto] = useState<UserPhoto | undefined>(existing?.photo ?? undefined);
+  const photoUri = usePhotoUri(photo?.uri);
   const [handleState, setHandleState] = useState<HandleState>('idle');
   const [saving, setSaving] = useState(false);
 
@@ -100,7 +102,7 @@ export function ProfileForm({ existing, submitLabel, onSaved }: { existing?: Use
       <ScrollView style={{ flex: 1, backgroundColor: colors.iris50 }} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         <Pressable onPress={PHOTO_UPLOADS ? pickPhoto : undefined} disabled={!PHOTO_UPLOADS} style={styles.photoWrap} accessibilityRole={PHOTO_UPLOADS ? 'button' : 'image'} accessibilityLabel={PHOTO_UPLOADS ? (photo ? 'Change profile photo' : 'Add a profile photo') : 'Your initials'}>
           <View style={[styles.photo, { backgroundColor: avatarColorFor(me || 'new') }]}>
-            {photo ? <Image source={{ uri: photo.uri }} style={{ width: '100%', height: '100%' }} /> : <Text style={styles.initials}>{initials}</Text>}
+            {photo && photoUri ? <Image source={{ uri: photoUri }} style={{ width: '100%', height: '100%' }} /> : <Text style={styles.initials}>{initials}</Text>}
           </View>
           {PHOTO_UPLOADS && (
             <View style={styles.photoBadge}>

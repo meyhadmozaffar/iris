@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Image, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 
 import { Artwork, Post, UserPhoto } from '../data/types';
+import { usePhotoUri } from '../firebase/photos';
 
 function seeded(id: string) {
   let h = 2166136261;
@@ -55,7 +56,9 @@ export const postAspect = (post: Post, artwork: Artwork) => {
 
 export function ArtImage({ artwork, photo, style }: { artwork: Artwork; photo?: UserPhoto; style?: StyleProp<ViewStyle> }) {
   const [failed, setFailed] = useState(false);
-  const source = photo ? { uri: photo.uri } : artwork.image;
+  const photoUri = usePhotoUri(photo?.uri);
+  // A saved photo shows the artwork's colors until it has downloaded.
+  const source = photo ? (photoUri ? { uri: photoUri } : undefined) : artwork.image;
   return (
     <View style={[{ overflow: 'hidden', backgroundColor: artwork.palette[0] }, style]}>
       <PaletteCanvas artwork={artwork} />

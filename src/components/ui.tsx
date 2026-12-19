@@ -1,10 +1,12 @@
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { User } from '../data/types';
+import { usePhotoUri } from '../firebase/photos';
 import { avatarColorFor } from '../store';
 import { colors, radius } from '../theme';
 
 export function Avatar({ user, size = 36 }: { user: User; size?: number }) {
+  const photoUri = usePhotoUri(user.photo?.uri);
   const initials = (user.name || '?')
     .split(' ')
     .map((w) => w[0])
@@ -24,8 +26,8 @@ export function Avatar({ user, size = 36 }: { user: User; size?: number }) {
         overflow: 'hidden',
       }}
     >
-      {user.photo ? (
-        <Image source={{ uri: user.photo.uri }} style={{ width: '100%', height: '100%' }} accessibilityLabel={user.name} />
+      {user.photo && photoUri ? (
+        <Image source={{ uri: photoUri }} style={{ width: '100%', height: '100%' }} accessibilityLabel={user.name} />
       ) : (
         <Text style={{ color: colors.white, fontWeight: '700', fontSize: size * 0.38 }}>{initials}</Text>
       )}

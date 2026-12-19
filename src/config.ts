@@ -19,12 +19,15 @@ export function webAppUrl() {
   return PUBLIC_WEB_URL;
 }
 
+/** Whether people can add photos to visits, their profile and banner. */
+export const PHOTO_UPLOADS = true;
+
 /**
- * Photo uploads need Firebase Storage, which requires the paid Blaze plan. On the free Spark plan
- * this stays false: visits show the show's catalog image, profiles show initials, and banners use
- * your favorite artwork. Flip to true after upgrading (and deploy storage.rules).
+ * Where photos are saved. 'firestore' works on the free Spark plan: each photo is shrunk
+ * (about 1080px) and kept as its own document. 'storage' uses Firebase Storage for full-size
+ * photos, which needs the Blaze plan and storage.rules deployed.
  */
-export const PHOTO_UPLOADS = false;
+export const PHOTO_STORE: 'firestore' | 'storage' = 'firestore';
 
 /**
  * Firebase project settings, from Firebase console → Project settings → Your apps → Web app.

@@ -24,7 +24,7 @@ import { PHOTO_UPLOADS } from './config';
 import { artworks, exhibitions, venues } from './data/seed';
 import { Artwork, Comment, Exhibition, Post, PostPhoto, ReactionKey, REACTIONS, User, UserPhoto, Venue, Verdict } from './data/types';
 import { auth, db } from './firebase';
-import { deleteFolder, isLocalPhoto, uploadPhoto } from './firebase/photos';
+import { deletePhoto, deletePhotos, isLocalPhoto, uploadPhoto } from './firebase/photos';
 
 const byId = <T extends { id: string }>(list: T[]) => Object.fromEntries(list.map((x) => [x.id, x])) as Record<string, T>;
 
@@ -316,6 +316,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (!me) throw new Error('Not signed in');
       const handle = normalizeHandle(input.handle);
       const photo = input.photo && isLocalPhoto(input.photo) ? (PHOTO_UPLOADS ? await uploadPhoto(input.photo, `users/${me}/avatar-${Date.now()}.jpg`) : undefined) : input.photo;
+      const oldPhoto = userById[me]?.photo;
       // Claim the handle and write the profile together, so two people can't end up with the same one.
       await runTransaction(db, async (tx) => {
         const handleRef = doc(db, 'handles', handle);
@@ -330,6 +331,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (current.exists()) tx.update(userRef, fields);
         else tx.set(userRef, { ...fields, photo: photo ?? null, want: [], createdAt: new Date().toISOString() });
       });
+      if (oldPhoto && oldPhoto.uri !== photo?.uri) deletePhoto(oldPhoto);
     },
     [me],
   );
@@ -350,7 +352,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (handle) batch.delete(doc(db, 'handles', handle));
     batch.delete(doc(db, 'users', uid));
     await batch.commit();
-    if (PHOTO_UPLOADS) await deleteFolder(`users/${uid}`);
+    await deletePhotos(`users/${uid}/`);
     // Firebase may refuse to remove a long-lived sign-in; the data is already gone, so just leave it behind.
     await deleteUser(user).catch(() => fbSignOut(auth));
   }, [follows]);
@@ -361,8 +363,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     (photo: UserPhoto | undefined) => {
       if (!me) return;
       (async () => {
+        const old = userById[me]?.banner;
         const banner = photo && isLocalPhoto(photo) ? (PHOTO_UPLOADS ? await uploadPhoto(photo, `users/${me}/banner-${Date.now()}.jpg`) : undefined) : photo;
         await updateDoc(doc(db, 'users', me), { banner: banner ?? deleteField() });
+        // Keep the replaced banner while Undo can still bring it back.
+        if (old && old.uri !== banner?.uri) setTimeout(() => userById[me]?.banner?.uri !== old.uri && deletePhoto(old), UNDO_WINDOW_MS);
       })().catch(fail('Couldn’t save your banner'));
     },
     [me, fail],
@@ -480,8 +485,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const hostPhotos = useCallback(
     async (postId: string, photos: PostPhoto[] | undefined) =>
       photos &&
-      Promise.all(photos.filter((p) => PHOTO_UPLOADS || !isLocalPhoto(p.photo)).map(async (p, i) => (isLocalPhoto(p.photo) ? { ...p, photo: await uploadPhoto(p.photo, `users/${me}/posts/${postId}/${Date.now()}-${i}.jpg`) } : p))),
-    [me],
+      Promise.all(
+        photos
+          .filter((p) => PHOTO_UPLOADS || !isLocalPhoto(p.photo))
+          .map(async (p, i) => {
+            if (!isLocalPhoto(p.photo)) return p;
+            // A photo that won't save is left off rather than losing the whole visit.
+            try {
+              return { ...p, photo: await uploadPhoto(p.photo, `users/${me}/posts/${postId}/${Date.now()}-${i}.jpg`) };
+            } catch (e) {
+              fail('A photo couldn’t be saved, so your visit was posted without it.')(e);
+              return undefined;
+            }
+          }),
+      ).then((list) => list.filter((p): p is PostPhoto => !!p)),
+    [me, fail],
   );
 
   const addPost = useCallback(
@@ -508,8 +526,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const updatePost = useCallback(
     (postId: string, input: NewPost) => {
+      const before = postsRef.current.find((p) => p.id === postId)?.photos ?? [];
       (async () => {
         const photos = await hostPhotos(postId, input.photos);
+        // Photos taken off the visit while editing.
+        const kept = new Set((photos ?? []).map((p) => p.photo.uri));
+        for (const p of before) if (!kept.has(p.photo.uri)) deletePhoto(p.photo);
         await updateDoc(doc(db, 'posts', postId), { ...input, photos: photos ?? deleteField(), verdict: input.verdict ?? deleteField() });
       })().catch(fail('Couldn’t save your changes'));
     },
@@ -526,7 +548,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setTimeout(async () => {
         const back = await getDoc(doc(db, 'posts', postId)).catch(() => undefined);
         if (!back || back.exists()) return;
-        if (PHOTO_UPLOADS) deleteFolder(`users/${me}/posts/${postId}`);
+        deletePhotos(`users/${me}/posts/${postId}/`);
         const batch = writeBatch(db);
         for (const c of commentsRef.current) if (c.postId === postId) batch.delete(doc(db, 'posts', postId, 'comments', c.id));
         batch.commit().catch(() => {});

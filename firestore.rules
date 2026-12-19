@@ -78,6 +78,19 @@ service cloud.firestore {
       allow read: if signedIn();
     }
 
+    // Photos on the free plan: one shrunk JPEG per document, kept under the 1 MiB document limit.
+    // Only the owner adds or removes them; they can't be changed, only replaced.
+    match /photos/{photoId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['owner', 'path', 'data', 'width', 'height', 'createdAt'])
+        && request.resource.data.owner == uid()
+        && request.resource.data.path is string && request.resource.data.path.matches('users/' + uid() + '/.*')
+        && request.resource.data.data is string && request.resource.data.data.size() <= 700000
+        && request.resource.data.width is number && request.resource.data.height is number;
+      allow delete: if signedIn() && resource.data.owner == uid();
+    }
+
     // Shows members added because they weren't listed yet.
     match /shows/{showId} {
       allow read: if signedIn();
