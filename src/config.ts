@@ -32,12 +32,12 @@ export const PHOTO_UPLOADS = false;
  * and storage.rules are what protect the data.
  */
 export const FIREBASE_CONFIG = {
-  apiKey: '',
-  authDomain: '',
-  projectId: '',
-  storageBucket: '',
-  messagingSenderId: '',
-  appId: '',
+  apiKey: 'AIzaSyDgbk46tzHsZfZAMXyleXx9nOsSFDn6NCk',
+  authDomain: 'iris-251ca.firebaseapp.com',
+  projectId: 'iris-251ca',
+  storageBucket: 'iris-251ca.firebasestorage.app',
+  messagingSenderId: '866462346148',
+  appId: '1:866462346148:web:02275f04d770947de9ef31',
 };
 
 /**
