@@ -121,3 +121,6 @@ export const ourPicks: { exhibitionId: string; label: string; note: string }[] =
   { exhibitionId: 'e_munch', label: 'Trending', note: 'Top of the Sad boi art list' },
   { exhibitionId: 'e_fields', label: 'Road trip', note: 'Van Gogh’s wheat fields and olive groves' },
 ];
+
+/** Shown first on Log a visit, in this order. Closed shows stay up for a week as "Just closed". */
+export const logHighlights = ['e_krasner_pollock', 'e_bacon_dekooning'];

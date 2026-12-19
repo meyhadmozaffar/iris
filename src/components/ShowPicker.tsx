@@ -2,10 +2,17 @@ import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { exhibitions } from '../data/seed';
+import { exhibitions, logHighlights } from '../data/seed';
 import { haptics } from '../feedback';
 import { showHaystack } from '../search';
-import { artworkById, exhibitionById, exhibitionDates, isClosed, shortArtist, useStore, venueById } from '../store';
+import { artworkById, exhibitionById, exhibitionDates, isClosed, isJustClosed, shortArtist, useStore, venueById } from '../store';
+
+/** Highlighted shows first, then everything on view; shows that closed this week stay at the end of their group. */
+function loggableShows() {
+  const ok = exhibitions.filter((e) => !isClosed(e) || isJustClosed(e));
+  const rank = (id: string) => (logHighlights.includes(id) ? logHighlights.indexOf(id) : logHighlights.length);
+  return ok.map((e, i) => ({ e, i })).sort((a, b) => rank(a.e.id) - rank(b.e.id) || a.i - b.i).map(({ e }) => e);
+}
 import { colors, fonts, noWebOutline, radius } from '../theme';
 import { AddShowForm } from './AddShowForm';
 import { ArtImage } from './ArtImage';
@@ -124,7 +131,7 @@ export function ShowPicker({ value, onChange, photoNote }: { value?: string; onC
         <>
           <Text style={styles.suggestHead}>On view now</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ gap: 10, paddingHorizontal: 16 }}>
-            {exhibitions.filter((e) => !isClosed(e)).map((e) => (
+            {loggableShows().map((e) => (
               <Pressable key={e.id} onPress={() => choose(e.id)} style={styles.card} accessibilityRole="button" accessibilityLabel={`${e.title} at ${venueById[e.venueId].name}`}>
                 <ArtImage artwork={artworkById[e.artworkIds[0]]} style={styles.cardArt} />
                 <Text style={styles.cardTitle} numberOfLines={2}>
@@ -133,9 +140,15 @@ export function ShowPicker({ value, onChange, photoNote }: { value?: string; onC
                 <Text style={styles.cardMeta} numberOfLines={1}>
                   {venueById[e.venueId].name}
                 </Text>
-                <Text style={styles.cardMeta} numberOfLines={1}>
-                  {shortArtist(artworkById[e.artworkIds[0]].artist)}
-                </Text>
+                {isClosed(e) ? (
+                  <Text style={[styles.cardMeta, styles.justClosed]} numberOfLines={1}>
+                    Just closed
+                  </Text>
+                ) : (
+                  <Text style={styles.cardMeta} numberOfLines={1}>
+                    {[...new Set(e.artworkIds.map((a) => shortArtist(artworkById[a].artist)))].join(' & ')}
+                  </Text>
+                )}
               </Pressable>
             ))}
           </ScrollView>
@@ -154,6 +167,7 @@ const styles = StyleSheet.create({
   resultArt: { width: 48, height: 48, borderRadius: 8 },
   resultTitle: { fontWeight: '700', color: colors.ink, fontSize: 14 },
   meta: { color: colors.muted, fontSize: 12, marginTop: 1 },
+  justClosed: { color: colors.goldInk, fontWeight: '700' },
   empty: { color: colors.muted, fontSize: 13, padding: 14, lineHeight: 19 },
   suggestHead: { color: colors.muted, fontSize: 12, fontWeight: '700', marginTop: 12, marginBottom: 8 },
   card: { width: 132, backgroundColor: colors.white, borderRadius: radius.md, padding: 8, borderWidth: 1, borderColor: colors.line },

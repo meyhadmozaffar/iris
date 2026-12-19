@@ -351,6 +351,13 @@ export function daysLeft(e: Exhibition) {
 /** The show's run has ended. */
 export const isClosed = (e: Exhibition) => (daysLeft(e) ?? 0) < 0;
 
+/** Closed within the last week: still offered on Log a visit for people who went at the end of the run. */
+export const JUST_CLOSED_DAYS = 7;
+export const isJustClosed = (e: Exhibition) => {
+  const d = daysLeft(e);
+  return d !== undefined && d < 0 && d >= -JUST_CLOSED_DAYS;
+};
+
 export const CLOSING_SOON_DAYS = 21;
 
 export function isClosingSoon(e: Exhibition) {
@@ -377,12 +384,13 @@ export function isOnViewDuring(e: Exhibition, from: Date, to: Date) {
   return opens <= startOfDay(to).getTime() && startOfDay(new Date(e.closes)).getTime() >= startOfDay(from).getTime();
 }
 
-/** The name an artist usually goes by: "Vincent van Gogh" → "Van Gogh", "Wassily Kandinsky" → "Kandinsky". */
+/** The name an artist usually goes by: "Vincent van Gogh" → "Van Gogh", "Willem de Kooning" → "de Kooning", "Wassily Kandinsky" → "Kandinsky". */
 export function shortArtist(name: string) {
   const parts = name.split(' ');
   const particle = parts.findIndex((p, i) => i > 0 && i < parts.length - 1 && /^(van|de|da|di|von|del|la)$/i.test(p));
   const short = particle > 0 ? parts.slice(particle).join(' ') : parts[parts.length - 1];
-  return short.charAt(0).toUpperCase() + short.slice(1);
+  // English usage capitalizes "Van Gogh" but keeps "de Kooning" lowercase.
+  return /^van /.test(short) ? 'V' + short.slice(1) : short;
 }
 
 /** "with Maya" / "with Maya and Jonah" / "with Maya, Jonah, and 2 others". */
