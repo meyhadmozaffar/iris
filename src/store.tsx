@@ -1,14 +1,36 @@
+import { deleteUser, onAuthStateChanged, signInAnonymously, signOut as fbSignOut } from 'firebase/auth';
+import {
+  arrayRemove,
+  arrayUnion,
+  collection,
+  collectionGroup,
+  deleteDoc,
+  deleteField,
+  doc,
+  getDoc,
+  limit,
+  onSnapshot,
+  orderBy,
+  query,
+  runTransaction,
+  setDoc,
+  updateDoc,
+  writeBatch,
+} from 'firebase/firestore';
 import { createContext, ReactNode, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
-import { useToast } from './components/Toast';
+import { eraseData, loadState } from './storage';
 import type { WallLayout } from './components/GalleryWall';
-import { artworks, exhibitions, ME, seedPosts, users, venues } from './data/seed';
-import { Artwork, Exhibition, Post, PostPhoto, ReactionKey, UserPhoto, Venue, Verdict } from './data/types';
-import { eraseData, loadState, saveChanges } from './storage';
+import { PHOTO_UPLOADS } from './config';
+import { artworks, exhibitions, venues } from './data/seed';
+import { Artwork, Comment, Exhibition, Post, PostPhoto, ReactionKey, REACTIONS, User, UserPhoto, Venue, Verdict } from './data/types';
+import { auth, db } from './firebase';
+import { deletePhoto, deletePhotos, isLocalPhoto, uploadPhoto } from './firebase/photos';
 
 const byId = <T extends { id: string }>(list: T[]) => Object.fromEntries(list.map((x) => [x.id, x])) as Record<string, T>;
 
-export const userById = byId(users);
+/** Every member we've loaded, by id. Kept in sync with Firestore by the provider; read by helpers below. */
+export const userById: Record<string, User> = {};
 export const venueById = byId(venues);
 export const artworkById = byId(artworks);
 export const exhibitionById = byId(exhibitions);
@@ -42,6 +64,20 @@ export interface NewExhibition {
   closes?: string;
 }
 
+export interface ProfileInput {
+  name: string;
+  handle: string;
+  bio: string;
+  /** A newly picked photo (uploaded on save), the current one, or undefined for initials. */
+  photo?: UserPhoto;
+}
+
+export interface Follow {
+  follower: string;
+  followee: string;
+  createdAt: string;
+}
+
 /** A show someone added, with whatever new venue and stand-in artwork it needed. */
 interface AddedShow {
   exhibition: Exhibition;
@@ -49,20 +85,50 @@ interface AddedShow {
   venue?: Venue;
 }
 
+/** 'offline': couldn't create or restore this browser's account (usually no connection). */
+export type AuthStatus = 'loading' | 'offline' | 'needsProfile' | 'signedIn';
+
+/**
+ * How a post is stored in Firestore: reactions keyed by member, so each person can only change their own.
+ * Comments are separate documents under posts/{id}/comments, so each one can be deleted on its own.
+ */
+type PostDoc = Omit<Post, 'id' | 'reactions' | 'myReaction' | 'reactedBy' | 'comments'> & { reactions: Record<string, { key: ReactionKey; at: string }> };
+
 interface Store {
-  /** False until saved data has been read from the device. */
+  /** False until we know whether someone is signed in and their data has arrived. */
   ready: boolean;
+  status: AuthStatus;
+  /** The signed-in member's id ('' when signed out). */
+  me: string;
+  users: User[];
   posts: Post[];
+  follows: Follow[];
+  /** Who the signed-in member follows. */
   following: Set<string>;
+  followerCount: (userId: string) => number;
+  followingCount: (userId: string) => number;
   wantToSee: Set<string>;
   catalog: Exhibition[];
+  /** The last thing that failed to save, for a toast. Cleared by clearSyncError. */
+  syncError: string;
+  clearSyncError: () => void;
+
+  /** Tries again to create or restore this device's account after 'offline'. */
+  retryAuth: () => void;
+  handleAvailable: (handle: string) => Promise<boolean>;
+  saveProfile: (input: ProfileInput) => Promise<void>;
+  /** Deletes the member's posts, comments, reactions, follows and profile, then the account. A fresh one starts. */
+  deleteAccount: () => Promise<void>;
+  /** Deletes a comment: your own, or anyone's on your post. */
+  deleteComment: (postId: string, commentId: string) => void;
+  /** Puts a just-deleted comment back (Undo). */
+  restoreComment: (postId: string, comment: Comment) => void;
+
   addExhibition: (input: NewExhibition) => string;
-  /** Banners people uploaded, by user id. */
-  banners: Record<string, UserPhoto>;
-  setBanner: (userId: string, photo: UserPhoto | undefined) => void;
-  /** How each person arranged their gallery wall. */
-  wallLayouts: Record<string, WallLayout>;
-  setWallLayout: (userId: string, layout: WallLayout | undefined) => void;
+  setBanner: (photo: UserPhoto | undefined) => void;
+  /** Uses a catalog artwork as the banner (no upload needed). */
+  setBannerArtwork: (artworkId: string | undefined) => void;
+  setWallLayout: (layout: WallLayout | undefined) => void;
   toggleReaction: (postId: string, key: ReactionKey) => void;
   addComment: (postId: string, text: string) => void;
   addPost: (input: NewPost) => string;
@@ -75,11 +141,7 @@ interface Store {
   toggleWant: (exhibitionId: string) => void;
   setWant: (exhibitionId: string, on: boolean) => void;
   setFollow: (userId: string, on: boolean) => void;
-  /** Wipes everything saved on this device and goes back to the demo data. */
-  resetAll: () => Promise<void>;
 }
-
-const StoreContext = createContext<Store | null>(null);
 
 const ReactionContext = createContext<Store['toggleReaction'] | null>(null);
 export function useReactionAction() {
@@ -88,18 +150,29 @@ export function useReactionAction() {
   return action;
 }
 
-const seedCounts = { venues: venues.length, exhibitions: exhibitions.length, artworks: artworks.length };
-function clearCatalog() {
-  for (const v of venues.splice(seedCounts.venues)) delete venueById[v.id];
-  for (const e of exhibitions.splice(seedCounts.exhibitions)) delete exhibitionById[e.id];
-  for (const a of artworks.splice(seedCounts.artworks)) delete artworkById[a.id];
+const StoreContext = createContext<Store | null>(null);
+
+/** How many recent posts to keep live. Plenty for the beta; move to per-person queries as it grows. */
+const POST_LIMIT = 500;
+const UNDO_WINDOW_MS = 8000;
+
+export const HANDLE_PATTERN = /^[a-z0-9._]{3,20}$/;
+export const normalizeHandle = (h: string) => h.trim().replace(/^@/, '').toLowerCase();
+
+const emptyCounts = (): Record<ReactionKey, number> => Object.fromEntries(REACTIONS.map((r) => [r.key, 0])) as Record<ReactionKey, number>;
+
+function fromDoc(id: string, d: PostDoc, me: string, comments: Comment[]): Post {
+  const reactions = emptyCounts();
+  for (const r of Object.values(d.reactions ?? {})) if (r?.key in reactions) reactions[r.key] += 1;
+  return { ...d, id, comments, tags: d.tags ?? [], reactions, myReaction: d.reactions?.[me]?.key, reactedBy: d.reactions ?? {} };
 }
-const SAVE_DELAY_MS = 500;
 
-const DEFAULT_FOLLOWING = ['u_maya', 'u_jonah', 'u_priya', 'u_leo', 'u_ines', 'u_theo', 'u_lumen'];
-const DEFAULT_WANT = ['e_picabia', 'e_fields'];
+function toDoc(p: Post): PostDoc {
+  const { id: _id, reactions: _r, myReaction: _m, reactedBy, comments: _c, ...rest } = p;
+  return { ...rest, reactions: reactedBy ?? {} };
+}
 
-/** Puts a user-added show into the in-memory catalog that every screen reads from. */
+/** Puts a show someone added into the in-memory catalog that every screen reads from. */
 function registerShow({ exhibition, artwork, venue }: AddedShow) {
   if (venue && !venueById[venue.id]) {
     venues.push(venue);
@@ -115,242 +188,431 @@ function registerShow({ exhibition, artwork, venue }: AddedShow) {
   }
 }
 
+const newId = (prefix: string) => `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const [ready, setReady] = useState(false);
-  const [posts, setPosts] = useState<Post[]>(seedPosts);
-  const [following, setFollowing] = useState(() => new Set(DEFAULT_FOLLOWING));
-  const [wantToSee, setWantToSee] = useState(() => new Set(DEFAULT_WANT));
+  const [authed, setAuthed] = useState<{ uid: string } | undefined>(undefined);
+  const [authFailed, setAuthFailed] = useState(false);
+  const [users, setUsers] = useState<User[]>([]);
+  const [usersLoaded, setUsersLoaded] = useState(false);
+  const [postDocs, setPostDocs] = useState<{ id: string; d: PostDoc }[]>([]);
+  /** Posts still uploading photos: shown right away, replaced when Firestore has them. */
+  const [pending, setPending] = useState<Record<string, Post>>({});
+  const [follows, setFollows] = useState<Follow[]>([]);
+  const [comments, setComments] = useState<(Comment & { postId: string })[]>([]);
   const [catalog, setCatalog] = useState(() => [...exhibitions]);
-  const [added, setAdded] = useState<AddedShow[]>([]);
-  const [banners, setBanners] = useState<Record<string, UserPhoto>>({});
-  const [wallLayouts, setWallLayouts] = useState<Record<string, WallLayout>>({});
+  const [localReady, setLocalReady] = useState(false);
+  const [syncError, setSyncError] = useState('');
 
-  const toast = useToast();
-  const [session, setSession] = useState(0);
-  const snapshot = useMemo(() => ({ posts, following, wantToSee, banners, wallLayouts, added }),
-    [posts, following, wantToSee, banners, wallLayouts, added]);
-  const previous = useRef<typeof snapshot | null>(null);
-  const resetting = useRef(false);
-  const generation = useRef(0);
-  const writable = useRef(false);
+  const me = authed?.uid ?? '';
+  const fail = useCallback((what: string) => (e: unknown) => {
+    console.warn(what, e);
+    setSyncError(what);
+  }, []);
 
   useEffect(() => {
-    let active = true;
-    loadState().then((saved) => {
-      if (!active) return;
-      (saved.added ?? []).forEach(registerShow);
-      setAdded(saved.added ?? []);
-      setCatalog([...exhibitions]);
-      if (saved.posts) setPosts(saved.posts);
-      if (saved.following) setFollowing(new Set<string>(saved.following));
-      if (saved.wantToSee) setWantToSee(new Set<string>(saved.wantToSee));
-      if (saved.banners) setBanners(saved.banners);
-      if (saved.wallLayouts) setWallLayouts(saved.wallLayouts);
-      writable.current = true;
-    }).catch(() => {
-      if (active) toast({ message: 'Could not load local data. Changes will not be saved. Try reopening Iris.' });
-    }).finally(() => {
-      if (active) setReady(true);
-    });
-    return () => { active = false; };
-  }, [toast]);
-
-  // Compare immutable references before serializing. Following a user, for
-  // example, should never rewrite the post history or layout.
-  useEffect(() => {
-    if (!ready || !writable.current) return;
-    if (!previous.current) {
-      previous.current = snapshot;
-      return;
-    }
-    const version = generation.current;
-    const timer = setTimeout(() => {
-      if (resetting.current || version !== generation.current) return;
-      const changes = Object.fromEntries(Object.entries(snapshot).filter(
-        ([key, value]) => previous.current?.[key as keyof typeof snapshot] !== value,
-      ));
-      saveChanges(changes).then(() => {
-        if (!resetting.current) previous.current = snapshot;
-      }).catch(() => toast({ message: 'Could not save changes on this device.' }));
-    }, SAVE_DELAY_MS);
-    return () => clearTimeout(timer);
-  }, [ready, snapshot, toast]);
-
-  const resetAll = useCallback(async () => {
-    if (resetting.current) throw new Error('Reset in progress');
-    resetting.current = true;
-    try {
-      await eraseData();
-      generation.current++;
-      clearCatalog();
-      previous.current = null;
-      writable.current = true;
-      setPosts(seedPosts);
-      setFollowing(new Set(DEFAULT_FOLLOWING));
-      setWantToSee(new Set(DEFAULT_WANT));
-      setBanners({});
-      setWallLayouts({});
-      setAdded([]);
-      setCatalog([...exhibitions]);
-      // Discard tab-local drafts, search history and pending autosaves.
-      setSession((v) => v + 1);
-    } finally {
-      resetting.current = false;
-    }
+    // Upgrade device-only data without publishing earlier private visits to Firebase.
+    loadState().catch(() => setSyncError('Local storage unavailable. Drafts and searches cannot be saved.'))
+      .finally(() => setLocalReady(true));
   }, []);
 
-  const addExhibition = useCallback((input: NewExhibition) => {
-    const stamp = Date.now();
-    let venue: Venue | undefined;
-    let venueId = input.venueId;
-    if (!venueId) {
-      venueId = `v_user_${stamp}`;
-      venue = { id: venueId, name: input.venueName.trim(), city: input.city.trim() || 'Unknown city', kind: 'gallery' };
-    }
-    const artwork: Artwork = {
-      id: `a_user_${stamp}`,
-      title: input.title.trim(),
-      artist: input.artist.trim() || 'Unknown artist',
-      year: String(new Date().getFullYear()),
-      aspect: 1,
-      palette: ['#4B2A8C', '#B9A6F0', '#F4C430', '#1E1036'],
-    };
-    const exhibition: Exhibition = {
-      id: `e_user_${stamp}`,
-      title: input.title.trim(),
-      venueId,
-      artworkIds: [artwork.id],
-      tags: [],
-      opens: input.opens,
-      closes: input.closes,
-      blurb: 'Added by an Iris member. Details are pending review.',
-      userAdded: true,
-    };
-    const show = { exhibition, artwork, venue };
-    registerShow(show);
-    setAdded((prev) => [...prev, show]);
-    setCatalog([...exhibitions]);
-    return exhibition.id;
-  }, []);
-
-  const setBanner = useCallback((userId: string, photo: UserPhoto | undefined) => {
-    setBanners((prev) => {
-      const next = { ...prev };
-      if (photo) next[userId] = photo;
-      else delete next[userId];
-      return next;
+  // No sign-in screen: whoever opens Iris gets an account for this device automatically
+  // (Firebase anonymous auth). It is remembered until the browser's site data is cleared.
+  const startAccount = useCallback(() => {
+    setAuthFailed(false);
+    signInAnonymously(auth).catch((e) => {
+      console.warn('Couldn’t start an account', e);
+      setAuthFailed(true);
     });
   }, []);
-
-  const setWallLayout = useCallback((userId: string, layout: WallLayout | undefined) => {
-    setWallLayouts((prev) => {
-      const next = { ...prev };
-      if (layout) next[userId] = layout;
-      else delete next[userId];
-      return next;
-    });
-  }, []);
-
-  const toggleReaction = useCallback((postId: string, key: ReactionKey) => {
-    setPosts((prev) =>
-      prev.map((p) => {
-        if (p.id !== postId) return p;
-        const reactions = { ...p.reactions };
-        if (p.myReaction) reactions[p.myReaction] -= 1;
-        const myReaction = p.myReaction === key ? undefined : key;
-        if (myReaction) reactions[myReaction] += 1;
-        return { ...p, reactions, myReaction };
+  useEffect(
+    () =>
+      onAuthStateChanged(auth, (u) => {
+        setAuthed(u ? { uid: u.uid } : undefined);
+        if (!u) {
+          setUsers([]);
+          setUsersLoaded(false);
+          setPostDocs([]);
+          setPending({});
+          setFollows([]);
+          setComments([]);
+          startAccount();
+        }
       }),
-    );
-  }, []);
+    [startAccount],
+  );
 
-  const addComment = useCallback((postId: string, text: string) => {
-    const comment = { id: `c_${Date.now()}`, userId: ME, text, createdAt: new Date().toISOString() };
-    setPosts((prev) => prev.map((p) => (p.id === postId ? { ...p, comments: [...p.comments, comment] } : p)));
-  }, []);
+  // Everything below is readable only when signed in (see firestore.rules).
+  useEffect(() => {
+    if (!me) return;
+    const unsubs = [
+      onSnapshot(
+        collection(db, 'users'),
+        (snap) => {
+          const list = snap.docs.map((d) => ({ ...(d.data() as Omit<User, 'id'>), id: d.id }));
+          for (const k of Object.keys(userById)) delete userById[k];
+          for (const u of list) userById[u.id] = u;
+          setUsers(list);
+          setUsersLoaded(true);
+        },
+        fail('Couldn’t load people'),
+      ),
+      onSnapshot(
+        query(collection(db, 'posts'), orderBy('createdAt', 'desc'), limit(POST_LIMIT)),
+        (snap) => setPostDocs(snap.docs.map((d) => ({ id: d.id, d: d.data() as PostDoc }))),
+        fail('Couldn’t load visits'),
+      ),
+      onSnapshot(collection(db, 'follows'), (snap) => setFollows(snap.docs.map((d) => d.data() as Follow)), fail('Couldn’t load follows')),
+      onSnapshot(
+        collectionGroup(db, 'comments'),
+        (snap) => setComments(snap.docs.map((d) => ({ ...(d.data() as Omit<Comment, 'id'> & { postId: string }), id: d.id }))),
+        fail('Couldn’t load comments'),
+      ),
+      onSnapshot(
+        collection(db, 'shows'),
+        (snap) => {
+          snap.docs.forEach((d) => {
+            const { exhibition, artwork, venue } = d.data() as { exhibition: Exhibition; artwork: Artwork; venue?: Venue };
+            registerShow({ exhibition, artwork, venue: venue ?? undefined });
+          });
+          setCatalog([...exhibitions]);
+        },
+        fail('Couldn’t load added shows'),
+      ),
+    ];
+    return () => unsubs.forEach((u) => u());
+  }, [me, fail]);
 
-  const addPost = useCallback((input: NewPost) => {
-    const id = `p_${Date.now()}`;
-    const post: Post = {
-      id,
-      userId: ME,
-      ...input,
-      reactions: { heart: 0, love: 0, mind: 0, sad: 0, laugh: 0, gross: 0 },
-      comments: [],
-      createdAt: new Date().toISOString(),
-    };
-    setPosts((prev) => [post, ...prev]);
-    if (input.status === 'want') setWantToSee((prev) => new Set(prev).add(input.exhibitionId));
-    return id;
-  }, []);
+  const meUser = me ? users.find((u) => u.id === me) : undefined;
+  const status: AuthStatus = !authed ? (authFailed ? 'offline' : 'loading') : !usersLoaded ? 'loading' : meUser ? 'signedIn' : 'needsProfile';
 
-  const updatePost = useCallback((postId: string, input: NewPost) => {
-    setPosts((prev) => prev.map((p) => (p.id === postId ? { ...p, ...input } : p)));
-  }, []);
+  const commentsByPost = useMemo(() => {
+    const by: Record<string, Comment[]> = {};
+    for (const c of comments) (by[c.postId] ??= []).push({ id: c.id, userId: c.userId, text: c.text, createdAt: c.createdAt });
+    for (const list of Object.values(by)) list.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    return by;
+  }, [comments]);
 
-  // Read through a ref so removePost can return the removed post synchronously.
+  const posts = useMemo(() => {
+    // Posts and their shared catalog entries arrive in independent snapshots.
+    const known = new Set(catalog.map((e) => e.id));
+    const live = postDocs
+      .filter(({ d }) => known.has(d.exhibitionId) && artworkById[d.artworkId] && venueById[exhibitionById[d.exhibitionId].venueId])
+      .map(({ id, d }) => fromDoc(id, d, me, commentsByPost[id] ?? []));
+    const liveIds = new Set(live.map((p) => p.id));
+    const waiting = Object.values(pending).filter((p) => !liveIds.has(p.id));
+    return [...waiting, ...live].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }, [postDocs, pending, me, commentsByPost, catalog]);
+
   const postsRef = useRef(posts);
-  useLayoutEffect(() => { postsRef.current = posts; }, [posts]);
+  const docsRef = useRef(postDocs);
+  const commentsRef = useRef(comments);
+  useLayoutEffect(() => {
+    postsRef.current = posts;
+    docsRef.current = postDocs;
+    commentsRef.current = comments;
+  }, [posts, postDocs, comments]);
 
-  const removePost = useCallback((postId: string) => {
-    const index = postsRef.current.findIndex((p) => p.id === postId);
-    if (index < 0) return undefined;
-    const post = postsRef.current[index];
-    setPosts((prev) => prev.filter((p) => p.id !== postId));
-    return { post, index };
-  }, []);
+  const following = useMemo(() => new Set(follows.filter((f) => f.follower === me).map((f) => f.followee)), [follows, me]);
+  const followerCount = useCallback((uid: string) => follows.filter((f) => f.followee === uid).length, [follows]);
+  const followingCount = useCallback((uid: string) => follows.filter((f) => f.follower === uid).length, [follows]);
+  const wantToSee = useMemo(() => new Set(meUser?.want ?? []), [meUser]);
 
-  const restorePost = useCallback((post: Post, index: number) => {
-    setPosts((prev) => (prev.some((p) => p.id === post.id) ? prev : [...prev.slice(0, index), post, ...prev.slice(index)]));
-  }, []);
+  // ---- Account ----
 
-  const setWant = useCallback((exhibitionId: string, on: boolean) => {
-    setWantToSee((prev) => {
-      const next = new Set(prev);
-      if (on) next.add(exhibitionId);
-      else next.delete(exhibitionId);
-      return next;
-    });
-  }, []);
+  const handleAvailable = useCallback(
+    async (handle: string) => {
+      const h = normalizeHandle(handle);
+      if (!HANDLE_PATTERN.test(h)) return false;
+      const snap = await getDoc(doc(db, 'handles', h));
+      return !snap.exists() || snap.data().uid === me;
+    },
+    [me],
+  );
 
-  const setFollow = useCallback((userId: string, on: boolean) => {
-    setFollowing((prev) => {
-      const next = new Set(prev);
-      if (on) next.add(userId);
-      else next.delete(userId);
-      return next;
-    });
-  }, []);
+  const saveProfile = useCallback(
+    async (input: ProfileInput) => {
+      if (!me) throw new Error('Not signed in');
+      const handle = normalizeHandle(input.handle);
+      const photo = input.photo && isLocalPhoto(input.photo) ? (PHOTO_UPLOADS ? await uploadPhoto(input.photo, `users/${me}/avatar-${Date.now()}.jpg`) : undefined) : input.photo;
+      const oldPhoto = userById[me]?.photo;
+      // Claim the handle and write the profile together, so two people can't end up with the same one.
+      await runTransaction(db, async (tx) => {
+        const handleRef = doc(db, 'handles', handle);
+        const taken = await tx.get(handleRef);
+        if (taken.exists() && taken.data().uid !== me) throw new Error('handle-taken');
+        const userRef = doc(db, 'users', me);
+        const current = await tx.get(userRef);
+        const old = current.exists() ? (current.data() as User).handle : undefined;
+        if (old && old !== handle) tx.delete(doc(db, 'handles', old));
+        if (!taken.exists()) tx.set(handleRef, { uid: me });
+        const fields = { name: input.name.trim(), handle, bio: input.bio.trim(), photo: photo ?? deleteField() };
+        if (current.exists()) tx.update(userRef, fields);
+        else tx.set(userRef, { ...fields, photo: photo ?? null, want: [], createdAt: new Date().toISOString() });
+      });
+      if (oldPhoto && oldPhoto.uri !== photo?.uri) deletePhoto(oldPhoto);
+    },
+    [me],
+  );
 
-  const toggleFollow = useCallback((userId: string) => {
-    setFollowing((prev) => {
-      const next = new Set(prev);
-      if (next.has(userId)) next.delete(userId);
-      else next.add(userId);
-      return next;
-    });
-  }, []);
+  const deleteAccount = useCallback(async () => {
+    const user = auth.currentUser;
+    if (!user) return;
+    const uid = user.uid;
+    const handle = userById[uid]?.handle;
+    const batch = writeBatch(db);
+    const myPosts = new Set(docsRef.current.filter(({ d }) => d.userId === uid).map(({ id }) => id));
+    for (const id of myPosts) batch.delete(doc(db, 'posts', id));
+    // Comments you wrote anywhere, and every comment on your own posts.
+    for (const c of commentsRef.current) if (c.userId === uid || myPosts.has(c.postId)) batch.delete(doc(db, 'posts', c.postId, 'comments', c.id));
+    // Your reactions on other people's posts.
+    for (const { id, d } of docsRef.current) if (!myPosts.has(id) && d.reactions?.[uid]) batch.update(doc(db, 'posts', id), { [`reactions.${uid}`]: deleteField() });
+    for (const f of follows) if (f.follower === uid || f.followee === uid) batch.delete(doc(db, 'follows', `${f.follower}_${f.followee}`));
+    if (handle) batch.delete(doc(db, 'handles', handle));
+    batch.delete(doc(db, 'users', uid));
+    await batch.commit();
+    await eraseData();
+    await deletePhotos(`users/${uid}/`);
+    // Firebase may refuse to remove a long-lived sign-in; the data is already gone, so just leave it behind.
+    await deleteUser(user).catch(() => fbSignOut(auth));
+  }, [follows]);
 
-  const toggleWant = useCallback((exhibitionId: string) => {
-    setWantToSee((prev) => {
-      const next = new Set(prev);
-      if (next.has(exhibitionId)) next.delete(exhibitionId);
-      else next.add(exhibitionId);
-      return next;
-    });
-  }, []);
+  // ---- Profile bits ----
 
-  const value = useMemo(
+  const setBanner = useCallback(
+    (photo: UserPhoto | undefined) => {
+      if (!me) return;
+      (async () => {
+        const old = userById[me]?.banner;
+        const banner = photo && isLocalPhoto(photo) ? (PHOTO_UPLOADS ? await uploadPhoto(photo, `users/${me}/banner-${Date.now()}.jpg`) : undefined) : photo;
+        await updateDoc(doc(db, 'users', me), { banner: banner ?? deleteField() });
+        // Keep the replaced banner while Undo can still bring it back.
+        if (old && old.uri !== banner?.uri) setTimeout(() => userById[me]?.banner?.uri !== old.uri && deletePhoto(old), UNDO_WINDOW_MS);
+      })().catch(fail('Couldn’t save your banner'));
+    },
+    [me, fail],
+  );
+
+  const setBannerArtwork = useCallback(
+    (artworkId: string | undefined) => {
+      if (!me) return;
+      updateDoc(doc(db, 'users', me), { bannerArtworkId: artworkId ?? deleteField() }).catch(fail('Couldn’t save your banner'));
+    },
+    [me, fail],
+  );
+
+  const setWallLayout = useCallback(
+    (layout: WallLayout | undefined) => {
+      if (!me) return;
+      updateDoc(doc(db, 'users', me), { wallLayout: layout ?? deleteField() }).catch(fail('Couldn’t save your wall'));
+    },
+    [me, fail],
+  );
+
+  const setWant = useCallback(
+    (exhibitionId: string, on: boolean) => {
+      if (!me) return;
+      updateDoc(doc(db, 'users', me), { want: on ? arrayUnion(exhibitionId) : arrayRemove(exhibitionId) }).catch(fail('Couldn’t update Want to see'));
+    },
+    [me, fail],
+  );
+
+  const toggleWant = useCallback((exhibitionId: string) => setWant(exhibitionId, !wantToSee.has(exhibitionId)), [setWant, wantToSee]);
+
+  const setFollow = useCallback(
+    (userId: string, on: boolean) => {
+      if (!me || userId === me) return;
+      const ref = doc(db, 'follows', `${me}_${userId}`);
+      (on ? setDoc(ref, { follower: me, followee: userId, createdAt: new Date().toISOString() }) : deleteDoc(ref)).catch(fail(on ? 'Couldn’t follow' : 'Couldn’t unfollow'));
+    },
+    [me, fail],
+  );
+
+  const toggleFollow = useCallback((userId: string) => setFollow(userId, !following.has(userId)), [setFollow, following]);
+
+  // ---- Shows ----
+
+  const addExhibition = useCallback(
+    (input: NewExhibition) => {
+      const stamp = newId('user');
+      let venue: Venue | undefined;
+      let venueId = input.venueId;
+      if (!venueId) {
+        venueId = `v_${stamp}`;
+        venue = { id: venueId, name: input.venueName.trim(), city: input.city.trim() || 'Unknown city', kind: 'gallery' };
+      }
+      const artwork: Artwork = {
+        id: `a_${stamp}`,
+        title: input.title.trim(),
+        artist: input.artist.trim() || 'Unknown artist',
+        year: String(new Date().getFullYear()),
+        aspect: 1,
+        palette: ['#4B2A8C', '#B9A6F0', '#F4C430', '#1E1036'],
+      };
+      const exhibition: Exhibition = {
+        id: `e_${stamp}`,
+        title: input.title.trim(),
+        venueId,
+        artworkIds: [artwork.id],
+        tags: [],
+        opens: input.opens,
+        closes: input.closes,
+        blurb: 'Added by an Iris member. Details are pending review.',
+        userAdded: true,
+      };
+      registerShow({ exhibition, artwork, venue });
+      setCatalog([...exhibitions]);
+      setDoc(doc(db, 'shows', exhibition.id), { exhibition, artwork, venue: venue ?? null, addedBy: me, createdAt: new Date().toISOString() }).catch(fail('Couldn’t share the show you added'));
+      return exhibition.id;
+    },
+    [me, fail],
+  );
+
+  // ---- Posts ----
+
+  const toggleReaction = useCallback(
+    (postId: string, key: ReactionKey) => {
+      if (!me) return;
+      if (!docsRef.current.some(({ id }) => id === postId)) {
+        setSyncError('Photos are still saving. Try again in a moment.');
+        return;
+      }
+      const current = postsRef.current.find((p) => p.id === postId)?.myReaction;
+      updateDoc(doc(db, 'posts', postId), { [`reactions.${me}`]: current === key ? deleteField() : { key, at: new Date().toISOString() } }).catch(fail('Couldn’t save your reaction'));
+    },
+    [me, fail],
+  );
+
+  const addComment = useCallback(
+    (postId: string, text: string) => {
+      if (!me) return;
+      setDoc(doc(db, 'posts', postId, 'comments', newId('c')), { postId, userId: me, text: text.slice(0, 500), createdAt: new Date().toISOString() }).catch(fail('Couldn’t post your comment'));
+    },
+    [me, fail],
+  );
+
+  const deleteComment = useCallback(
+    (postId: string, commentId: string) => {
+      deleteDoc(doc(db, 'posts', postId, 'comments', commentId)).catch(fail('Couldn’t delete the comment'));
+    },
+    [fail],
+  );
+
+  const restoreComment = useCallback(
+    (postId: string, c: Comment) => {
+      setDoc(doc(db, 'posts', postId, 'comments', c.id), { postId, userId: c.userId, text: c.text, createdAt: c.createdAt }).catch(fail('Couldn’t restore the comment'));
+    },
+    [fail],
+  );
+
+  /** Uploads any photos still on this device and returns the post's photos with hosted copies. */
+  const hostPhotos = useCallback(
+    async (postId: string, photos: PostPhoto[] | undefined) =>
+      photos &&
+      Promise.all(
+        photos
+          .filter((p) => PHOTO_UPLOADS || !isLocalPhoto(p.photo))
+          .map(async (p, i) => {
+            if (!isLocalPhoto(p.photo)) return p;
+            // A photo that won't save is left off rather than losing the whole visit.
+            try {
+              return { ...p, photo: await uploadPhoto(p.photo, `users/${me}/posts/${postId}/${Date.now()}-${i}.jpg`) };
+            } catch (e) {
+              fail('A photo couldn’t be saved, so your visit was posted without it.')(e);
+              return undefined;
+            }
+          }),
+      ).then((list) => list.filter((p): p is PostPhoto => !!p)),
+    [me, fail],
+  );
+
+  const addPost = useCallback(
+    (input: NewPost) => {
+      const id = newId('p');
+      const post: Post = { id, userId: me, ...input, reactions: emptyCounts(), reactedBy: {}, comments: [], createdAt: new Date().toISOString() };
+      setPending((prev) => ({ ...prev, [id]: post }));
+      if (input.status === 'want') setWant(input.exhibitionId, true);
+      (async () => {
+        const photos = await hostPhotos(id, input.photos);
+        await setDoc(doc(db, 'posts', id), toDoc({ ...post, photos }));
+      })()
+        .catch(fail('Couldn’t save your visit. Check your connection and log it again.'))
+        .finally(() =>
+          setPending((prev) => {
+            const { [id]: _done, ...rest } = prev;
+            return rest;
+          }),
+        );
+      return id;
+    },
+    [me, setWant, hostPhotos, fail],
+  );
+
+  const updatePost = useCallback(
+    (postId: string, input: NewPost) => {
+      const before = postsRef.current.find((p) => p.id === postId)?.photos ?? [];
+      (async () => {
+        const photos = await hostPhotos(postId, input.photos);
+        // Photos taken off the visit while editing.
+        const kept = new Set((photos ?? []).map((p) => p.photo.uri));
+        for (const p of before) if (!kept.has(p.photo.uri)) deletePhoto(p.photo);
+        await updateDoc(doc(db, 'posts', postId), { ...input, photos: photos ?? deleteField(), verdict: input.verdict ?? deleteField() });
+      })().catch(fail('Couldn’t save your changes'));
+    },
+    [hostPhotos, fail],
+  );
+
+  const removePost = useCallback(
+    (postId: string) => {
+      const index = postsRef.current.findIndex((p) => p.id === postId);
+      if (index < 0) return undefined;
+      const post = postsRef.current[index];
+      deleteDoc(doc(db, 'posts', postId)).catch(fail('Couldn’t delete the post'));
+      // Remove its photos once Undo is no longer possible, unless it was restored.
+      setTimeout(async () => {
+        const back = await getDoc(doc(db, 'posts', postId)).catch(() => undefined);
+        if (!back || back.exists()) return;
+        deletePhotos(`users/${me}/posts/${postId}/`);
+        const batch = writeBatch(db);
+        for (const c of commentsRef.current) if (c.postId === postId) batch.delete(doc(db, 'posts', postId, 'comments', c.id));
+        batch.commit().catch(() => {});
+      }, UNDO_WINDOW_MS);
+      return { post, index };
+    },
+    [me, fail],
+  );
+
+  const restorePost = useCallback(
+    (post: Post) => {
+      setDoc(doc(db, 'posts', post.id), toDoc(post)).catch(fail('Couldn’t restore the post'));
+    },
+    [fail],
+  );
+
+  const value = useMemo<Store>(
     () => ({
-      ready,
+      ready: status !== 'loading',
+      status,
+      me,
+      users,
       posts,
+      follows,
       following,
+      followerCount,
+      followingCount,
       wantToSee,
       catalog,
+      syncError,
+      clearSyncError: () => setSyncError(''),
+      retryAuth: startAccount,
+      handleAvailable,
+      saveProfile,
+      deleteAccount,
+      deleteComment,
+      restoreComment,
       addExhibition,
-      banners,
       setBanner,
-      wallLayouts,
+      setBannerArtwork,
       setWallLayout,
       toggleReaction,
       addComment,
@@ -362,14 +624,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       toggleWant,
       setWant,
       setFollow,
-      resetAll,
     }),
-    [ready, posts, following, wantToSee, catalog, addExhibition, banners, setBanner, wallLayouts, setWallLayout, toggleReaction, addComment, addPost, updatePost, removePost, restorePost, toggleFollow, toggleWant, setWant, setFollow, resetAll],
+    [status, me, users, posts, follows, following, followerCount, followingCount, wantToSee, catalog, syncError, startAccount, handleAvailable, saveProfile, deleteAccount, deleteComment, restoreComment, addExhibition, setBanner, setBannerArtwork, setWallLayout, toggleReaction, addComment, addPost, updatePost, removePost, restorePost, toggleFollow, toggleWant, setWant, setFollow],
   );
 
   return (
     <StoreContext.Provider value={value}>
-      <ReactionContext.Provider key={session} value={toggleReaction}>{ready && children}</ReactionContext.Provider>
+      <ReactionContext.Provider key={me} value={toggleReaction}>{localReady && children}</ReactionContext.Provider>
     </StoreContext.Provider>
   );
 }
@@ -378,6 +639,23 @@ export function useStore() {
   const store = useContext(StoreContext);
   if (!store) throw new Error('useStore must be used inside StoreProvider');
   return store;
+}
+
+/** The signed-in member's profile. Only use on screens behind sign-in. */
+export function useMe() {
+  const { me } = useStore();
+  return userById[me];
+}
+
+/** A member by id, or a placeholder for someone who has deleted their account. */
+export function userOf(id: string): User {
+  return userById[id] ?? { id, name: 'Former member', handle: 'former.member', bio: '', createdAt: '' };
+}
+
+/** A stable color per member for their initials. */
+export function avatarColorFor(id: string) {
+  const palette = ['#6342B5', '#C2185B', '#2E7D6B', '#E08E0B', '#3A5BA0', '#8E44AD', '#5D4037', '#00838F'];
+  return palette[[...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % palette.length];
 }
 
 export function timeAgo(iso: string) {
@@ -393,15 +671,25 @@ export function timeAgo(iso: string) {
 const shortDate = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
 export function exhibitionDates(e: Exhibition) {
-  if (!e.closes) return e.userAdded ? 'Dates not listed yet' : 'Permanent collection';
+  if (!e.closes) return e.userAdded || e.datesPending ? 'Dates not listed yet' : 'Permanent collection';
   return e.opens ? `${shortDate(e.opens)} – ${shortDate(e.closes)}` : `Through ${shortDate(e.closes)}`;
 }
 
-/** Whole days until the show closes, or undefined for permanent displays. */
+/** Calendar days until the show closes (0 = last day, negative = closed), or undefined without a closing date. */
 export function daysLeft(e: Exhibition) {
   if (!e.closes) return undefined;
-  return Math.ceil((new Date(e.closes).getTime() - Date.now()) / 86400_000);
+  return Math.round((startOfDay(new Date(e.closes)).getTime() - startOfDay(new Date()).getTime()) / 86400_000);
 }
+
+/** The show's run has ended. */
+export const isClosed = (e: Exhibition) => (daysLeft(e) ?? 0) < 0;
+
+/** Closed within the last week: still offered on Log a visit for people who went at the end of the run. */
+export const JUST_CLOSED_DAYS = 7;
+export const isJustClosed = (e: Exhibition) => {
+  const d = daysLeft(e);
+  return d !== undefined && d < 0 && d >= -JUST_CLOSED_DAYS;
+};
 
 export const CLOSING_SOON_DAYS = 21;
 
@@ -430,18 +718,20 @@ export function isOnViewDuring(e: Exhibition, from: Date, to: Date) {
   return opens <= startOfDay(to).getTime() && startOfDay(new Date(e.closes)).getTime() >= startOfDay(from).getTime();
 }
 
-/** The name an artist usually goes by: "Vincent van Gogh" → "Van Gogh", "Wassily Kandinsky" → "Kandinsky". */
+/** The name an artist usually goes by: "Vincent van Gogh" → "Van Gogh", "Willem de Kooning" → "de Kooning", "Wassily Kandinsky" → "Kandinsky". */
 export function shortArtist(name: string) {
   const parts = name.split(' ');
   const particle = parts.findIndex((p, i) => i > 0 && i < parts.length - 1 && /^(van|de|da|di|von|del|la)$/i.test(p));
   const short = particle > 0 ? parts.slice(particle).join(' ') : parts[parts.length - 1];
-  return short.charAt(0).toUpperCase() + short.slice(1);
+  // English usage capitalizes "Van Gogh" but keeps "de Kooning" lowercase.
+  return /^van /.test(short) ? 'V' + short.slice(1) : short;
 }
 
 /** "with Maya" / "with Maya and Jonah" / "with Maya, Jonah, and 2 others". */
 export function withNames(ids: string[] | undefined) {
   if (!ids?.length) return '';
   const names = ids.map((id) => userById[id]?.name.split(' ')[0]).filter(Boolean);
+  if (!names.length) return '';
   if (names.length === 1) return `with ${names[0]}`;
   if (names.length === 2) return `with ${names[0]} and ${names[1]}`;
   return `with ${names[0]}, ${names[1]}, and ${names.length - 2} ${names.length - 2 === 1 ? 'other' : 'others'}`;

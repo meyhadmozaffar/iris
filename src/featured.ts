@@ -1,6 +1,5 @@
-import { ME } from './data/seed';
 import { Exhibition, Post } from './data/types';
-import { artworkById, distanceKm, venueById } from './store';
+import { artworkById, distanceKm, isClosed, venueById } from './store';
 
 /** Shows within this radius count as "near you". */
 export const NEARBY_KM = 40;
@@ -19,9 +18,9 @@ export interface FeaturedItem {
  * Mixes shows close to the user with shows that match what they've liked,
  * skipping anything they've already logged as seen.
  */
-export function buildFeatured(exhibitions: Exhibition[], posts: Post[], at: { lat: number; lng: number }, limit = 8): FeaturedItem[] {
+export function buildFeatured(exhibitions: Exhibition[], posts: Post[], at: { lat: number; lng: number }, limit = 8, me = ''): FeaturedItem[] {
   // Every visit counts toward taste; a loved one (the heart) counts double.
-  const mine = posts.filter((p) => p.userId === ME && p.status === 'seen');
+  const mine = posts.filter((p) => p.userId === me && p.status === 'seen');
   const seen = new Set(mine.map((p) => p.exhibitionId));
 
   const artistWeight: Record<string, { w: number; loved: boolean }> = Object.create(null);
@@ -34,7 +33,7 @@ export function buildFeatured(exhibitions: Exhibition[], posts: Post[], at: { la
   }
 
   const scored = exhibitions
-    .filter((e) => !seen.has(e.id) && venueById[e.venueId].lat != null && venueById[e.venueId].lng != null)
+    .filter((e) => !seen.has(e.id) && !isClosed(e) && venueById[e.venueId].lat != null && venueById[e.venueId].lng != null)
     .map((e) => {
       const km = distanceKm(at, venueById[e.venueId]);
       const artists = [...new Set(e.artworkIds.map((a) => artworkById[a].artist))];

@@ -37,7 +37,11 @@ export function PhotosField({ artwork, exhibitionId, value, onChange }: { artwor
         return;
       }
       const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.8, allowsMultipleSelection: source === 'library', selectionLimit: room };
-      const result = source === 'camera' ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
+      const result = source === 'camera' ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync({
+        ...options,
+        // Request a format the iOS upload resizer can decode for mixed HEIC/JPEG selections.
+        preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
+      });
       if (result.canceled || !result.assets.length) return;
 
       const next = [...value];

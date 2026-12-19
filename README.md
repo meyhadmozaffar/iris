@@ -2,33 +2,63 @@
 
 A social app for logging the art you see at museums and galleries — think Letterboxd, for exhibitions.
 
-- **Home** — what your friends saw, featured shows near you and matched to your taste, and editorial picks. Shows closing within 21 days get a gold frame.
+## Try the beta
+
+**[Open Iris in your browser →](https://meyhadmozaffar.github.io/iris/)** Works best on a phone. Nothing to install and no sign-in: open the link, pick a name and @handle, and follow your friends.
+
+Found a bug, got confused, or have an idea? **[Send beta feedback](https://github.com/meyhadmozaffar/iris/issues/new?template=beta-feedback.yml)** (needs a free GitHub account), or use Settings → Send feedback in the app.
+
+<p>
+  <img src="docs/screenshots/home.jpg" width="180" alt="Home: friends' visits, featured and picked shows">
+  <img src="docs/screenshots/search.jpg" width="180" alt="Search with the On view map">
+  <img src="docs/screenshots/log.jpg" width="180" alt="Log a visit">
+  <img src="docs/screenshots/profile.jpg" width="180" alt="Profile with gallery wall">
+  <img src="docs/screenshots/post.jpg" width="180" alt="A visit post">
+</p>
+
+### What to try
+
+- **Accounts** — opening the link creates your account; pick a name and @handle, then find and follow friends from Search or send them an invite link.
+- **Home** — what the people you follow saw, featured shows near you and matched to your taste, and editorial picks. Shows closing within 21 days get a gold frame.
 - **Search** — recent and suggested searches, live typeahead, and an On view widget with a map and a date-range calendar.
-- **Log a visit** — find a show (or add one), up to 10 photos, artwork and artist per photo, visit date, a heart, a review with undo/redo, who you went with, tags. Drafts save automatically.
-- **Profile** — an artwork banner and a gallery wall you can arrange (resize and reorder), then badges and stats.
+- **Log a visit** (the + button) — find a show (or add one) and its title and location fill in; add photos, the artwork and artist for each, the date, a heart, a review with undo/redo, who you went with, and tags. Drafts save automatically.
+- **Profile** — change the banner artwork, then tap **Arrange wall** to resize and reorder your gallery wall.
 
-This beta has no backend: sample people and shows are bundled, and everything you add is saved on the device.
+### Known limits of this beta
 
-## Local data
-
-Iris encrypts app records with AES-GCM. Native builds keep the key in Expo SecureStore. Web builds require HTTPS or localhost and keep a non-exportable key in IndexedDB. The web key does not protect against scripts running on the same origin. Photo files remain under device storage controls.
-
-The first launch migrates the previous plaintext records and removes device coordinates from custom venues. New venues without coordinates remain searchable and do not receive map pins. Reset removes Iris records and the key. There is no server recovery for a lost key. Install a new native build for this change.
+- Everything you post is visible to everyone using Iris; there are no private accounts or blocking yet.
+- Your account lives in the browser you opened Iris in. Clearing site data or switching devices starts a new account.
+- Photos are shrunk to about 1080px so they fit the free Firebase plan.
+- On the web, the map is a simplified drawing (the phone app uses real maps), there's no haptic feedback, and drafts don't keep their photos.
 
 ## Run it
 
-Use Node 24 for Expo and the storage tests.
-
 ```bash
 npm install
-npx expo start          # press i for the iOS simulator, w for web
+npm run emulators       # local Firebase (auth, database, photo storage); needs Java 21+
+npx expo start          # in a second terminal; press i for the iOS simulator, w for web
 npm run typecheck
-npm run lint
-npm test
+npm run test:rules      # security rules tests, with the emulators running
 ```
 
-Some features (maps, haptics, image picker) need a development build rather than Expo Go:
-`npx eas-cli@latest build --profile development --platform ios`.
+Until `FIREBASE_CONFIG` in [`src/config.ts`](src/config.ts) is filled in, the app talks to the local emulators.
+
+## Firebase setup (once)
+
+Iris runs on Firebase's free **Spark** plan.
+
+1. Create a project at [console.firebase.google.com](https://console.firebase.google.com) (no billing needed).
+2. **Authentication → Get started → Sign-in method**: enable **Anonymous**. That's what gives everyone who opens the link an account.
+3. **Authentication → Settings → Authorized domains**: add `meyhadmozaffar.github.io`.
+4. **Firestore Database → Create database** (production mode, any location).
+5. **Project settings → Your apps**: add a web app and copy its config into `FIREBASE_CONFIG` in `src/config.ts`. These values identify the project and are safe to commit; the security rules are what protect the data.
+6. **Firestore → Rules**: paste in [`firestore.rules`](firestore.rules) and publish (or `npx firebase login`, then `npm run rules:deploy -- --project <your-project-id>`).
+
+Photos are saved in Firestore too (`PHOTO_STORE = 'firestore'` in `src/config.ts`): each is shrunk to about 1080px and kept as its own document, loaded only when shown. For full-size photos later, upgrade to Blaze, create Storage, deploy [`storage.rules`](storage.rules), and set `PHOTO_STORE = 'storage'`.
+
+## How the web beta is published
+
+Every push to `main` runs [`.github/workflows/beta.yml`](.github/workflows/beta.yml): typecheck, build the web app, publish to GitHub Pages. Pull requests get the typecheck and build only. The site lives under `/iris`, set by `experiments.baseUrl` in `app.json`.
 
 ## Ship a TestFlight build
 
@@ -53,7 +83,10 @@ The build number increments automatically. After Apple finishes processing (abou
 ```
 src/app/          routes (Expo Router): tabs, post, exhibition, user, browse, edit, settings, privacy
 src/components/   UI pieces (PostCard, GalleryWall, LogForm, OnViewWidget, VenueMap…)
-src/data/         types and bundled sample data
-src/store.tsx     app state, saved to the device with AsyncStorage
-assets/art/       public-domain paintings; assets/avatars/ sample profile photos (Tabler, MIT)
+src/data/         types and the bundled catalog (venues, artworks, exhibitions)
+src/firebase/     Firebase setup and photo uploads
+src/store.tsx     app state, synced live with Firestore
+firestore.rules   who can read and write what; storage.rules for photos
+tests/            security rules tests
+assets/art/       public-domain paintings
 ```

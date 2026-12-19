@@ -6,9 +6,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ArtImage } from '../../components/ArtImage';
 import { Avatar } from '../../components/ui';
-import { ME } from '../../data/seed';
 import { REACTIONS, User } from '../../data/types';
-import { artworkById, exhibitionById, exhibitionDates, timeAgo, userById, useStore, venueById } from '../../store';
+import { closingLabel } from '../../components/ClosingSoon';
+import { artworkById, exhibitionById, isClosingSoon, postShowTitle, postWork, timeAgo, userOf, useStore, venueById } from '../../store';
 import { colors, fonts, radius } from '../../theme';
 
 interface Item {
@@ -21,51 +21,43 @@ interface Item {
   href: Href;
 }
 
-const hoursAgo = (h: number) => new Date(Date.now() - h * 3600_000).toISOString();
-
 export default function Activity() {
   const insets = useSafeAreaInsets();
-  const { posts, wantToSee, following } = useStore();
+  const { posts, wantToSee, follows, me } = useStore();
 
   const items = useMemo(() => {
     const list: Item[] = [];
-    const mine = posts.filter((p) => p.userId === ME);
+    const mine = posts.filter((p) => p.userId === me);
+    const emoji = Object.fromEntries(REACTIONS.map((r) => [r.key, r.emoji]));
 
-    for (const post of posts.filter((p) => p.userId !== ME && p.withUserIds?.includes(ME))) {
-      list.push({ id: `t_${post.id}`, createdAt: post.createdAt, user: userById[post.userId], text: `tagged you in their visit to ${exhibitionById[post.exhibitionId].title}`, artworkId: post.artworkId, href: `/post/${post.id}` });
+    for (const f of follows.filter((f) => f.followee === me)) {
+      list.push({ id: `f_${f.follower}`, createdAt: f.createdAt, user: userOf(f.follower), text: 'started following you', href: `/user/${f.follower}` });
+    }
+
+    for (const post of posts.filter((p) => p.userId !== me && p.withUserIds?.includes(me))) {
+      list.push({ id: `t_${post.id}`, createdAt: post.createdAt, user: userOf(post.userId), text: `tagged you in their visit to ${postShowTitle(post)}`, artworkId: post.artworkId, href: `/post/${post.id}` });
     }
 
     for (const post of mine) {
-      const artwork = artworkById[post.artworkId];
-      for (const c of post.comments.filter((c) => c.userId !== ME)) {
-        list.push({ id: c.id, createdAt: c.createdAt, user: userById[c.userId], text: `commented on ${artwork.title}: “${c.text}”`, artworkId: artwork.id, href: `/post/${post.id}` });
+      const work = postWork(post).title;
+      for (const c of post.comments.filter((c) => c.userId !== me)) {
+        list.push({ id: c.id, createdAt: c.createdAt, user: userOf(c.userId), text: `commented on ${work}: “${c.text}”`, artworkId: post.artworkId, href: `/post/${post.id}` });
       }
-      const total = Object.values(post.reactions).reduce((a, b) => a + b, 0);
-      if (total > 0) {
-        const top = REACTIONS.reduce((best, r) => (post.reactions[r.key] > post.reactions[best.key] ? r : best));
-        list.push({ id: `r_${post.id}`, createdAt: post.createdAt, icon: 'heart', text: `${total} ${total === 1 ? 'person' : 'people'} reacted ${top.emoji} to ${artwork.title}`, artworkId: artwork.id, href: `/post/${post.id}` });
+      for (const [uid, r] of Object.entries(post.reactedBy ?? {})) {
+        if (uid === me) continue;
+        list.push({ id: `r_${post.id}_${uid}`, createdAt: r.at, user: userOf(uid), text: `reacted ${emoji[r.key] ?? ''} to ${work}`, artworkId: post.artworkId, href: `/post/${post.id}` });
       }
     }
 
+    // A nudge for saved shows that are about to close.
     for (const id of wantToSee) {
       const ex = exhibitionById[id];
-      if (!ex) continue;
-      list.push({ id: `w_${id}`, createdAt: hoursAgo(2), icon: 'alarm-outline', text: `Reminder: ${ex.title} at ${venueById[ex.venueId].name} is on your Want to see list (${exhibitionDates(ex)}).`, artworkId: ex.artworkIds[0], href: `/exhibition/${id}` });
+      if (!ex || !isClosingSoon(ex)) continue;
+      list.push({ id: `w_${id}`, createdAt: new Date().toISOString(), icon: 'alarm-outline', text: `${ex.title} at ${venueById[ex.venueId].name}, on your Want to see list, closes soon (${closingLabel(ex).toLowerCase()}).`, artworkId: ex.artworkIds[0], href: `/exhibition/${id}` });
     }
 
-    // Example follow events until there is a real notifications service.
-    (
-      [
-        ['u_ines', 20],
-        ['u_theo', 52],
-      ] as const
-    ).forEach(([uid, h]) => {
-      if (!following.has(uid)) return;
-      list.push({ id: `f_${uid}`, createdAt: hoursAgo(h), user: userById[uid], text: 'started following you', href: `/user/${uid}` });
-    });
-
     return list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  }, [posts, wantToSee, following]);
+  }, [posts, wantToSee, follows, me]);
 
   const [dayAgo] = useState(() => Date.now() - 24 * 3600_000);
   const groups = [
@@ -80,6 +72,12 @@ export default function Activity() {
       sections={groups}
       stickySectionHeadersEnabled={false}
       ListHeaderComponent={<Text style={styles.h1}>Activity</Text>}
+      ListEmptyComponent={
+        <View style={styles.empty}>
+          <Ionicons name="notifications-outline" size={28} color={colors.iris400} />
+          <Text style={styles.emptyText}>When people follow you, react to or comment on your visits, or tag you, you’ll see it here.</Text>
+        </View>
+      }
       renderSectionHeader={({ section }) => <Text style={styles.group}>{section.title}</Text>}
       renderItem={({ item }) => (
         <Pressable key={item.id} style={styles.row} onPress={() => router.push(item.href)}>
@@ -95,7 +93,7 @@ export default function Activity() {
             {item.text}
             <Text style={styles.time}> {timeAgo(item.createdAt)}</Text>
           </Text>
-          {item.artworkId && <ArtImage artwork={artworkById[item.artworkId]} style={styles.thumb} />}
+          {item.artworkId && artworkById[item.artworkId] && <ArtImage artwork={artworkById[item.artworkId]} style={styles.thumb} />}
         </Pressable>
       )}
     />
@@ -109,5 +107,7 @@ const styles = StyleSheet.create({
   iconBubble: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.iris100, alignItems: 'center', justifyContent: 'center' },
   text: { flex: 1, color: colors.ink, fontSize: 14, lineHeight: 20 },
   time: { color: colors.muted, fontSize: 12 },
+  empty: { alignItems: 'center', padding: 32, gap: 10 },
+  emptyText: { color: colors.muted, textAlign: 'center', lineHeight: 20 },
   thumb: { width: 46, height: 46, borderRadius: radius.sm },
 });

@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { User } from '../data/types';
 import { haptics } from '../feedback';
+import { PHOTO_UPLOADS } from '../config';
 import { artworkById, useStore } from '../store';
 import { colors, radius } from '../theme';
 import { ArtImage } from './ArtImage';
@@ -20,20 +21,33 @@ export const BANNER_HEIGHT = 190;
  */
 export function ProfileBanner({ user, isMe }: { user: User; isMe: boolean }) {
   const insets = useSafeAreaInsets();
-  const { banners, setBanner } = useStore();
+  const { setBanner, setBannerArtwork, posts } = useStore();
   const toast = useToast();
-  const uploaded = banners[user.id];
+  const uploaded = user.banner ?? undefined;
   const favorite = user.bannerArtworkId ? artworkById[user.bannerArtworkId] : undefined;
 
+  /** Without photo uploads: step through the art from your visits, then the rest of the catalog. */
+  const nextArtwork = () => {
+    const mine = posts.filter((p) => p.userId === user.id).map((p) => p.artworkId);
+    const choices = [...new Set([...mine, ...Object.keys(artworkById)])].filter((id) => artworkById[id] && !artworkById[id].standIn);
+    if (!choices.length) return;
+    const before = user.bannerArtworkId;
+    const next = choices[(choices.indexOf(before ?? '') + 1) % choices.length];
+    setBannerArtwork(next);
+    haptics.tap();
+    toast({ message: `Banner: ${artworkById[next].title}`, icon: 'image', actionLabel: 'Undo', onAction: () => setBannerArtwork(before) });
+  };
+
   const change = async () => {
+    if (!PHOTO_UPLOADS) return nextArtwork();
     try {
       const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.85, allowsEditing: true, aspect: [16, 9] });
       if (result.canceled || !result.assets[0]) return;
       const a = result.assets[0];
       const before = uploaded;
-      setBanner(user.id, { uri: a.uri, width: a.width || 16, height: a.height || 9 });
+      setBanner({ uri: a.uri, width: a.width || 16, height: a.height || 9 });
       haptics.success();
-      toast({ message: 'Banner updated', icon: 'image', actionLabel: 'Undo', onAction: () => setBanner(user.id, before) });
+      toast({ message: 'Banner updated', icon: 'image', actionLabel: 'Undo', onAction: () => setBanner(before) });
     } catch {
       toast({ message: 'Couldn’t open your photos. Try again.', icon: 'alert-circle-outline' });
     }
@@ -41,8 +55,8 @@ export function ProfileBanner({ user, isMe }: { user: User; isMe: boolean }) {
 
   const reset = () => {
     const before = uploaded;
-    setBanner(user.id, undefined);
-    toast({ message: 'Banner reset', icon: 'image-outline', actionLabel: 'Undo', onAction: () => setBanner(user.id, before) });
+    setBanner(undefined);
+    toast({ message: 'Banner reset', icon: 'image-outline', actionLabel: 'Undo', onAction: () => setBanner(before) });
   };
 
   return (

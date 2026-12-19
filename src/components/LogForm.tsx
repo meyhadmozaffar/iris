@@ -1,11 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ME, venues } from '../data/seed';
+import { venues } from '../data/seed';
 import { Post } from '../data/types';
+import { PHOTO_UPLOADS } from '../config';
 import { haptics } from '../feedback';
 import { useLogDraft } from '../hooks/useLogDraft';
 import { useUndoableText } from '../hooks/useUndoableText';
@@ -29,7 +30,7 @@ export const REVIEW_LIMIT = 280;
  */
 export function LogForm({ editing, initialExhibitionId }: { editing?: Post; initialExhibitionId?: string }) {
   const insets = useSafeAreaInsets();
-  const { posts, wantToSee, addPost, updatePost, removePost, setWant } = useStore();
+  const { posts, me, wantToSee, addPost, updatePost, removePost, setWant } = useStore();
   const toast = useToast();
 
   const [exhibitionId, setExhibitionId] = useState<string | undefined>(editing?.exhibitionId ?? initialExhibitionId);
@@ -46,6 +47,17 @@ export function LogForm({ editing, initialExhibitionId }: { editing?: Post; init
   const [artistName, setArtistName] = useState<string | undefined>(editing?.artistName);
   const [visitedAt, setVisitedAt] = useState(() => startOfDay(new Date(editing?.visitedAt ?? editing?.createdAt ?? Date.now())));
   const [withUserIds, setWithUserIds] = useState<string[]>(editing?.withUserIds ?? []);
+
+  // Picking a show fills in its title and venue. Anything typed over them stays when the show changes.
+  const autoFilled = useRef({ title: '', venue: '' });
+  useEffect(() => {
+    const e = exhibitionId ? exhibitionById[exhibitionId] : undefined;
+    const title = e?.title ?? '';
+    const venue = e ? (venueById[e.venueId]?.name ?? '') : '';
+    setShowTitle((t) => (!t.trim() || t === autoFilled.current.title ? title : t));
+    setVenueName((v) => (!v.trim() || v === autoFilled.current.venue ? venue : v));
+    autoFilled.current = { title, venue };
+  }, [exhibitionId]);
 
   // Museums and galleries matching what's typed; hidden once the text is exactly a venue's name.
   const venueQuery = venueName.trim().toLowerCase();
@@ -92,7 +104,7 @@ export function LogForm({ editing, initialExhibitionId }: { editing?: Post; init
 
   // Duplicate checks: a second "seen" log is allowed (repeat visits count) but called out;
   // re-saving something already on the Want to see list would do nothing, so it's blocked.
-  const earlierVisit = exhibition ? posts.find((p) => p.userId === ME && p.exhibitionId === exhibition.id && p.status === 'seen' && p.id !== editing?.id) : undefined;
+  const earlierVisit = exhibition ? posts.find((p) => p.userId === me && p.exhibitionId === exhibition.id && p.status === 'seen' && p.id !== editing?.id) : undefined;
   const alreadyWanted = !!exhibition && status === 'want' && wantToSee.has(exhibition.id) && editing?.status !== 'want';
 
   const blockedReason = !exhibition ? 'Pick a show above to continue.' : alreadyWanted ? 'This show is already on your Want to see list.' : undefined;
@@ -296,8 +308,14 @@ export function LogForm({ editing, initialExhibitionId }: { editing?: Post; init
             </Text>
           )}
 
-          <Text style={styles.label}>{photos.length > 1 ? `Your photos (${photos.length})` : 'Your photos'}</Text>
-          <PhotosField artwork={chosenArtwork ? artworkById[chosenArtwork] : undefined} exhibitionId={exhibitionId} value={photos} onChange={setPhotos} />
+          {/* Photo uploads need the paid Firebase plan; without them the post uses the show's image. */}
+          {PHOTO_UPLOADS && (
+            <>
+              <Text style={styles.label}>{photos.length > 1 ? `Your photos (${photos.length})` : 'Your photos'}</Text>
+              <PhotosField artwork={chosenArtwork ? artworkById[chosenArtwork] : undefined} exhibitionId={exhibitionId} value={photos} onChange={setPhotos} />
+            </>
+          )}
+          {!PHOTO_UPLOADS && <Text style={styles.label}>The artwork</Text>}
 
           {/* With no photos of their own, the post uses the collection image and these names. */}
           {photos.length === 0 && (

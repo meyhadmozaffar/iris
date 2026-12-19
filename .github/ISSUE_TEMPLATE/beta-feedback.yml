@@ -1,0 +1,46 @@
+name: Beta feedback
+description: Something broken, confusing, or that you'd love to see in Iris
+title: "[Beta] "
+labels: ["beta feedback"]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of feedback?
+      options:
+        - Something is broken
+        - Something is confusing
+        - Idea or request
+        - I love this
+    validations:
+      required: true
+  - type: dropdown
+    id: screen
+    attributes:
+      label: Which part of the app?
+      options:
+        - Home
+        - Search / On view map and calendar
+        - Log a visit
+        - A post or exhibition page
+        - Profile / gallery wall
+        - Activity
+        - Settings
+        - Somewhere else
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead? Screenshots help a lot — paste them here.
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Phone and browser
+      placeholder: e.g. iPhone 15, Safari
+  - type: markdown
+    attributes:
+      value: Please don't include passwords or other private details — feedback here is public.

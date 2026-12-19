@@ -3,16 +3,16 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { ME } from '../data/seed';
 import { Post } from '../data/types';
 import { useToggleFollow } from '../hooks/useActions';
-import { artworkById, exhibitionById, exhibitionDates, userById, useStore, venueById } from '../store';
+import { artworkById, exhibitionById, exhibitionDates, userOf, useStore, venueById } from '../store';
 import { colors, fonts, radius } from '../theme';
 import { ArtImage } from './ArtImage';
 import { GalleryGrid, GalleryWall } from './GalleryWall';
 import { ProfileBanner } from './ProfileBanner';
 import { useToast } from './Toast';
-import { Avatar, KindBadge, Segmented } from './ui';
+import { InviteButton } from './InviteButton';
+import { Avatar, Segmented } from './ui';
 
 type View_ = 'wall' | 'grid' | 'want';
 
@@ -32,12 +32,12 @@ function badgesFor(seen: Post[]) {
 }
 
 export function ProfileView({ userId }: { userId: string }) {
-  const { posts, following, wantToSee, wallLayouts, setWallLayout } = useStore();
+  const { posts, me, following, wantToSee, setWallLayout, followerCount, followingCount: countFollowing } = useStore();
   const toast = useToast();
   const toggleFollow = useToggleFollow();
   const [view, setView] = useState<View_>('wall');
-  const user = userById[userId];
-  const isMe = userId === ME;
+  const user = userOf(userId);
+  const isMe = userId === me;
 
   const { seen, wantIds, badges, venues, cities } = useMemo(() => {
     const own = posts.filter((p) => p.userId === userId);
@@ -47,11 +47,11 @@ export function ProfileView({ userId }: { userId: string }) {
     const tagged = posts.filter((p) => p.userId !== userId && p.status === 'seen' && p.withUserIds?.includes(userId) && !ownShows.has(p.exhibitionId));
     const mine = [...own, ...tagged];
     const seen = mine.filter((p) => p.status === 'seen');
-    const wantIds = isMe ? [...wantToSee] : [...new Set(mine.filter((p) => p.status === 'want').map((p) => p.exhibitionId))];
+    const wantIds = isMe ? [...wantToSee] : [...new Set([...(user.want ?? []), ...mine.filter((p) => p.status === 'want').map((p) => p.exhibitionId)])];
     return { seen, wantIds, ...badgesFor(seen) };
-  }, [posts, userId, isMe, wantToSee]);
-  const followingCount = isMe ? following.size : 180 + user.name.length * 7;
-  const followers = user.followers + (!isMe && following.has(userId) ? 1 : 0);
+  }, [posts, userId, isMe, wantToSee, user.want]);
+  const followingCount = countFollowing(userId);
+  const followers = followerCount(userId);
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.iris50 }} contentContainerStyle={{ paddingBottom: 40 }}>
@@ -63,10 +63,17 @@ export function ProfileView({ userId }: { userId: string }) {
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 10 }}>
           <Text style={styles.name}>{user.name}</Text>
-          <KindBadge user={user} />
         </View>
         <Text style={styles.handle}>@{user.handle}</Text>
-        <Text style={styles.bio}>{user.bio}</Text>
+        {!!user.bio && <Text style={styles.bio}>{user.bio}</Text>}
+        {isMe && (
+          <View style={styles.ownActions}>
+            <Pressable onPress={() => router.push('/edit-profile')} style={styles.editProfile} accessibilityRole="button">
+              <Text style={styles.editProfileText}>Edit profile</Text>
+            </Pressable>
+            <InviteButton compact />
+          </View>
+        )}
         {!isMe && (
           <Pressable onPress={() => toggleFollow(userId)} style={[styles.follow, following.has(userId) && styles.following]} accessibilityRole="button">
             <Text style={[styles.followText, following.has(userId) && { color: colors.iris700 }]}>{following.has(userId) ? 'Following' : 'Follow'}</Text>
@@ -90,19 +97,19 @@ export function ProfileView({ userId }: { userId: string }) {
             (seen.length ? (
               <GalleryWall
                 posts={seen}
-                layout={wallLayouts[userId]}
+                layout={user.wallLayout ?? undefined}
                 onLayoutChange={
                   isMe
                     ? (l) => {
-                        const before = wallLayouts[userId];
-                        setWallLayout(userId, l);
-                        toast({ message: l ? 'Wall arranged' : 'Wall reset to automatic layout', icon: 'images', actionLabel: 'Undo', onAction: () => setWallLayout(userId, before) });
+                        const before = user.wallLayout ?? undefined;
+                        setWallLayout(l);
+                        toast({ message: l ? 'Wall arranged' : 'Wall reset to automatic layout', icon: 'images', actionLabel: 'Undo', onAction: () => setWallLayout(before) });
                       }
                     : undefined
                 }
               />
             ) : (
-              <Empty text="Nothing on the wall yet. Log a visit to hang your first piece." />
+              <Empty text={isMe ? "Nothing on the wall yet. Log a visit to hang your first piece." : "Nothing on the wall yet."} />
             ))}
           {view === 'grid' && (seen.length ? <GalleryGrid posts={seen} /> : <Empty text="Nothing logged yet." />)}
           {view === 'want' &&
@@ -151,7 +158,7 @@ export function ProfileView({ userId }: { userId: string }) {
             [cities, cities === 1 ? 'city' : 'cities'],
           ],
           [
-            [followers.toLocaleString(), 'followers'],
+            [followers.toLocaleString(), followers === 1 ? 'follower' : 'followers'],
             [followingCount, 'following'],
           ],
         ].map((line, li) => (
@@ -180,6 +187,9 @@ const styles = StyleSheet.create({
   name: { fontFamily: fonts.serif, fontSize: 26, color: colors.ink, fontWeight: '700' },
   handle: { color: colors.muted, marginTop: 2 },
   bio: { color: colors.ink, textAlign: 'center', marginTop: 8, lineHeight: 20 },
+  ownActions: { flexDirection: 'row', gap: 10, marginTop: 14 },
+  editProfile: { borderWidth: 1.5, borderColor: colors.iris700, paddingHorizontal: 18, paddingVertical: 8, borderRadius: radius.pill, minHeight: 40, justifyContent: 'center' },
+  editProfileText: { fontWeight: '800', color: colors.iris700 },
   follow: { marginTop: 14, backgroundColor: colors.beard, paddingHorizontal: 28, paddingVertical: 9, borderRadius: radius.pill },
   following: { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: colors.iris700 },
   followText: { fontWeight: '800', color: colors.iris950 },

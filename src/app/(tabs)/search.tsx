@@ -7,19 +7,19 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArtImage } from '../../components/ArtImage';
 import { OnViewWidget } from '../../components/OnViewWidget';
 import { SearchDropdown } from '../../components/SearchDropdown';
-import { Avatar, KindBadge } from '../../components/ui';
-import { ME, users } from '../../data/seed';
+import { InviteButton } from '../../components/InviteButton';
+import { Avatar } from '../../components/ui';
 import { useToggleFollow } from '../../hooks/useActions';
 import { useRecentSearches } from '../../hooks/useRecentSearches';
 import { useUserLocation } from '../../hooks/useUserLocation';
 import { forYou, SearchTarget, showHaystack } from '../../search';
-import { artworkById, exhibitionDates, useStore, venueById } from '../../store';
+import { artworkById, exhibitionDates, userOf, useStore, venueById } from '../../store';
 import { colors, fonts, noWebOutline, radius } from '../../theme';
 
 export default function Search() {
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ q?: string }>();
-  const { following, posts, catalog } = useStore();
+  const { following, posts, users, me, catalog } = useStore();
   const toggleFollow = useToggleFollow();
   const { location } = useUserLocation();
   const { recent, add, remove, clear } = useRecentSearches();
@@ -47,7 +47,7 @@ export default function Search() {
     }
   }
 
-  const suggestions = useMemo(() => forYou(posts), [posts]);
+  const suggestions = useMemo(() => forYou(posts, me), [posts, me]);
 
   const close = () => {
     setActive(false);
@@ -66,8 +66,11 @@ export default function Search() {
 
   const q = committed.trim().toLowerCase();
   const shows = useMemo(() => q ? catalog.filter((e) => showHaystack(e.id).includes(q)) : [], [q, catalog]);
-  const people = users.filter((u) => u.id !== ME && (!q || u.name.toLowerCase().includes(q) || u.handle.toLowerCase().includes(q)));
-  const peopleMatched = q && people.length < users.length - 1;
+  const qHandle = q.replace(/^@/, '');
+  const people = users.filter((u) => u.id !== me && (u.name.toLowerCase().includes(q) || u.handle.includes(qHandle)));
+  const peopleMatched = q && people.length > 0;
+  // Before searching: people you don't follow yet, newest members first.
+  const suggestedPeople = users.filter((u) => u.id !== me && !following.has(u.id)).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 8);
 
   return (
     <ScrollView
@@ -156,10 +159,15 @@ export default function Search() {
       ) : (
         <>
           <OnViewWidget location={location} />
-          <Text style={styles.section}>People & galleries</Text>
-          {people.map((u) => (
+          <Text style={styles.section}>Find friends</Text>
+          <Text style={styles.sectionHint}>Search by name or @handle, or invite friends to join you.</Text>
+          {suggestedPeople.map((u) => (
             <PersonRow key={u.id} userId={u.id} following={following.has(u.id)} onFollow={toggleFollow} />
           ))}
+          {suggestedPeople.length === 0 && <Text style={styles.sectionHint}>You follow everyone on Iris so far.</Text>}
+          <View style={{ marginTop: 6 }}>
+            <InviteButton />
+          </View>
         </>
       )}
     </ScrollView>
@@ -167,7 +175,7 @@ export default function Search() {
 }
 
 function PersonRow({ userId, following, onFollow }: { userId: string; following: boolean; onFollow: (id: string) => void }) {
-  const u = users.find((x) => x.id === userId)!;
+  const u = userOf(userId);
   return (
     <Pressable style={styles.row} onPress={() => router.push(`/user/${u.id}`)}>
       <Avatar user={u} size={44} />
@@ -176,7 +184,6 @@ function PersonRow({ userId, following, onFollow }: { userId: string; following:
           <Text style={[styles.rowTitle, { flexShrink: 1 }]} numberOfLines={1}>
             {u.name}
           </Text>
-          <KindBadge user={u} />
         </View>
         <Text style={styles.rowMeta}>@{u.handle}</Text>
       </View>
@@ -196,7 +203,8 @@ const styles = StyleSheet.create({
   input: { flex: 1, minWidth: 0, paddingVertical: 11, color: colors.ink, fontSize: 15, ...noWebOutline },
   cancel: { minHeight: 44, justifyContent: 'center' },
   cancelText: { color: colors.iris700, fontWeight: '700', fontSize: 15 },
-  section: { fontFamily: fonts.serif, fontSize: 20, fontWeight: '700', color: colors.ink, marginTop: 22, marginBottom: 10 },
+  section: { fontFamily: fonts.serif, fontSize: 20, fontWeight: '700', color: colors.ink, marginTop: 22, marginBottom: 4 },
+  sectionHint: { color: colors.muted, fontSize: 13, marginBottom: 10 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.white, padding: 10, borderRadius: radius.md, marginBottom: 10, borderWidth: 1, borderColor: colors.line },
   thumb: { width: 64, height: 64, borderRadius: 10 },
   rowTitle: { fontWeight: '700', color: colors.ink, fontSize: 15 },

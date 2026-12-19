@@ -7,12 +7,15 @@ import { colors, fonts } from '../theme';
  * the same text lives in PRIVACY.md at the repository root.
  */
 const SECTIONS: [string, string][] = [
-  ['What Iris is', 'Iris is a beta app for logging the art, exhibitions and galleries you visit. During the beta, the people, shows and posts you see from others are sample content.'],
-  ['What we collect', 'This beta has no Iris server, accounts, analytics or ad tracking. Iris encrypts local records, including visits, reviews, drafts, recent searches and photo references. Your device manages the photo files separately.'],
-  ['Photos and camera', 'If you allow it, Iris reads the photos you pick, or takes a photo with the camera, so you can attach them to a visit or use one as your profile banner. Iris only sees the photos you choose.'],
-  ['Location', 'With permission, Iris uses your location in memory to sort exhibitions and show your position on the map. Without it, Iris defaults to New York. Native maps use the map service on your device. Iris does not save your device coordinates as a venue.'],
-  ['Deleting your data', 'Settings → Reset demo data clears local Iris records and the encryption key. Photos in your library and any copies cached by your device are managed separately.'],
-  ['Changes', 'When Iris adds accounts and syncing, this policy will be updated before that version ships, and you’ll be asked before anything is uploaded.'],
+  ["What Iris is", "Iris is a beta app for logging the art, exhibitions and galleries you visit and following friends to see what they saw."],
+  ["Your account", "There is no sign-in. When you first open Iris it creates an account for this device, with no email or password, and you choose a name and @handle. The account is remembered by this browser or phone; clearing its site data or switching devices starts a new account, and the old one can’t be recovered."],
+  ["What is stored, and who can see it", "Your profile (name, @handle, bio, profile photo and banner), your visits (photos, reviews, hearts, tags and who you went with), your comments and reactions, who you follow, your Want to see list, your banner artwork, your gallery wall layout and any shows you add are stored with Google Firebase, which runs Iris’s servers. Anyone using Iris can see your profile, visits, comments, reactions and follows. Iris uses no analytics or ad tracking and does not sell or share your data."],
+  ["On this device", "Drafts, recent searches and records from the device-only beta are encrypted locally. Earlier visits are not automatically published to your Firebase profile. Deleting your account clears these records. Photo files are managed separately by your device."],
+  ["Photos", "If you allow it, Iris reads the photos you pick, or takes a photo with the camera. Only the photos you attach to a visit or your profile are uploaded, shrunk to about 1080 pixels, and other people using Iris can see them. Deleting a visit deletes its photos."],
+  ["Location", "If you allow it, Iris uses your approximate location while the app is open to sort exhibitions by distance. Your location is not stored or uploaded. If you say no, Iris uses New York as a default."],
+  ["Service providers", "Google Firebase stores your account and content (Authentication and Firestore). The web version is hosted on GitHub Pages; like any website host, GitHub may log basic technical details such as your IP address for security. If you send feedback through the GitHub form, what you write is public."],
+  ["Deleting your data", "Delete a visit or a comment from its page at any time. Settings → Delete account permanently deletes your profile, visits, photos, comments, reactions and follows. Shows you added to the catalog stay so other members’ visits keep working."],
+  ["Changes", "If what Iris collects changes, this policy will be updated before that version ships."],
 ];
 
 export default function Privacy() {

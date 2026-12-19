@@ -1,10 +1,13 @@
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { User } from '../data/types';
+import { usePhotoUri } from '../firebase/photos';
+import { avatarColorFor } from '../store';
 import { colors, radius } from '../theme';
 
 export function Avatar({ user, size = 36 }: { user: User; size?: number }) {
-  const initials = user.name
+  const photoUri = usePhotoUri(user.photo?.uri);
+  const initials = (user.name || '?')
     .split(' ')
     .map((w) => w[0])
     .slice(0, 2)
@@ -15,7 +18,7 @@ export function Avatar({ user, size = 36 }: { user: User; size?: number }) {
         width: size,
         height: size,
         borderRadius: size / 2,
-        backgroundColor: user.avatarColor,
+        backgroundColor: avatarColorFor(user.id),
         alignItems: 'center',
         justifyContent: 'center',
         borderWidth: 2,
@@ -23,8 +26,8 @@ export function Avatar({ user, size = 36 }: { user: User; size?: number }) {
         overflow: 'hidden',
       }}
     >
-      {user.photo ? (
-        <Image source={user.photo} style={{ width: '100%', height: '100%' }} accessibilityLabel={user.name} />
+      {user.photo && photoUri ? (
+        <Image source={{ uri: photoUri }} style={{ width: '100%', height: '100%' }} accessibilityLabel={user.name} />
       ) : (
         <Text style={{ color: colors.white, fontWeight: '700', fontSize: size * 0.38 }}>{initials}</Text>
       )}
@@ -55,16 +58,6 @@ export function Segmented<T extends string>({ options, value, onChange }: { opti
   );
 }
 
-export function KindBadge({ user }: { user: User }) {
-  if (user.kind === 'friend') return null;
-  const label = { critic: 'Critic', curator: 'Curator', gallery: 'Gallery', influencer: 'Creator' }[user.kind];
-  return (
-    <View style={styles.kind}>
-      <Text style={styles.kindText}>{label}</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   chip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: colors.iris100, borderWidth: 1, borderColor: colors.line },
   chipActive: { backgroundColor: colors.iris700, borderColor: colors.iris700 },
@@ -75,6 +68,4 @@ const styles = StyleSheet.create({
   segmentActive: { backgroundColor: colors.iris700 },
   segmentText: { color: colors.iris700, fontWeight: '700', fontSize: 14 },
   segmentTextActive: { color: colors.white },
-  kind: { backgroundColor: colors.beardSoft, paddingHorizontal: 6, paddingVertical: 1, borderRadius: 6, marginLeft: 6 },
-  kindText: { color: '#7A5A00', fontSize: 10, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.5 },
 });

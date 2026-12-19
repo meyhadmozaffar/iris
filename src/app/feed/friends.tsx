@@ -6,7 +6,7 @@ import { useStore } from '../../store';
 import { colors } from '../../theme';
 
 export default function FriendsFeed() {
-  const { posts, following } = useStore();
+  const { posts, users, following } = useStore();
   const friendPosts = useMemo(() => posts.filter((p) => following.has(p.userId)).sort((a, b) => b.createdAt.localeCompare(a.createdAt)), [posts, following]);
   return (
     <FlatList
@@ -16,7 +16,7 @@ export default function FriendsFeed() {
       initialNumToRender={4}
       maxToRenderPerBatch={4}
       windowSize={7}
-      renderItem={({ item }) => <PostCard post={item} />}
+      renderItem={({ item }) => <PostCard users={users} post={item} />}
     />
   );
 }

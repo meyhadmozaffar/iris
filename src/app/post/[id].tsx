@@ -1,28 +1,29 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { ComponentRef, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { ArtImage, postAspect } from '../../components/ArtImage';
 import { ReactionBar } from '../../components/PostCard';
 import { useToast } from '../../components/Toast';
 import { Avatar, Chip } from '../../components/ui';
-import { ME } from '../../data/seed';
 import { VERDICTS } from '../../data/types';
+import { isLocalPhoto } from '../../firebase/photos';
 import { haptics } from '../../feedback';
-import { artworkById, coverPhoto, exhibitionById, postShowTitle, postWork, timeAgo, userById, useStore, venueById, visitedLabel, withNames } from '../../store';
+import { artworkById, coverPhoto, exhibitionById, postShowTitle, postWork, timeAgo, userOf, useStore, venueById, visitedLabel, withNames } from '../../store';
 import { colors, fonts, noWebOutline, radius } from '../../theme';
 
 export default function PostDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { posts, addComment, removePost, restorePost } = useStore();
+  const { posts, me, addComment, deleteComment, restoreComment, removePost, restorePost } = useStore();
   const toast = useToast();
+  const commentInput = useRef<ComponentRef<typeof TextInput>>(null);
   const [draft, setDraft] = useState('');
   const [shown, setShown] = useState(0);
   const post = posts.find((p) => p.id === id);
   if (!post) return <Text style={{ padding: 40 }}>Post not found.</Text>;
 
-  const user = userById[post.userId];
+  const user = userOf(post.userId);
   const artwork = artworkById[post.artworkId];
   const photos = post.photos ?? [];
   const current = photos[Math.min(shown, photos.length - 1)];
@@ -32,9 +33,14 @@ export default function PostDetail() {
   const venue = venueById[exhibition.venueId];
   const verdict = VERDICTS.find((v) => v.key === post.verdict);
 
+  // While the optimistic visit has local photos, its Firestore document does not exist yet.
+  const uploading = photos.some(({ photo }) => isLocalPhoto(photo));
+  const waitForPhotos = () => toast({ message: 'Photos are still saving. Try again in a moment.' });
   const send = () => {
     if (!draft.trim()) return;
+    if (uploading) return waitForPhotos();
     addComment(post.id, draft.trim());
+    commentInput.current?.clear();
     setDraft('');
     haptics.tap();
   };
@@ -119,13 +125,13 @@ export default function PostDetail() {
               </Text>
             </View>
           </Pressable>
-          {post.userId === ME && (
+          {post.userId === me && (
             <View style={styles.ownerActions}>
-              <Pressable style={styles.ownerBtn} onPress={() => router.push(`/edit/${post.id}`)} accessibilityRole="button">
+              <Pressable style={styles.ownerBtn} onPress={uploading ? waitForPhotos : () => router.push(`/edit/${post.id}`)} accessibilityRole="button">
                 <Ionicons name="create-outline" size={16} color={colors.iris700} />
                 <Text style={styles.ownerBtnText}>Edit</Text>
               </Pressable>
-              <Pressable style={styles.ownerBtn} onPress={remove} accessibilityRole="button" accessibilityHint="You can undo this for a few seconds">
+              <Pressable style={styles.ownerBtn} onPress={uploading ? waitForPhotos : remove} accessibilityRole="button" accessibilityHint="You can undo this for a few seconds">
                 <Ionicons name="trash-outline" size={16} color="#B3261E" />
                 <Text style={[styles.ownerBtnText, { color: '#B3261E' }]}>Delete</Text>
               </Pressable>
@@ -142,7 +148,7 @@ export default function PostDetail() {
           <Text style={styles.section}>Comments</Text>
           {post.comments.length === 0 && <Text style={{ color: colors.muted }}>No comments yet. Start the conversation.</Text>}
           {post.comments.map((c) => {
-            const u = userById[c.userId];
+            const u = userOf(c.userId);
             return (
               <View key={c.id} style={styles.comment}>
                 <Avatar user={u} size={30} />
@@ -152,14 +158,29 @@ export default function PostDetail() {
                   </Text>
                   <Text style={{ color: colors.muted, fontSize: 11, marginTop: 2 }}>{timeAgo(c.createdAt)}</Text>
                 </View>
+                {(c.userId === me || post.userId === me) && (
+                  <Pressable
+                    onPress={() => {
+                      deleteComment(post.id, c.id);
+                      // Only your own comment can be put back: the rules let you write comments as yourself only.
+                      toast(c.userId === me ? { message: 'Comment deleted', icon: 'trash-outline', actionLabel: 'Undo', onAction: () => restoreComment(post.id, c) } : { message: 'Comment deleted', icon: 'trash-outline' });
+                    }}
+                    hitSlop={8}
+                    style={styles.commentDelete}
+                    accessibilityRole="button"
+                    accessibilityLabel={c.userId === me ? 'Delete your comment' : `Delete ${u.handle}’s comment`}
+                  >
+                    <Ionicons name="trash-outline" size={16} color={colors.muted} />
+                  </Pressable>
+                )}
               </View>
             );
           })}
         </View>
       </ScrollView>
       <View style={styles.inputBar}>
-        <Avatar user={userById[ME]} size={30} />
-        <TextInput value={draft} onChangeText={setDraft} placeholder="Add a comment…" placeholderTextColor={colors.muted} style={styles.input} onSubmitEditing={send} returnKeyType="send" accessibilityLabel="Add a comment" />
+        <Avatar user={userOf(me)} size={30} />
+        <TextInput ref={commentInput} onChangeText={setDraft} placeholder="Add a comment…" placeholderTextColor={colors.muted} style={styles.input} onSubmitEditing={send} returnKeyType="send" accessibilityLabel="Add a comment" />
         <Pressable onPress={send} disabled={!draft.trim()} accessibilityRole="button">
           <Text style={[styles.post, !draft.trim() && { opacity: 0.4 }]}>Post</Text>
         </Pressable>
@@ -192,6 +213,7 @@ const styles = StyleSheet.create({
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 12 },
   section: { fontFamily: fonts.serif, fontSize: 19, fontWeight: '700', color: colors.ink, marginTop: 24, marginBottom: 10 },
   comment: { flexDirection: 'row', marginBottom: 14 },
+  commentDelete: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center', marginLeft: 4, marginTop: -6 },
   inputBar: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, paddingHorizontal: 14, backgroundColor: colors.white, borderTopWidth: 1, borderTopColor: colors.line },
   input: { flex: 1, backgroundColor: colors.iris50, borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 9, color: colors.ink, ...noWebOutline },
   post: { color: colors.iris700, fontWeight: '800' },
