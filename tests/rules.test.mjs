@@ -81,6 +81,17 @@ await expect('Bob reads all comments', true, () => getDocs(collectionGroup(b.db,
 await expect('Bob deletes Alice’s post', false, () => deleteDoc(doc(b.db, 'posts', post)));
 await expect('Alice deletes her post', true, () => deleteDoc(doc(a.db, 'posts', post)));
 
+const photo = (owner, extra = {}) => ({ owner, path: `users/${owner}/posts/p1/1.jpg`, data: 'abc', width: 10, height: 10, createdAt: 'now', ...extra });
+await expect('Alice saves a photo', true, () => setDoc(doc(a.db, 'photos', `ph1_${run}`), photo(A)));
+await expect('Bob reads Alice’s photo', true, () => getDoc(doc(b.db, 'photos', `ph1_${run}`)));
+await expect('Signed-out visitor reads a photo', false, () => getDoc(doc(anon.db, 'photos', `ph1_${run}`)));
+await expect('Bob saves a photo as Alice', false, () => setDoc(doc(b.db, 'photos', `ph2_${run}`), photo(A)));
+await expect('Bob saves a photo into Alice’s folder', false, () => setDoc(doc(b.db, 'photos', `ph3_${run}`), photo(B, { path: `users/${A}/x.jpg` })));
+await expect('Bob saves an 800 KB photo', false, () => setDoc(doc(b.db, 'photos', `ph4_${run}`), photo(B, { data: 'x'.repeat(800000) })));
+await expect('Bob replaces Alice’s photo', false, () => setDoc(doc(b.db, 'photos', `ph1_${run}`), photo(B)));
+await expect('Bob deletes Alice’s photo', false, () => deleteDoc(doc(b.db, 'photos', `ph1_${run}`)));
+await expect('Alice deletes her photo', true, () => deleteDoc(doc(a.db, 'photos', `ph1_${run}`)));
+
 const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xd9]);
 await expect('Alice uploads a photo to her folder', true, () => uploadBytes(ref(a.storage, `users/${A}/posts/x/1.jpg`), jpeg, { contentType: 'image/jpeg' }));
 await expect('Bob uploads into Alice’s folder', false, () => uploadBytes(ref(b.storage, `users/${A}/posts/x/2.jpg`), jpeg, { contentType: 'image/jpeg' }));

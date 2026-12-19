@@ -21,14 +21,14 @@ Found a bug, got confused, or have an idea? **[Send beta feedback](https://githu
 - **Accounts** — opening the link creates your account; pick a name and @handle, then find and follow friends from Search or send them an invite link.
 - **Home** — what the people you follow saw, featured shows near you and matched to your taste, and editorial picks. Shows closing within 21 days get a gold frame.
 - **Search** — recent and suggested searches, live typeahead, and an On view widget with a map and a date-range calendar.
-- **Log a visit** (the + button) — find a show (or add one), the artwork and artist, the date, a heart, a review with undo/redo, who you went with, and tags. Drafts save automatically.
+- **Log a visit** (the + button) — find a show (or add one) and its title and location fill in; add photos, the artwork and artist for each, the date, a heart, a review with undo/redo, who you went with, and tags. Drafts save automatically.
 - **Profile** — change the banner artwork, then tap **Arrange wall** to resize and reorder your gallery wall.
 
 ### Known limits of this beta
 
 - Everything you post is visible to everyone using Iris; there are no private accounts or blocking yet.
 - Your account lives in the browser you opened Iris in. Clearing site data or switching devices starts a new account.
-- No photo uploads yet (the free Firebase plan has no file storage); visits use the show's image.
+- Photos are shrunk to about 1080px so they fit the free Firebase plan.
 - On the web, the map is a simplified drawing (the phone app uses real maps), there's no haptic feedback, and drafts don't keep their photos.
 
 ## Run it
@@ -54,7 +54,7 @@ Iris runs on Firebase's free **Spark** plan.
 5. **Project settings → Your apps**: add a web app and copy its config into `FIREBASE_CONFIG` in `src/config.ts`. These values identify the project and are safe to commit; the security rules are what protect the data.
 6. **Firestore → Rules**: paste in [`firestore.rules`](firestore.rules) and publish (or `npx firebase login`, then `npm run rules:deploy -- --project <your-project-id>`).
 
-Photo uploads are built but switched off (`PHOTO_UPLOADS` in `src/config.ts`), because Firebase Storage needs the paid Blaze plan. To turn them on later: upgrade, create Storage, deploy [`storage.rules`](storage.rules), and set the flag to `true`.
+Photos are saved in Firestore too (`PHOTO_STORE = 'firestore'` in `src/config.ts`): each is shrunk to about 1080px and kept as its own document, loaded only when shown. For full-size photos later, upgrade to Blaze, create Storage, deploy [`storage.rules`](storage.rules), and set `PHOTO_STORE = 'storage'`.
 
 ## How the web beta is published
 

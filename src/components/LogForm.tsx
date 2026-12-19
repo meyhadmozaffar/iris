@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -47,6 +47,17 @@ export function LogForm({ editing, initialExhibitionId }: { editing?: Post; init
   const [artistName, setArtistName] = useState<string | undefined>(editing?.artistName);
   const [visitedAt, setVisitedAt] = useState(() => startOfDay(new Date(editing?.visitedAt ?? editing?.createdAt ?? Date.now())));
   const [withUserIds, setWithUserIds] = useState<string[]>(editing?.withUserIds ?? []);
+
+  // Picking a show fills in its title and venue. Anything typed over them stays when the show changes.
+  const autoFilled = useRef({ title: '', venue: '' });
+  useEffect(() => {
+    const e = exhibitionId ? exhibitionById[exhibitionId] : undefined;
+    const title = e?.title ?? '';
+    const venue = e ? (venueById[e.venueId]?.name ?? '') : '';
+    setShowTitle((t) => (!t.trim() || t === autoFilled.current.title ? title : t));
+    setVenueName((v) => (!v.trim() || v === autoFilled.current.venue ? venue : v));
+    autoFilled.current = { title, venue };
+  }, [exhibitionId]);
 
   // Museums and galleries matching what's typed; hidden once the text is exactly a venue's name.
   const venueQuery = venueName.trim().toLowerCase();
