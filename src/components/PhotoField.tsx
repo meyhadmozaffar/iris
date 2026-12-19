@@ -22,6 +22,9 @@ const PLACEHOLDER: Artwork = { id: 'placeholder', title: 'Your photo', artist: '
  * The user's photos for a visit. Each gets an artwork name and artist, suggested from the show's
  * works and editable. With no photos, the collection image (passed as `artwork`) is used.
  */
+/** Phones and tablets can take a photo; on the web that opens the camera through the browser. */
+const CAN_TAKE_PHOTO = Platform.OS !== 'web' || (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0);
+
 export function PhotosField({ artwork, exhibitionId, value, onChange }: { artwork?: Artwork; exhibitionId?: string; value: PhotoEntry[]; onChange: (entries: PhotoEntry[]) => void }) {
   const toast = useToast();
   const room = MAX_PHOTOS - value.length;
@@ -32,7 +35,8 @@ export function PhotosField({ artwork, exhibitionId, value, onChange }: { artwor
       return;
     }
     try {
-      if (source === 'camera' && !(await ImagePicker.requestCameraPermissionsAsync()).granted) {
+      // Only the camera needs a permission; the system photo picker doesn't. On the web the browser asks itself.
+      if (source === 'camera' && Platform.OS !== 'web' && !(await ImagePicker.requestCameraPermissionsAsync()).granted) {
         toast({ message: 'Allow camera access in Settings to take a photo.', icon: 'lock-closed-outline' });
         return;
       }
@@ -61,7 +65,7 @@ export function PhotosField({ artwork, exhibitionId, value, onChange }: { artwor
 
   const buttons = (
     <View style={value.length ? styles.actionsRow : styles.actions}>
-      {Platform.OS !== 'web' && (
+      {CAN_TAKE_PHOTO && (
         <Pressable style={styles.btn} onPress={() => pick('camera')} accessibilityRole="button">
           <Ionicons name="camera-outline" size={18} color={colors.iris700} />
           <Text style={styles.btnText}>Take photo</Text>
