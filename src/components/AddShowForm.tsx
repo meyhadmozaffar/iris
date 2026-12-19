@@ -48,7 +48,6 @@ export function AddShowForm({ initialTitle, onAdded, onCancel }: { initialTitle:
   return (
     <View style={styles.card}>
       <Text style={styles.title}>Add a show</Text>
-      <Text style={styles.sub}>Only the basics. We’ll check the details, and the gallery can claim it later.</Text>
       <Field label="Show name" value={title} onChange={setTitle} placeholder="e.g. Spring Paintings" />
       <View style={{ gap: 4 }}>
         <Field
@@ -94,7 +93,6 @@ export function AddShowForm({ initialTitle, onAdded, onCancel }: { initialTitle:
 const styles = StyleSheet.create({
   card: { backgroundColor: colors.white, borderRadius: radius.md, padding: 14, gap: 12, borderWidth: 1, borderColor: colors.line },
   title: { fontFamily: fonts.serif, fontSize: 18, fontWeight: '700', color: colors.ink },
-  sub: { color: colors.muted, fontSize: 13, lineHeight: 18, marginTop: -6 },
   fieldLabel: { color: colors.iris800, fontWeight: '700', fontSize: 13 },
   optional: { color: colors.muted, fontWeight: '500' },
   input: { borderWidth: 1, borderColor: colors.line, borderRadius: radius.sm, paddingHorizontal: 12, paddingVertical: 10, fontSize: 15, color: colors.ink, backgroundColor: colors.iris50, ...noWebOutline },

@@ -1,6 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ArtImage } from '../../components/ArtImage';
@@ -20,24 +19,22 @@ export default function ExhibitionDetail() {
   if (!exhibition) return <Text style={{ padding: 40 }}>Exhibition not found.</Text>;
 
   const venue = venueById[exhibition.venueId];
-  const lead = artworkById[exhibition.artworkIds[0]];
   const related = posts.filter((p) => p.exhibitionId === id);
   const saved = wantToSee.has(id);
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.iris50 }} contentContainerStyle={{ paddingBottom: 30 }}>
-      <Stack.Screen options={{ title: venue.name }} />
-      <LinearGradient colors={[lead.palette[0], lead.palette[1], colors.iris50]} style={styles.hero}>
+      <View style={styles.hero}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingHorizontal: 16 }}>
           {exhibition.artworkIds.map((aid) => {
             const a = artworkById[aid];
             return <ArtImage key={aid} artwork={a} style={{ height: 200, aspectRatio: a.aspect, borderRadius: 6 }} />;
           })}
         </ScrollView>
-      </LinearGradient>
+      </View>
       <View style={{ padding: 16 }}>
         <Text style={styles.kicker}>
-          {venue.kind === 'museum' ? 'MUSEUM' : 'GALLERY'} · {exhibitionDates(exhibition).toUpperCase()}
+          {exhibitionDates(exhibition)}
         </Text>
         <ClosingSoonBadge exhibition={exhibition} style={{ marginTop: 8 }} />
         {isClosed(exhibition) && <Text style={styles.closed}>This show has closed. You can still log a visit.</Text>}
@@ -64,7 +61,7 @@ export default function ExhibitionDetail() {
           </Pressable>
         </View>
 
-        <Text style={styles.section}>What people are saying ({related.length})</Text>
+        <Text style={styles.section}>Visits ({related.length})</Text>
         {related.map((p) => (
           <PostCard users={users} key={p.id} post={p} />
         ))}
@@ -75,7 +72,7 @@ export default function ExhibitionDetail() {
 
 const styles = StyleSheet.create({
   hero: { paddingVertical: 24 },
-  kicker: { color: colors.iris600, fontWeight: '800', fontSize: 11, letterSpacing: 1.2 },
+  kicker: { color: colors.iris600, fontWeight: '800', fontSize: 13 },
   closed: { marginTop: 8, color: colors.muted, fontWeight: '600' },
   title: { fontFamily: fonts.serif, fontSize: 28, fontWeight: '700', color: colors.ink, marginTop: 6 },
   venue: { color: colors.muted, marginTop: 4, fontSize: 15 },

@@ -1,6 +1,6 @@
 import { ScrollView, StyleSheet, Text } from 'react-native';
 
-import { colors, fonts } from '../theme';
+import { colors } from '../theme';
 
 /**
  * In-app copy of the privacy policy. App Store Connect also needs it at a public URL:
@@ -21,7 +21,6 @@ const SECTIONS: [string, string][] = [
 export default function Privacy() {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.iris50 }} contentContainerStyle={{ padding: 20, paddingBottom: 40 }}>
-      <Text style={styles.title}>Privacy policy</Text>
       <Text style={styles.updated}>Last updated December 2026</Text>
       {SECTIONS.map(([h, body]) => (
         <Text key={h} style={styles.body}>
@@ -34,7 +33,6 @@ export default function Privacy() {
 }
 
 const styles = StyleSheet.create({
-  title: { fontFamily: fonts.serif, fontSize: 28, fontWeight: '700', color: colors.ink },
   updated: { color: colors.muted, marginTop: 4, marginBottom: 12 },
   h: { fontWeight: '800', color: colors.iris800, fontSize: 16 },
   body: { color: colors.ink, fontSize: 15, lineHeight: 22, marginTop: 14 },

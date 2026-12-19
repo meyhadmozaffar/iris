@@ -160,7 +160,6 @@ export default function Search() {
         <>
           <OnViewWidget location={location} />
           <Text style={styles.section}>Find friends</Text>
-          <Text style={styles.sectionHint}>Search by name or @handle, or invite friends to join you.</Text>
           {suggestedPeople.map((u) => (
             <PersonRow key={u.id} userId={u.id} following={following.has(u.id)} onFollow={toggleFollow} />
           ))}

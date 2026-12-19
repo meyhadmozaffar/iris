@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -176,7 +175,6 @@ export function GalleryWall({ posts, layout, onLayoutChange }: { posts: Post[]; 
         ))}
 
       <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={[styles.wall, arranging && styles.wallArranging]}>
-        <LinearGradient colors={[colors.wall, '#E9E1F5']} style={StyleSheet.absoluteFill} />
         <View style={styles.rail} />
         {rows.map((row, ri) => (
           <View key={ri} style={styles.row}>
@@ -219,7 +217,7 @@ export function GalleryGrid({ posts }: { posts: Post[] }) {
 }
 
 const styles = StyleSheet.create({
-  wall: { borderRadius: 18, overflow: 'hidden', paddingTop: 30, paddingBottom: 8, paddingHorizontal: 16 },
+  wall: { backgroundColor: colors.wall, borderRadius: 18, overflow: 'hidden', paddingTop: 30, paddingBottom: 8, paddingHorizontal: 16 },
   wallArranging: { borderWidth: 2, borderColor: colors.iris400, borderStyle: 'dashed' },
   rail: { position: 'absolute', top: 12, left: 0, right: 0, height: 3, backgroundColor: '#D3C6EA' },
   row: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: GAP, marginBottom: 26 },
@@ -229,7 +227,7 @@ const styles = StyleSheet.create({
   ringOn: { borderColor: colors.iris500 },
   plaque: { marginTop: 8, alignItems: 'center' },
   plaqueTitle: { fontFamily: fonts.serif, fontStyle: 'italic', fontSize: 11, color: colors.ink },
-  plaqueMeta: { fontSize: 9, color: colors.muted, letterSpacing: 0.4, textTransform: 'uppercase', marginTop: 1 },
+  plaqueMeta: { fontSize: 9, color: colors.muted, marginTop: 1 },
   floor: { height: 6, marginHorizontal: -16, marginTop: 4, backgroundColor: '#CDBFE6' },
   arrangeBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-end', minHeight: 36, paddingHorizontal: 12, marginBottom: 8, borderRadius: radius.pill, backgroundColor: colors.iris100 },
   arrangeText: { color: colors.iris700, fontWeight: '700', fontSize: 13 },

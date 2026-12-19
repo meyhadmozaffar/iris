@@ -89,7 +89,6 @@ export function PhotosField({ artwork, exhibitionId, value, onChange }: { artwor
         </View>
         <View style={{ flex: 1, gap: 6 }}>
           {buttons}
-          <Text style={styles.hint}>Add one or more. We’ll suggest the artwork and artist for each.</Text>
         </View>
       </View>
     );

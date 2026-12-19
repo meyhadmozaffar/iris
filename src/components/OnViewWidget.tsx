@@ -27,31 +27,6 @@ const closingOn = (e: Exhibition, day: Date) => {
 const dayLabel = (d: Date) => (sameDay(d, new Date()) ? 'today' : d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }));
 const shortDay = (d: Date) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
-/** Run-date bar across the displayed month, with a tick for the selected day or a band for a range. */
-function RunBar({ e, month, selected, rangeEnd }: { e: Exhibition; month: Date; selected: Date; rangeEnd?: Date }) {
-  const closing = closingOn(e, selected);
-  const start = new Date(month.getFullYear(), month.getMonth(), 1).getTime();
-  const end = new Date(month.getFullYear(), month.getMonth() + 1, 1).getTime();
-  const span = end - start;
-  const from = e.opens ? Math.max(startOfDay(new Date(e.opens)).getTime(), start) : start;
-  const to = e.closes ? Math.min(startOfDay(new Date(e.closes)).getTime() + 86400_000, end) : end;
-  const left = Math.max(0, (from - start) / span);
-  const width = Math.max(0, (to - from) / span);
-  const tick = (startOfDay(selected).getTime() + 43200_000 - start) / span;
-  const bandFrom = Math.min(Math.max((startOfDay(selected).getTime() - start) / span, 0), 1);
-  const bandTo = rangeEnd ? Math.min(Math.max((startOfDay(rangeEnd).getTime() + 86400_000 - start) / span, 0), 1) : 0;
-  return (
-    <View style={styles.track} accessibilityLabel={`Runs ${exhibitionDates(e)}`}>
-      {width > 0 && (
-        <View style={[styles.bar, { left: `${left * 100}%`, width: `${width * 100}%` }, closing && { backgroundColor: colors.gold }, !e.closes && styles.barPermanent]} />
-      )}
-      {rangeEnd
-        ? bandTo > bandFrom && <View style={[styles.rangeBand, { left: `${bandFrom * 100}%`, width: `${(bandTo - bandFrom) * 100}%` }]} />
-        : tick >= 0 && tick <= 1 && <View style={[styles.tick, { left: `${tick * 100}%` }]} />}
-    </View>
-  );
-}
-
 /** Calendar + map of what's on view, sharing one selected day or date range. */
 export function OnViewWidget({ location }: { location: UserLocation }) {
   const [mode, setMode] = useState<Mode>('map');
@@ -147,8 +122,8 @@ export function OnViewWidget({ location }: { location: UserLocation }) {
         value={mode}
         onChange={setMode}
         options={[
-          { key: 'map', label: '🗺  Map' },
-          { key: 'calendar', label: '📅  Calendar' },
+          { key: 'map', icon: 'map-outline', label: 'Map' },
+          { key: 'calendar', icon: 'calendar-outline', label: 'Calendar' },
         ]}
       />
 
@@ -159,7 +134,8 @@ export function OnViewWidget({ location }: { location: UserLocation }) {
               {regions.map((r, i) => (
                 <Chip
                   key={r.id}
-                  label={`${i === 0 && location.source === 'device' ? '📍 ' : ''}${r.label} · ${r.venueIds.reduce((total, id) => total + (byVenue.get(id)?.length ?? 0), 0)}`}
+                  icon={i === 0 && location.source === 'device' ? 'location-outline' : undefined}
+                  label={`${r.label} · ${r.venueIds.reduce((total, id) => total + (byVenue.get(id)?.length ?? 0), 0)}`}
                   active={r.id === region?.id}
                   onPress={() => {
                     setRegionId(r.id);
@@ -176,10 +152,10 @@ export function OnViewWidget({ location }: { location: UserLocation }) {
             <View style={styles.rangeHint}>
               <Text style={[styles.listHint, { flex: 1 }]}>
                 {awaitingEnd
-                  ? 'Tap a later day to choose a date range, or the same day again for just that day.'
+                  ? 'Choose an end date or tap again for one day.'
                   : rangeEnd
-                    ? 'Tap any day to choose new dates.'
-                    : 'Tap a day, then a later day, to choose a date range.'}
+                    ? 'Choose new dates.'
+                    : 'Select a day or date range.'}
               </Text>
               {rangeEnd && (
                 <Pressable
@@ -198,23 +174,14 @@ export function OnViewWidget({ location }: { location: UserLocation }) {
         )}
       </View>
 
-      <View style={styles.listHeader}>
-        <Text style={styles.listHead}>
-          {list.length} {list.length === 1 ? 'show' : 'shows'} on view{' '}
-          {mode === 'map' && venueId ? `at ${venueById[venueId].name}` : mode === 'map' ? `in ${region?.label ?? 'this area'}` : 'everywhere'}{' '}
-          {rangeEnd ? `between ${shortDay(day)} and ${shortDay(rangeEnd)}` : sameDay(day, new Date()) ? 'today' : `on ${dayLabel(day)}`}
-        </Text>
-        {mode === 'map' && venueId ? (
+      {mode === 'map' && venueId ? (
+        <View style={styles.listHeader}>
+          <Text style={styles.listHead}>{venueById[venueId].name}</Text>
           <Pressable onPress={() => setVenueId(undefined)} hitSlop={10} accessibilityRole="button">
             <Text style={styles.listLink}>Show all of {region?.label}</Text>
           </Pressable>
-        ) : (
-          <Text style={styles.listHint}>
-            {mode === 'map' ? 'Tap a pin to see one venue. ' : 'Closing soonest first; permanent collections are left out. '}
-            Bars show each run this month; the dark {rangeEnd ? 'band marks your dates' : 'line marks the selected day'}.
-          </Text>
-        )}
-      </View>
+        </View>
+      ) : null}
       {list.map((e) => {
         const venue = venueById[e.venueId];
         const left = daysLeftFrom(e, day);
@@ -229,16 +196,15 @@ export function OnViewWidget({ location }: { location: UserLocation }) {
               <Text style={styles.rowMeta} numberOfLines={1}>
                 {venue.name}{venue.lat != null && venue.lng != null && ` · ${formatDistance(distanceKm(location, venue))}`}
               </Text>
-              <RunBar e={e} month={mode === 'calendar' ? month : new Date(day.getFullYear(), day.getMonth(), 1)} selected={day} rangeEnd={rangeEnd} />
               <Text style={[styles.rowMeta, closing && styles.closing]}>
-                {e.closes ? `Runs ${exhibitionDates(e)}` : e.userAdded || e.datesPending ? 'Dates not listed yet' : 'Permanent collection, always on view'}
+                {e.closes ? exhibitionDates(e) : e.userAdded || e.datesPending ? 'Dates not listed yet' : 'Permanent collection'}
                 {rangeEnd && e.closes && startOfDay(new Date(e.closes)).getTime() <= rangeEnd.getTime()
                   ? ' · Closes during your dates'
                   : left === 0
                     ? ' · Last day'
                     : left === 1
                       ? ' · 1 day left'
-                      : left !== undefined
+                      : closing && left !== undefined
                         ? ` · ${left} days left`
                         : ''}
               </Text>
@@ -246,7 +212,7 @@ export function OnViewWidget({ location }: { location: UserLocation }) {
           </Pressable>
         );
       })}
-      {list.length === 0 && <Text style={styles.empty}>Nothing on view here for those dates. Try other dates or another city.</Text>}
+      {list.length === 0 && <Text style={styles.empty}>No shows for these dates.</Text>}
     </View>
   );
 }
@@ -266,10 +232,5 @@ const styles = StyleSheet.create({
   rowTitle: { fontWeight: '700', color: colors.ink, fontSize: 15 },
   rowMeta: { color: colors.muted, fontSize: 12, marginTop: 2 },
   closing: { color: colors.goldInk, fontWeight: '700' },
-  track: { height: 6, borderRadius: 3, backgroundColor: colors.iris100, marginTop: 6, overflow: 'hidden' },
-  bar: { position: 'absolute', top: 0, bottom: 0, backgroundColor: colors.iris400, borderRadius: 3 },
-  barPermanent: { backgroundColor: colors.iris200 },
-  rangeBand: { position: 'absolute', top: 0, bottom: 0, backgroundColor: 'rgba(30, 16, 54, 0.45)' },
-  tick: { position: 'absolute', top: -1, bottom: -1, width: 2, marginLeft: -1, backgroundColor: colors.iris900 },
   empty: { color: colors.muted, textAlign: 'center', padding: 16 },
 });

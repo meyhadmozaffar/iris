@@ -1,6 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
-import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -17,7 +16,7 @@ export const BANNER_HEIGHT = 190;
 
 /**
  * The artwork across the top of a profile: an uploaded banner, else the person's favorite artwork,
- * else the iris gradient. On your own profile, a button changes or resets it, and the gear opens settings.
+ * else solid violet. On your own profile, a button changes or resets it, and the gear opens settings.
  */
 export function ProfileBanner({ user, isMe, onBack }: { user: User; isMe: boolean; onBack?: () => void }) {
   const insets = useSafeAreaInsets();
@@ -68,10 +67,8 @@ export function ProfileBanner({ user, isMe, onBack }: { user: User; isMe: boolea
           style={StyleSheet.absoluteFill}
         />
       ) : (
-        <LinearGradient colors={[colors.iris800, colors.iris600, colors.iris300]} style={StyleSheet.absoluteFill} />
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.iris800 }]} />
       )}
-      {/* Darken the top so the back and settings buttons stay readable over any image. */}
-      <LinearGradient colors={['rgba(20,10,40,0.55)', 'rgba(20,10,40,0)']} style={[styles.topScrim, { height: insets.top + 64 }]} />
 
       <View style={[styles.topBar, { top: insets.top + 8 }]}>
         {onBack ? (
@@ -111,9 +108,8 @@ export function ProfileBanner({ user, isMe, onBack }: { user: User; isMe: boolea
 }
 
 const styles = StyleSheet.create({
-  topScrim: { position: 'absolute', top: 0, left: 0, right: 0 },
   topBar: { position: 'absolute', left: 12, right: 12, flexDirection: 'row', justifyContent: 'space-between' },
-  iconBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(20,10,40,0.35)' },
+  iconBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(20,10,40,0.6)' },
   editRow: { position: 'absolute', right: 12, bottom: 12, flexDirection: 'row', gap: 8 },
   editBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 34, paddingHorizontal: 12, borderRadius: radius.pill, backgroundColor: 'rgba(20,10,40,0.6)' },
   editText: { color: colors.white, fontWeight: '700', fontSize: 12 },

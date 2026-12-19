@@ -1,3 +1,5 @@
+import { Ionicons } from '@expo/vector-icons';
+import type { ComponentProps } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { User } from '../data/types';
@@ -35,21 +37,25 @@ export function Avatar({ user, size = 36 }: { user: User; size?: number }) {
   );
 }
 
-export function Chip({ label, active, onPress }: { label: string; active?: boolean; onPress?: () => void }) {
+type IconName = ComponentProps<typeof Ionicons>['name'];
+
+export function Chip({ label, icon, active, onPress }: { label: string; icon?: IconName; active?: boolean; onPress?: () => void }) {
   return (
     <Pressable onPress={onPress} style={[styles.chip, active && styles.chipActive]} disabled={!onPress} accessibilityState={{ selected: active }}>
+      {icon && <Ionicons name={icon} size={14} color={active ? colors.white : colors.iris800} />}
       <Text style={[styles.chipText, active && styles.chipTextActive]}>{label}</Text>
     </Pressable>
   );
 }
 
-export function Segmented<T extends string>({ options, value, onChange }: { options: { key: T; label: string }[]; value: T; onChange: (key: T) => void }) {
+export function Segmented<T extends string>({ options, value, onChange }: { options: { key: T; label: string; icon?: IconName }[]; value: T; onChange: (key: T) => void }) {
   return (
     <View style={styles.segmented}>
       {options.map((o) => {
         const active = o.key === value;
         return (
           <Pressable key={o.key} onPress={() => onChange(o.key)} style={[styles.segment, active && styles.segmentActive]} accessibilityRole="tab" accessibilityState={{ selected: active }}>
+            {o.icon && <Ionicons name={o.icon} size={16} color={active ? colors.white : colors.iris700} />}
             <Text style={[styles.segmentText, active && styles.segmentTextActive]}>{o.label}</Text>
           </Pressable>
         );
@@ -59,13 +65,13 @@ export function Segmented<T extends string>({ options, value, onChange }: { opti
 }
 
 const styles = StyleSheet.create({
-  chip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: colors.iris100, borderWidth: 1, borderColor: colors.line },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: colors.iris100, borderWidth: 1, borderColor: colors.line },
   chipActive: { backgroundColor: colors.iris700, borderColor: colors.iris700 },
   chipText: { color: colors.iris800, fontSize: 13, fontWeight: '600' },
   chipTextActive: { color: colors.white },
   segmented: { flexDirection: 'row', backgroundColor: colors.iris100, borderRadius: radius.pill, padding: 4 },
-  segment: { flex: 1, paddingVertical: 8, borderRadius: radius.pill, alignItems: 'center' },
+  segment: { flex: 1, flexDirection: 'row', justifyContent: 'center', gap: 5, paddingVertical: 8, borderRadius: radius.pill, alignItems: 'center' },
   segmentActive: { backgroundColor: colors.iris700 },
-  segmentText: { color: colors.iris700, fontWeight: '700', fontSize: 14 },
+  segmentText: { flexShrink: 1, color: colors.iris700, fontWeight: '700', fontSize: 14 },
   segmentTextActive: { color: colors.white },
 });

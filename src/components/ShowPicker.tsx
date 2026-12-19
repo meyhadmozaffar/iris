@@ -81,7 +81,7 @@ export function ShowPicker({ value, onChange, photoNote }: { value?: string; onC
   const addLink = (
     <Pressable onPress={() => setAdding(true)} style={styles.addLink} accessibilityRole="button">
       <Ionicons name="add-circle-outline" size={18} color={colors.iris700} />
-      <Text style={styles.addLinkText}>Can’t find it? Add the show</Text>
+      <Text style={styles.addLinkText}>Add a show</Text>
     </Pressable>
   );
 

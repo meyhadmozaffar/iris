@@ -79,7 +79,7 @@ export function SearchDropdown({
             </Pressable>
           )}
         </View>
-        {recent.length === 0 && <Text style={styles.empty}>Your recent searches will show up here.</Text>}
+        {recent.length === 0 && <Text style={styles.empty}>No recent searches.</Text>}
         {recent.map((t) => (
           <Row key={`${t.kind}:${t.id ?? t.label}`} t={t} leading="time-outline" sub={KIND_LABEL[t.kind]} onPress={() => onChoose(t)} onRemove={() => onRemoveRecent(t)} />
         ))}
@@ -116,7 +116,7 @@ export function SearchDropdown({
           </View>
         ) : null,
       )}
-      {none && <Text style={styles.empty}>No matches yet. Search anyway to see everything related.</Text>}
+      {none && <Text style={styles.empty}>No suggestions.</Text>}
     </View>
   );
 }
@@ -124,7 +124,7 @@ export function SearchDropdown({
 const styles = StyleSheet.create({
   panel: { backgroundColor: colors.white, borderRadius: radius.lg, paddingVertical: 10, paddingHorizontal: 6, borderWidth: 1, borderColor: colors.line },
   headRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 10, marginBottom: 2 },
-  head: { fontWeight: '800', color: colors.iris800, fontSize: 12, letterSpacing: 0.8, textTransform: 'uppercase', paddingHorizontal: 10 },
+  head: { fontWeight: '800', color: colors.iris800, fontSize: 12, paddingHorizontal: 10 },
   clear: { color: colors.iris700, fontWeight: '700', fontSize: 13 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 10, paddingVertical: 9, minHeight: 48, borderRadius: radius.md },
   pressed: { backgroundColor: colors.iris50 },
