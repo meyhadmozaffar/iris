@@ -22,13 +22,13 @@ export interface SearchTarget {
 // Catalog objects are immutable. A reset can release their index entries too.
 const indexed = new WeakMap<Exhibition, string>();
 
-/** Text a show matches against: title, venue, city, tags, artists. */
+/** Text a show matches against: title, venue, city, tags, artists and artwork titles. */
 export function showHaystack(exhibitionId: string) {
   const e = exhibitionById[exhibitionId];
   const cached = indexed.get(e);
   if (cached !== undefined) return cached;
   const v = venueById[e.venueId];
-  const text = [e.title, v.name, v.city, ...e.tags, ...e.artworkIds.map((a) => artworkById[a].artist)].join(' ').toLowerCase();
+  const text = [e.title, v.name, v.city, ...e.tags, ...e.artworkIds.flatMap((a) => [artworkById[a].artist, artworkById[a].title])].join(' ').toLowerCase();
   indexed.set(e, text);
   return text;
 }

@@ -1,7 +1,7 @@
 import { Artwork, Exhibition, Venue } from './types';
 
 // The built-in show catalog. Most artworks are public-domain paintings with images bundled in
-// assets/art. Lévy Gorvy Dayan and The Met shows are real; the others, and Lumen Projects and
+// assets/art. Lévy Gorvy Dayan, The Met and the Louvre listings are real; the others, and Lumen Projects and
 // Ninth Street Gallery, are sample listings. People and posts live in Firebase.
 
 /** Where the Featured row centers when the device location is unavailable. */
@@ -19,6 +19,7 @@ export const venues: Venue[] = [
   { id: 'v_lumen', name: 'Lumen Projects', city: 'Chelsea, NYC', kind: 'gallery', lat: 40.7465, lng: -74.005 },
   { id: 'v_ninth', name: 'Ninth Street Gallery', city: 'Lower East Side, NYC', kind: 'gallery', lat: 40.7203, lng: -73.988 },
   { id: 'v_lgd', name: 'Lévy Gorvy Dayan', city: 'Upper East Side, NYC', kind: 'gallery', lat: 40.7671, lng: -73.9701 },
+  { id: 'v_louvre', name: 'The Louvre', city: 'Paris', kind: 'museum', lat: 48.8606, lng: 2.3376 },
 ];
 
 export const artworks: Artwork[] = [
@@ -46,6 +47,22 @@ export const artworks: Artwork[] = [
   { id: 'a_fb_dyer', title: 'Three Studies for Portrait of George Dyer (on light ground)', artist: 'Francis Bacon', year: '1964', aspect: 2.35, palette: ['#3A3440', '#8A7F7A', '#D7C9B2', '#EFE6D6'] },
   { id: 'a_dk_1958', title: 'Untitled', artist: 'Willem de Kooning', year: '1958', aspect: 0.79, palette: ['#2B2A2E', '#7A5236', '#C99A55', '#EADFC8'] },
   // Krasner and Pollock at The Met: the checklist isn't in Iris yet, so each artist has a stand-in.
+  // The Louvre's permanent collection. The works are public domain, but no images are bundled yet; posts use visitors' own photos.
+  { id: 'a_mona_lisa', title: 'Mona Lisa', artist: 'Leonardo da Vinci', year: 'c. 1503–1519', aspect: 0.69, palette: ['#2B2A1C', '#5E5A35', '#A08A4E', '#C9B178'] },
+  { id: 'a_virgin_rocks', title: 'The Virgin of the Rocks', artist: 'Leonardo da Vinci', year: '1483–1486', aspect: 0.61, palette: ['#1C2220', '#3D4A3E', '#7E7A5A', '#C8B48C'] },
+  { id: 'a_cana', title: 'The Wedding at Cana', artist: 'Paolo Veronese', year: '1563', aspect: 1.47, palette: ['#3B4A5C', '#8C6A48', '#C9A56E', '#E6D7B8'] },
+  { id: 'a_lacemaker', title: 'The Lacemaker', artist: 'Johannes Vermeer', year: 'c. 1669–1670', aspect: 0.87, palette: ['#2E3326', '#6F6A3A', '#C9A43B', '#E9DDB4'] },
+  { id: 'a_coronation', title: 'The Coronation of Napoleon', artist: 'Jacques-Louis David', year: '1805–1807', aspect: 1.58, palette: ['#2A1E1A', '#6B2B23', '#B58B4A', '#E3D3B0'] },
+  { id: 'a_horatii', title: 'Oath of the Horatii', artist: 'Jacques-Louis David', year: '1784', aspect: 1.29, palette: ['#2A2622', '#5E4B3C', '#A33A2A', '#D8C3A0'] },
+  { id: 'a_medusa', title: 'The Raft of the Medusa', artist: 'Théodore Géricault', year: '1818–1819', aspect: 1.46, palette: ['#1A1712', '#4A3B28', '#8C7046', '#C8AE7A'] },
+  { id: 'a_liberty', title: 'Liberty Leading the People', artist: 'Eugène Delacroix', year: '1830', aspect: 1.25, palette: ['#2C2A26', '#5B5446', '#2D4E8A', '#C9A86A'] },
+  { id: 'a_odalisque', title: 'Grande Odalisque', artist: 'Jean-Auguste-Dominique Ingres', year: '1814', aspect: 1.78, palette: ['#1E2A3A', '#3B5A7A', '#C9A07A', '#EAD8C2'] },
+  { id: 'a_victory', title: 'Winged Victory of Samothrace', artist: 'Unknown Greek sculptor', year: 'c. 190 BC', aspect: 0.6, palette: ['#5A5A58', '#8E8C86', '#C7C3BA', '#E9E6DF'] },
+  { id: 'a_venus_milo', title: 'Venus de Milo', artist: 'Alexandros of Antioch', year: 'c. 150–125 BC', aspect: 0.45, palette: ['#4A4A48', '#8A8780', '#CFCAC0', '#EEEAE2'] },
+  { id: 'a_dying_slave', title: 'Dying Slave', artist: 'Michelangelo', year: '1513–1516', aspect: 0.4, palette: ['#545250', '#8F8B84', '#C9C4BB', '#ECE8E1'] },
+  { id: 'a_psyche', title: 'Psyche Revived by Cupid’s Kiss', artist: 'Antonio Canova', year: '1787–1793', aspect: 1.0, palette: ['#4E5052', '#8E8F8C', '#D1CEC6', '#F0EDE6'] },
+  { id: 'a_hammurabi', title: 'Code of Hammurabi', artist: 'Babylonian', year: 'c. 1754 BC', aspect: 0.4, palette: ['#121212', '#2A2A2A', '#4A4744', '#6E6A65'] },
+
   { id: 'a_krasner', title: 'A work by Lee Krasner', artist: 'Lee Krasner', year: '', aspect: 1.25, palette: ['#1E1A17', '#5B3A29', '#C9873B', '#E9DCC4'], standIn: true },
   { id: 'a_pollock', title: 'A work by Jackson Pollock', artist: 'Jackson Pollock', year: '', aspect: 1.6, palette: ['#141414', '#4A4038', '#B8A68C', '#EDE6D6'], standIn: true },
 ];
@@ -65,6 +82,10 @@ export const exhibitions: Exhibition[] = [
   { id: 'e_picabia', title: 'Picabia: Dance & Machine', venueId: 'v_lumen', artworkIds: ['a_udnie', 'a_edtaonisl'], tags: ['Abstraction', 'Cubism', 'Modernism'], opens: daysFromNow(-11), closes: daysFromNow(33), blurb: 'Two 1913 canvases that turned a dancer and a priest into pure rhythm.' },
   { id: 'e_kandinsky', title: 'Kandinsky: Composition VII', venueId: 'v_ninth', artworkIds: ['a_comp7'], tags: ['Abstraction', 'Color', 'Modernism'], opens: daysFromNow(-25), closes: daysFromNow(19), blurb: 'One canvas, a whole room of color. Kandinsky called it his most complex work.' },
   { id: 'e_bacon_dekooning', title: 'Bacon / de Kooning', venueId: 'v_lgd', artworkIds: ['a_fb_selfportrait', 'a_dk_xiii', 'a_fb_portraits', 'a_dk_xiv', 'a_fb_henrietta', 'a_dk_notitle', 'a_fb_dyer', 'a_dk_1958'], tags: ['Postwar', 'Abstract Expressionism', 'Figuration', 'Portraits'], opens: '2026-11-04T10:00:00-05:00', closes: '2026-12-19T18:00:00-05:00', blurb: 'Francis Bacon and Willem de Kooning side by side for the first time, in a 1932 townhouse at 19 East 64th Street. Mostly small paintings from the late 1960s and 70s — Bacon’s 14-by-12-inch heads, de Kooning’s 60-by-55-inch canvases — chosen for their human scale.' },
+  // The Louvre's permanent collection, grouped by where people head first.
+  { id: 'e_louvre_paintings', title: 'Louvre: Leonardo to Vermeer', venueId: 'v_louvre', artworkIds: ['a_mona_lisa', 'a_virgin_rocks', 'a_cana', 'a_lacemaker'], tags: ['Renaissance', 'Old Masters', 'Portraits'], blurb: 'The Mona Lisa and the giant Wedding at Cana facing it in the Salle des États, Leonardo’s Virgin of the Rocks in the Grande Galerie, and Vermeer’s tiny Lacemaker in the Richelieu wing.' },
+  { id: 'e_louvre_french', title: 'Louvre: David to Delacroix', venueId: 'v_louvre', artworkIds: ['a_coronation', 'a_horatii', 'a_medusa', 'a_liberty', 'a_odalisque'], tags: ['Neoclassicism', 'Romanticism', 'History painting'], blurb: 'The huge French canvases of the Denon wing’s red rooms: Napoleon’s coronation, the Horatii’s oath, Géricault’s raft and Delacroix’s Liberty.' },
+  { id: 'e_louvre_sculpture', title: 'Louvre: Sculpture & Antiquities', venueId: 'v_louvre', artworkIds: ['a_victory', 'a_venus_milo', 'a_dying_slave', 'a_psyche', 'a_hammurabi'], tags: ['Sculpture', 'Antiquities', 'Classical'], blurb: 'The Winged Victory at the top of the Daru staircase, the Venus de Milo, Michelangelo’s Slaves, Canova’s Psyche and the Code of Hammurabi.' },
   { id: 'e_krasner_pollock', title: 'Krasner and Pollock: Past Continuous', venueId: 'v_met', artworkIds: ['a_krasner', 'a_pollock'], tags: ['Abstract Expressionism', 'Postwar', 'Krasner', 'Pollock'], datesPending: true, blurb: 'Lee Krasner and Jackson Pollock, the painter couple at the heart of Abstract Expressionism, shown together at The Met.' },
 ];
 
@@ -79,4 +100,4 @@ export const ourPicks: { exhibitionId: string; label: string; note: string }[] =
 ];
 
 /** Shown first on Log a visit, in this order. Closed shows stay up for a week as "Just closed". */
-export const logHighlights = ['e_krasner_pollock', 'e_bacon_dekooning'];
+export const logHighlights = ['e_louvre_paintings', 'e_louvre_french', 'e_louvre_sculpture', 'e_krasner_pollock', 'e_bacon_dekooning'];
