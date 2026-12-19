@@ -1,7 +1,7 @@
 import { Artwork, Exhibition, Venue } from './types';
 
 // The built-in show catalog. Most artworks are public-domain paintings with images bundled in
-// assets/art. Lévy Gorvy Dayan, The Met and the Louvre listings are real; the others, and Lumen Projects and
+// assets/art. Lévy Gorvy Dayan, The Met, the Louvre and MUNCH listings are real; the others, and Lumen Projects and
 // Ninth Street Gallery, are sample listings. People and posts live in Firebase.
 
 /** Where the Featured row centers when the device location is unavailable. */
@@ -20,6 +20,7 @@ export const venues: Venue[] = [
   { id: 'v_ninth', name: 'Ninth Street Gallery', city: 'Lower East Side, NYC', kind: 'gallery', lat: 40.7203, lng: -73.988 },
   { id: 'v_lgd', name: 'Lévy Gorvy Dayan', city: 'Upper East Side, NYC', kind: 'gallery', lat: 40.7671, lng: -73.9701 },
   { id: 'v_louvre', name: 'The Louvre', city: 'Paris', kind: 'museum', lat: 48.8606, lng: 2.3376 },
+  { id: 'v_munch', name: 'MUNCH (Munch Museum)', city: 'Oslo', kind: 'museum', lat: 59.906, lng: 10.7553 },
 ];
 
 export const artworks: Artwork[] = [
@@ -63,6 +64,17 @@ export const artworks: Artwork[] = [
   { id: 'a_psyche', title: 'Psyche Revived by Cupid’s Kiss', artist: 'Antonio Canova', year: '1787–1793', aspect: 1.0, palette: ['#4E5052', '#8E8F8C', '#D1CEC6', '#F0EDE6'] },
   { id: 'a_hammurabi', title: 'Code of Hammurabi', artist: 'Babylonian', year: 'c. 1754 BC', aspect: 0.4, palette: ['#121212', '#2A2A2A', '#4A4744', '#6E6A65'] },
 
+  // MUNCH in Oslo holds the collection Munch left to the city. Public domain; each image is MUNCH's own version.
+  { id: 'a_munch_scream', title: 'The Scream', artist: 'Edvard Munch', year: '1910', aspect: 0.79, image: require('../../assets/art/munch_scream.jpg'), palette: ['#333A3B', '#74503E', '#9F7451', '#BD9C68'] },
+  { id: 'a_munch_anxiety', title: 'Anxiety', artist: 'Edvard Munch', year: '1894', aspect: 0.78, image: require('../../assets/art/munch_anxiety.jpg'), palette: ['#0D282F', '#492A34', '#5F4446', '#B4935E'] },
+  { id: 'a_munch_madonna', title: 'Madonna', artist: 'Edvard Munch', year: '1894', aspect: 0.76, image: require('../../assets/art/munch_madonna.jpg'), palette: ['#2A3339', '#4F443D', '#5A5B52', '#9F8969'] },
+  { id: 'a_munch_vampire', title: 'Vampire (Love and Pain)', artist: 'Edvard Munch', year: '1895', aspect: 1.22, image: require('../../assets/art/munch_vampire.jpg'), palette: ['#1B1C2D', '#392831', '#4B383E', '#7B605B'] },
+  { id: 'a_munch_kiss', title: 'The Kiss', artist: 'Edvard Munch', year: '1897', aspect: 0.82, image: require('../../assets/art/munch_kiss.jpg'), palette: ['#1D191C', '#2C1B1E', '#312B2F', '#5A5F62'] },
+  { id: 'a_munch_inheritance', title: 'Inheritance', artist: 'Edvard Munch', year: '1897–1899', aspect: 0.85, image: require('../../assets/art/munch_inheritance.jpg'), palette: ['#282825', '#423930', '#514A3C', '#897A5C'] },
+  { id: 'a_munch_seine', title: 'The Seine at Saint-Cloud', artist: 'Edvard Munch', year: '1890', aspect: 0.81, image: require('../../assets/art/munch_seine.jpg'), palette: ['#596F65', '#8D9F92', '#A5B5A3', '#BFCFBA'] },
+  { id: 'a_munch_brothel', title: 'Christmas in the Brothel', artist: 'Edvard Munch', year: '1903–1904', aspect: 1.45, image: require('../../assets/art/munch_brothel.jpg'), palette: ['#33282E', '#7A4242', '#B07F62', '#E3CE9C'] },
+  { id: 'a_munch_model', title: 'Model by the Wicker Chair', artist: 'Edvard Munch', year: '1919–1921', aspect: 0.81, palette: ['#3A3F3A', '#7A6A4E', '#C08A55', '#E0C9A0'] },
+
   { id: 'a_krasner', title: 'A work by Lee Krasner', artist: 'Lee Krasner', year: '', aspect: 1.25, palette: ['#1E1A17', '#5B3A29', '#C9873B', '#E9DCC4'], standIn: true },
   { id: 'a_pollock', title: 'A work by Jackson Pollock', artist: 'Jackson Pollock', year: '', aspect: 1.6, palette: ['#141414', '#4A4038', '#B8A68C', '#EDE6D6'], standIn: true },
 ];
@@ -86,6 +98,9 @@ export const exhibitions: Exhibition[] = [
   { id: 'e_louvre_paintings', title: 'Louvre: Leonardo to Vermeer', venueId: 'v_louvre', artworkIds: ['a_mona_lisa', 'a_virgin_rocks', 'a_cana', 'a_lacemaker'], tags: ['Renaissance', 'Old Masters', 'Portraits'], blurb: 'The Mona Lisa and the giant Wedding at Cana facing it in the Salle des États, Leonardo’s Virgin of the Rocks in the Grande Galerie, and Vermeer’s tiny Lacemaker in the Richelieu wing.' },
   { id: 'e_louvre_french', title: 'Louvre: David to Delacroix', venueId: 'v_louvre', artworkIds: ['a_coronation', 'a_horatii', 'a_medusa', 'a_liberty', 'a_odalisque'], tags: ['Neoclassicism', 'Romanticism', 'History painting'], blurb: 'The huge French canvases of the Denon wing’s red rooms: Napoleon’s coronation, the Horatii’s oath, Géricault’s raft and Delacroix’s Liberty.' },
   { id: 'e_louvre_sculpture', title: 'Louvre: Sculpture & Antiquities', venueId: 'v_louvre', artworkIds: ['a_victory', 'a_venus_milo', 'a_dying_slave', 'a_psyche', 'a_hammurabi'], tags: ['Sculpture', 'Antiquities', 'Classical'], blurb: 'The Winged Victory at the top of the Daru staircase, the Venus de Milo, Michelangelo’s Slaves, Canova’s Psyche and the Code of Hammurabi.' },
+  // MUNCH's own collection, in two groups. Displays rotate, so not every work is up every day.
+  { id: 'e_munch_love', title: 'MUNCH: Love and Angst', venueId: 'v_munch', artworkIds: ['a_munch_scream', 'a_munch_anxiety', 'a_munch_madonna', 'a_munch_vampire', 'a_munch_kiss'], tags: ['Expressionism', 'Symbolism', 'Munch'], blurb: 'The Scream, Anxiety, Madonna, Vampire and The Kiss, from the collection Munch left to Oslo. Works rotate, so not every piece is on view every day.' },
+  { id: 'e_munch_life', title: 'MUNCH: Life, Death & Paris', venueId: 'v_munch', artworkIds: ['a_munch_inheritance', 'a_munch_brothel', 'a_munch_seine', 'a_munch_model'], tags: ['Expressionism', 'Impressionism', 'Munch'], blurb: 'From an early, light-filled view of the Seine to the raw Inheritance and the late Model by the Wicker Chair. Works rotate, so not every piece is on view every day.' },
   { id: 'e_krasner_pollock', title: 'Krasner and Pollock: Past Continuous', venueId: 'v_met', artworkIds: ['a_krasner', 'a_pollock'], tags: ['Abstract Expressionism', 'Postwar', 'Krasner', 'Pollock'], datesPending: true, blurb: 'Lee Krasner and Jackson Pollock, the painter couple at the heart of Abstract Expressionism, shown together at The Met.' },
 ];
 
@@ -100,4 +115,4 @@ export const ourPicks: { exhibitionId: string; label: string; note: string }[] =
 ];
 
 /** Shown first on Log a visit, in this order. Closed shows stay up for a week as "Just closed". */
-export const logHighlights = ['e_louvre_paintings', 'e_louvre_french', 'e_louvre_sculpture', 'e_krasner_pollock', 'e_bacon_dekooning'];
+export const logHighlights = ['e_munch_love', 'e_munch_life', 'e_louvre_paintings', 'e_louvre_french', 'e_louvre_sculpture', 'e_krasner_pollock', 'e_bacon_dekooning'];
