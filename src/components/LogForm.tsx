@@ -54,8 +54,10 @@ export function LogForm({ editing, initialExhibitionId }: { editing?: Post; init
     const e = exhibitionId ? exhibitionById[exhibitionId] : undefined;
     const title = e?.title ?? '';
     const venue = e ? (venueById[e.venueId]?.name ?? '') : '';
-    setShowTitle((t) => (!t.trim() || t === autoFilled.current.title ? title : t));
-    setVenueName((v) => (!v.trim() || v === autoFilled.current.venue ? venue : v));
+    // Compare with what the previous show filled in. (The updaters run later, after the ref changes.)
+    const before = autoFilled.current;
+    setShowTitle((t) => (!t.trim() || t === before.title ? title : t));
+    setVenueName((v) => (!v.trim() || v === before.venue ? venue : v));
     autoFilled.current = { title, venue };
   }, [exhibitionId]);
 
