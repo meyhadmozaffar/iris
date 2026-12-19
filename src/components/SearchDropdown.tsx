@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { SearchKind, SearchTarget, suggest } from '../search';
-import { userById } from '../store';
+import { useStore, userById } from '../store';
 import { colors, radius } from '../theme';
 import { Avatar } from './ui';
 
@@ -65,6 +65,7 @@ export function SearchDropdown({
   onRemoveRecent: (t: SearchTarget) => void;
   onClearRecent: () => void;
 }) {
+  const { catalog } = useStore();
   const q = query.trim();
 
   if (!q) {
@@ -93,7 +94,7 @@ export function SearchDropdown({
     );
   }
 
-  const s = suggest(q);
+  const s = suggest(q, catalog);
   const groups: [string, SearchTarget[]][] = [
     ['Exhibitions', s.shows],
     ['Artists', s.artists],

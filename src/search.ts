@@ -1,7 +1,7 @@
 import type { Ionicons } from '@expo/vector-icons';
 
 import { artworks, exhibitions, ME, users } from './data/seed';
-import { Post } from './data/types';
+import { Exhibition, Post } from './data/types';
 import { artworkById, engagement, exhibitionById, isClosingSoon, venueById } from './store';
 
 export type SearchKind = 'query' | 'show' | 'user' | 'artist' | 'tag';
@@ -19,22 +19,38 @@ export interface SearchTarget {
   icon?: keyof typeof Ionicons.glyphMap;
 }
 
+// Catalog objects are immutable. A reset can release their index entries too.
+const indexed = new WeakMap<Exhibition, string>();
+
 /** Text a show matches against: title, venue, city, tags, artists. */
 export function showHaystack(exhibitionId: string) {
   const e = exhibitionById[exhibitionId];
+  const cached = indexed.get(e);
+  if (cached !== undefined) return cached;
   const v = venueById[e.venueId];
-  return [e.title, v.name, v.city, ...e.tags, ...e.artworkIds.map((a) => artworkById[a].artist)].join(' ').toLowerCase();
+  const text = [e.title, v.name, v.city, ...e.tags, ...e.artworkIds.map((a) => artworkById[a].artist)].join(' ').toLowerCase();
+  indexed.set(e, text);
+  return text;
 }
 
+const facets = new WeakMap<Exhibition[], { allTags: string[]; allArtists: string[] }>();
+
 /** Live suggestions while typing, grouped the way the dropdown shows them. */
-export function suggest(query: string) {
+export function suggest(query: string, catalog: Exhibition[]) {
   const q = query.trim().toLowerCase();
   if (!q) return { shows: [], artists: [], tags: [], people: [] };
   const hit = (s: string) => s.toLowerCase().includes(q);
-  const allTags = [...new Set(exhibitions.flatMap((e) => e.tags))];
-  const allArtists = [...new Set(artworks.map((a) => a.artist))];
+  let options = facets.get(catalog);
+  if (!options) {
+    options = {
+      allTags: [...new Set(catalog.flatMap((e) => e.tags))],
+      allArtists: [...new Set(artworks.map((a) => a.artist))],
+    };
+    facets.set(catalog, options);
+  }
+  const { allTags, allArtists } = options;
   return {
-    shows: exhibitions
+    shows: catalog
       .filter((e) => showHaystack(e.id).includes(q))
       .slice(0, 4)
       .map((e): SearchTarget => ({ kind: 'show', id: e.id, label: e.title, detail: `${venueById[e.venueId].name} · ${venueById[e.venueId].city}` })),
@@ -51,7 +67,7 @@ export function suggest(query: string) {
 export function forYou(posts: Post[]): SearchTarget[] {
   const liked = posts.filter((p) => p.userId === ME && p.status === 'seen');
   const tally = (keys: string[]) => {
-    const n: Record<string, number> = {};
+    const n: Record<string, number> = Object.create(null);
     keys.forEach((k) => (n[k] = (n[k] ?? 0) + 1));
     return Object.entries(n)
       .sort((a, b) => b[1] - a[1])

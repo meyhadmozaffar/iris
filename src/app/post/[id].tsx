@@ -44,7 +44,8 @@ export default function PostDetail() {
     if (!removed) return;
     haptics.warning();
     // Opened from a link there may be nothing to go back to.
-    router.canGoBack() ? router.back() : router.replace('/profile');
+    if (router.canGoBack()) router.back();
+    else router.replace('/profile');
     toast({ message: 'Post deleted', icon: 'trash-outline', actionLabel: 'Undo', onAction: () => restorePost(removed.post, removed.index) });
   };
 

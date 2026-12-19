@@ -9,8 +9,8 @@ import { colors } from '../theme';
 export default function RootLayout() {
   return (
     <SafeAreaProvider>
-      <StoreProvider>
-        <ToastProvider>
+      <ToastProvider>
+        <StoreProvider>
           <StatusBar style="dark" />
           <Stack
             screenOptions={{
@@ -32,8 +32,8 @@ export default function RootLayout() {
             <Stack.Screen name="settings" options={{ title: 'Settings' }} />
             <Stack.Screen name="privacy" options={{ title: 'Privacy policy' }} />
           </Stack>
-        </ToastProvider>
-      </StoreProvider>
+        </StoreProvider>
+      </ToastProvider>
     </SafeAreaProvider>
   );
 }

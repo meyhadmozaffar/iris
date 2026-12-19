@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Post, VERDICTS } from '../data/types';
@@ -84,31 +84,34 @@ export function GalleryWall({ posts, layout, onLayoutChange }: { posts: Post[]; 
   const inner = width - 32;
 
   const active = arranging ? draft : layout;
-  const ordered = orderedPosts(posts, active);
+  const ordered = useMemo(() => orderedPosts(posts, active), [posts, active]);
 
-  const rows: { post: Post; artWidth: number }[][] = [];
-  if (inner > 0) {
-    let i = 0;
-    let r = 0;
-    while (i < ordered.length) {
-      const slice = ordered.slice(i, i + ROW_PATTERN[r % ROW_PATTERN.length]);
-      // A size the person chose wins; otherwise one frame per multi-frame row gets a smaller "accent" size.
-      const scales = slice.map((p, k) => {
-        const step = active?.sizes[p.id];
-        if (step !== undefined) return WALL_SIZES[step];
-        return slice.length > 1 && (k + r) % 3 === 1 ? 0.72 : 1;
-      });
-      // Sizes are absolute (Medium = a set height) so Bigger / Smaller always look bigger / smaller;
-      // a row only shrinks, all together, when it would overflow the wall.
-      const baseHeight = inner * 0.36;
-      const raw = slice.map((p, k) => postAspect(p, artworkById[p.artworkId]) * baseHeight * scales[k]);
-      const chrome = slice.length * 2 * (FRAME + MAT) + (slice.length - 1) * GAP;
-      const fit = Math.min(1, (inner - chrome) / raw.reduce((a, b) => a + b, 0));
-      rows.push(slice.map((post, k) => ({ post, artWidth: Math.floor(raw[k] * fit) })));
-      i += slice.length;
-      r += 1;
+  const rows = useMemo(() => {
+    const rows: { post: Post; artWidth: number }[][] = [];
+    if (inner > 0) {
+      let i = 0;
+      let r = 0;
+      while (i < ordered.length) {
+        const slice = ordered.slice(i, i + ROW_PATTERN[r % ROW_PATTERN.length]);
+        // A size the person chose wins; otherwise one frame per multi-frame row gets a smaller "accent" size.
+        const scales = slice.map((p, k) => {
+          const step = active?.sizes[p.id];
+          if (step !== undefined) return WALL_SIZES[step];
+          return slice.length > 1 && (k + r) % 3 === 1 ? 0.72 : 1;
+        });
+        // Sizes are absolute (Medium = a set height) so Bigger / Smaller always look bigger / smaller;
+        // a row only shrinks, all together, when it would overflow the wall.
+        const baseHeight = inner * 0.36;
+        const raw = slice.map((p, k) => postAspect(p, artworkById[p.artworkId]) * baseHeight * scales[k]);
+        const chrome = slice.length * 2 * (FRAME + MAT) + (slice.length - 1) * GAP;
+        const fit = Math.min(1, (inner - chrome) / raw.reduce((a, b) => a + b, 0));
+        rows.push(slice.map((post, k) => ({ post, artWidth: Math.floor(raw[k] * fit) })));
+        i += slice.length;
+        r += 1;
+      }
     }
-  }
+    return rows;
+  }, [active, inner, ordered]);
 
   const start = () => {
     setDraft({ order: ordered.map((p) => p.id), sizes: { ...(layout?.sizes ?? {}) } });

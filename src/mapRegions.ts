@@ -20,13 +20,15 @@ export function buildRegions(venueIds: string[], from: { lat: number; lng: numbe
   const clusters: string[][] = [];
   for (const id of venueIds) {
     const v = venueById[id];
+    if (v.lat == null || v.lng == null) continue;
     const home = clusters.find((c) => distanceKm(venueById[c[0]], v) <= CLUSTER_KM);
-    home ? home.push(id) : clusters.push([id]);
+    if (home) home.push(id);
+    else clusters.push([id]);
   }
   return clusters
     .map((ids) => {
-      const lats = ids.map((i) => venueById[i].lat);
-      const lngs = ids.map((i) => venueById[i].lng);
+      const lats = ids.map((i) => venueById[i].lat!);
+      const lngs = ids.map((i) => venueById[i].lng!);
       const [minLat, maxLat, minLng, maxLng] = [Math.min(...lats), Math.max(...lats), Math.min(...lngs), Math.max(...lngs)];
       return {
         id: ids.slice().sort().join('+'),

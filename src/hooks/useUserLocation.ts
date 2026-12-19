@@ -1,39 +1,55 @@
 import * as Location from 'expo-location';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 
 import { DEFAULT_LOCATION } from '../data/seed';
 
 export interface UserLocation {
   lat: number;
   lng: number;
-  /** 'device' when we have a real fix; 'default' while waiting or when permission is denied. */
   source: 'device' | 'default';
   label: string;
 }
 
-/** Asks for foreground location on mount, falling back to DEFAULT_LOCATION. `request` asks again. */
-export function useUserLocation() {
-  const [location, setLocation] = useState<UserLocation>({ ...DEFAULT_LOCATION, source: 'default' });
-  const mounted = useRef(true);
+const fallback: UserLocation = { ...DEFAULT_LOCATION, source: 'default' };
+let current = fallback;
+let pending: Promise<void> | undefined;
+const listeners = new Set<() => void>();
 
-  const request = useCallback(async () => {
-    try {
-      const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== 'granted') return;
-      const fix = (await Location.getLastKnownPositionAsync()) ?? (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));
-      if (mounted.current) setLocation({ lat: fix.coords.latitude, lng: fix.coords.longitude, source: 'device', label: 'you' });
-    } catch {
-      // Location services off or unsupported (e.g. some web views): keep the default.
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+    if (!listeners.size) current = fallback;
+  };
+}
+
+async function locate() {
+  let next = fallback;
+  try {
+    const { status } = await Location.requestForegroundPermissionsAsync();
+    if (status === 'granted') {
+      const fix = (await Location.getLastKnownPositionAsync({ maxAge: 300_000 })) ??
+        (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));
+      next = { lat: fix.coords.latitude, lng: fix.coords.longitude, source: 'device', label: 'you' };
     }
-  }, []);
+  } catch {
+    // Location unavailable. Keep the default city.
+  }
+  if (listeners.size) {
+    current = next;
+    listeners.forEach((notify) => notify());
+  }
+}
 
+function request() {
+  pending ??= locate().finally(() => { pending = undefined; });
+  return pending;
+}
+
+export function useUserLocation() {
+  const location = useSyncExternalStore(subscribe, () => current, () => fallback);
   useEffect(() => {
-    mounted.current = true;
-    request();
-    return () => {
-      mounted.current = false;
-    };
-  }, [request]);
-
+    if (current === fallback) void request();
+  }, []);
   return { location, request };
 }

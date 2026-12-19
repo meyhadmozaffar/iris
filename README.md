@@ -9,12 +9,22 @@ A social app for logging the art you see at museums and galleries — think Lett
 
 This beta has no backend: sample people and shows are bundled, and everything you add is saved on the device.
 
+## Local data
+
+Iris encrypts app records with AES-GCM. Native builds keep the key in Expo SecureStore. Web builds require HTTPS or localhost and keep a non-exportable key in IndexedDB. The web key does not protect against scripts running on the same origin. Photo files remain under device storage controls.
+
+The first launch migrates the previous plaintext records and removes device coordinates from custom venues. New venues without coordinates remain searchable and do not receive map pins. Reset removes Iris records and the key. There is no server recovery for a lost key. Install a new native build for this change.
+
 ## Run it
+
+Use Node 24 for Expo and the storage tests.
 
 ```bash
 npm install
 npx expo start          # press i for the iOS simulator, w for web
 npm run typecheck
+npm run lint
+npm test
 ```
 
 Some features (maps, haptics, image picker) need a development build rather than Expo Go:

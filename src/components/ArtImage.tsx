@@ -1,6 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { useState } from 'react';
-import { Image, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
+import { Image } from 'expo-image';
+import { memo, useState } from 'react';
+import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 
 import { Artwork, Post, UserPhoto } from '../data/types';
 
@@ -15,7 +16,7 @@ function seeded(id: string) {
 }
 
 /** A painterly stand-in built from the work's palette, used while loading and for works without an image. */
-function PaletteCanvas({ artwork }: { artwork: Artwork }) {
+const PaletteCanvas = memo(function PaletteCanvas({ artwork }: { artwork: Artwork }) {
   const rand = seeded(artwork.id);
   const [a, b, c, d] = artwork.palette;
   const blobs = Array.from({ length: 5 }, (_, i) => ({
@@ -45,7 +46,7 @@ function PaletteCanvas({ artwork }: { artwork: Artwork }) {
       ))}
     </View>
   );
-}
+});
 
 /** Width / height of what a post shows: the user's photo if they added one, else the artwork. */
 export const postAspect = (post: Post, artwork: Artwork) => {
@@ -54,18 +55,22 @@ export const postAspect = (post: Post, artwork: Artwork) => {
 };
 
 export function ArtImage({ artwork, photo, style }: { artwork: Artwork; photo?: UserPhoto; style?: StyleProp<ViewStyle> }) {
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<string>();
+  const identity = photo?.uri ?? artwork.id;
   const source = photo ? { uri: photo.uri } : artwork.image;
   return (
     <View style={[{ overflow: 'hidden', backgroundColor: artwork.palette[0] }, style]}>
       <PaletteCanvas artwork={artwork} />
-      {source && !failed && (
+      {source && failed !== identity && (
         <Image
           source={source}
           // Explicit size: on web, a bundled image otherwise takes its pixel dimensions.
           style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]}
-          resizeMode="cover"
-          onError={() => setFailed(true)}
+          contentFit="cover"
+          cachePolicy="memory"
+          allowDownscaling
+          recyclingKey={identity}
+          onError={() => setFailed(identity)}
           accessibilityLabel={`${artwork.title} by ${artwork.artist}`}
         />
       )}

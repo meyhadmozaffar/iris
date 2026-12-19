@@ -1,9 +1,10 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, ReactNode, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
+import { useToast } from './components/Toast';
 import type { WallLayout } from './components/GalleryWall';
 import { artworks, exhibitions, ME, seedPosts, users, venues } from './data/seed';
 import { Artwork, Exhibition, Post, PostPhoto, ReactionKey, UserPhoto, Venue, Verdict } from './data/types';
+import { eraseData, loadState, saveChanges } from './storage';
 
 const byId = <T extends { id: string }>(list: T[]) => Object.fromEntries(list.map((x) => [x.id, x])) as Record<string, T>;
 
@@ -39,8 +40,6 @@ export interface NewExhibition {
   city: string;
   opens?: string;
   closes?: string;
-  /** Where to pin a new venue until it's reviewed (the user's location). */
-  near: { lat: number; lng: number };
 }
 
 /** A show someone added, with whatever new venue and stand-in artwork it needed. */
@@ -56,8 +55,7 @@ interface Store {
   posts: Post[];
   following: Set<string>;
   wantToSee: Set<string>;
-  /** Bumps when a user adds a show, so lists built from the catalog refresh. */
-  catalogVersion: number;
+  catalog: Exhibition[];
   addExhibition: (input: NewExhibition) => string;
   /** Banners people uploaded, by user id. */
   banners: Record<string, UserPhoto>;
@@ -78,12 +76,24 @@ interface Store {
   setWant: (exhibitionId: string, on: boolean) => void;
   setFollow: (userId: string, on: boolean) => void;
   /** Wipes everything saved on this device and goes back to the demo data. */
-  resetAll: () => void;
+  resetAll: () => Promise<void>;
 }
 
 const StoreContext = createContext<Store | null>(null);
 
-const STORAGE_KEY = 'iris.state.v1';
+const ReactionContext = createContext<Store['toggleReaction'] | null>(null);
+export function useReactionAction() {
+  const action = useContext(ReactionContext);
+  if (!action) throw new Error('Missing StoreProvider');
+  return action;
+}
+
+const seedCounts = { venues: venues.length, exhibitions: exhibitions.length, artworks: artworks.length };
+function clearCatalog() {
+  for (const v of venues.splice(seedCounts.venues)) delete venueById[v.id];
+  for (const e of exhibitions.splice(seedCounts.exhibitions)) delete exhibitionById[e.id];
+  for (const a of artworks.splice(seedCounts.artworks)) delete artworkById[a.id];
+}
 const SAVE_DELAY_MS = 500;
 
 const DEFAULT_FOLLOWING = ['u_maya', 'u_jonah', 'u_priya', 'u_leo', 'u_ines', 'u_theo', 'u_lumen'];
@@ -110,48 +120,83 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [posts, setPosts] = useState<Post[]>(seedPosts);
   const [following, setFollowing] = useState(() => new Set(DEFAULT_FOLLOWING));
   const [wantToSee, setWantToSee] = useState(() => new Set(DEFAULT_WANT));
-  const [catalogVersion, setCatalogVersion] = useState(0);
+  const [catalog, setCatalog] = useState(() => [...exhibitions]);
   const [added, setAdded] = useState<AddedShow[]>([]);
   const [banners, setBanners] = useState<Record<string, UserPhoto>>({});
   const [wallLayouts, setWallLayouts] = useState<Record<string, WallLayout>>({});
 
-  // Load what this device saved last time.
-  useEffect(() => {
-    AsyncStorage.getItem(STORAGE_KEY)
-      .then((raw) => {
-        if (!raw) return;
-        const saved = JSON.parse(raw);
-        (saved.added ?? []).forEach(registerShow);
-        setAdded(saved.added ?? []);
-        if (saved.posts) setPosts(saved.posts);
-        if (saved.following) setFollowing(new Set(saved.following));
-        if (saved.wantToSee) setWantToSee(new Set(saved.wantToSee));
-        if (saved.banners) setBanners(saved.banners);
-        if (saved.wallLayouts) setWallLayouts(saved.wallLayouts);
-        setCatalogVersion((v) => v + 1);
-      })
-      .catch(() => {})
-      .finally(() => setReady(true));
-  }, []);
+  const toast = useToast();
+  const [session, setSession] = useState(0);
+  const snapshot = useMemo(() => ({ posts, following, wantToSee, banners, wallLayouts, added }),
+    [posts, following, wantToSee, banners, wallLayouts, added]);
+  const previous = useRef<typeof snapshot | null>(null);
+  const resetting = useRef(false);
+  const generation = useRef(0);
+  const writable = useRef(false);
 
-  // Save changes, a moment after the last one.
   useEffect(() => {
-    if (!ready) return;
-    const t = setTimeout(() => {
-      const state = { posts, following: [...following], wantToSee: [...wantToSee], banners, wallLayouts, added };
-      AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(state)).catch(() => {});
+    let active = true;
+    loadState().then((saved) => {
+      if (!active) return;
+      (saved.added ?? []).forEach(registerShow);
+      setAdded(saved.added ?? []);
+      setCatalog([...exhibitions]);
+      if (saved.posts) setPosts(saved.posts);
+      if (saved.following) setFollowing(new Set<string>(saved.following));
+      if (saved.wantToSee) setWantToSee(new Set<string>(saved.wantToSee));
+      if (saved.banners) setBanners(saved.banners);
+      if (saved.wallLayouts) setWallLayouts(saved.wallLayouts);
+      writable.current = true;
+    }).catch(() => {
+      if (active) toast({ message: 'Could not load local data. Changes will not be saved. Try reopening Iris.' });
+    }).finally(() => {
+      if (active) setReady(true);
+    });
+    return () => { active = false; };
+  }, [toast]);
+
+  // Compare immutable references before serializing. Following a user, for
+  // example, should never rewrite the post history or layout.
+  useEffect(() => {
+    if (!ready || !writable.current) return;
+    if (!previous.current) {
+      previous.current = snapshot;
+      return;
+    }
+    const version = generation.current;
+    const timer = setTimeout(() => {
+      if (resetting.current || version !== generation.current) return;
+      const changes = Object.fromEntries(Object.entries(snapshot).filter(
+        ([key, value]) => previous.current?.[key as keyof typeof snapshot] !== value,
+      ));
+      saveChanges(changes).then(() => {
+        if (!resetting.current) previous.current = snapshot;
+      }).catch(() => toast({ message: 'Could not save changes on this device.' }));
     }, SAVE_DELAY_MS);
-    return () => clearTimeout(t);
-  }, [ready, posts, following, wantToSee, banners, wallLayouts, added]);
+    return () => clearTimeout(timer);
+  }, [ready, snapshot, toast]);
 
-  const resetAll = useCallback(() => {
-    AsyncStorage.multiRemove([STORAGE_KEY, 'iris.logDraft.v1', 'iris.recentSearches.v1']).catch(() => {});
-    setPosts(seedPosts);
-    setFollowing(new Set(DEFAULT_FOLLOWING));
-    setWantToSee(new Set(DEFAULT_WANT));
-    setBanners({});
-    setWallLayouts({});
-    setAdded([]);
+  const resetAll = useCallback(async () => {
+    if (resetting.current) throw new Error('Reset in progress');
+    resetting.current = true;
+    try {
+      await eraseData();
+      generation.current++;
+      clearCatalog();
+      previous.current = null;
+      writable.current = true;
+      setPosts(seedPosts);
+      setFollowing(new Set(DEFAULT_FOLLOWING));
+      setWantToSee(new Set(DEFAULT_WANT));
+      setBanners({});
+      setWallLayouts({});
+      setAdded([]);
+      setCatalog([...exhibitions]);
+      // Discard tab-local drafts, search history and pending autosaves.
+      setSession((v) => v + 1);
+    } finally {
+      resetting.current = false;
+    }
   }, []);
 
   const addExhibition = useCallback((input: NewExhibition) => {
@@ -160,7 +205,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     let venueId = input.venueId;
     if (!venueId) {
       venueId = `v_user_${stamp}`;
-      venue = { id: venueId, name: input.venueName.trim(), city: input.city.trim() || 'Unknown city', kind: 'gallery', lat: input.near.lat, lng: input.near.lng };
+      venue = { id: venueId, name: input.venueName.trim(), city: input.city.trim() || 'Unknown city', kind: 'gallery' };
     }
     const artwork: Artwork = {
       id: `a_user_${stamp}`,
@@ -184,14 +229,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const show = { exhibition, artwork, venue };
     registerShow(show);
     setAdded((prev) => [...prev, show]);
-    setCatalogVersion((v) => v + 1);
+    setCatalog([...exhibitions]);
     return exhibition.id;
   }, []);
 
   const setBanner = useCallback((userId: string, photo: UserPhoto | undefined) => {
     setBanners((prev) => {
       const next = { ...prev };
-      photo ? (next[userId] = photo) : delete next[userId];
+      if (photo) next[userId] = photo;
+      else delete next[userId];
       return next;
     });
   }, []);
@@ -199,7 +245,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const setWallLayout = useCallback((userId: string, layout: WallLayout | undefined) => {
     setWallLayouts((prev) => {
       const next = { ...prev };
-      layout ? (next[userId] = layout) : delete next[userId];
+      if (layout) next[userId] = layout;
+      else delete next[userId];
       return next;
     });
   }, []);
@@ -243,7 +290,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   // Read through a ref so removePost can return the removed post synchronously.
   const postsRef = useRef(posts);
-  postsRef.current = posts;
+  useLayoutEffect(() => { postsRef.current = posts; }, [posts]);
 
   const removePost = useCallback((postId: string) => {
     const index = postsRef.current.findIndex((p) => p.id === postId);
@@ -260,7 +307,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const setWant = useCallback((exhibitionId: string, on: boolean) => {
     setWantToSee((prev) => {
       const next = new Set(prev);
-      on ? next.add(exhibitionId) : next.delete(exhibitionId);
+      if (on) next.add(exhibitionId);
+      else next.delete(exhibitionId);
       return next;
     });
   }, []);
@@ -268,7 +316,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const setFollow = useCallback((userId: string, on: boolean) => {
     setFollowing((prev) => {
       const next = new Set(prev);
-      on ? next.add(userId) : next.delete(userId);
+      if (on) next.add(userId);
+      else next.delete(userId);
       return next;
     });
   }, []);
@@ -276,7 +325,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const toggleFollow = useCallback((userId: string) => {
     setFollowing((prev) => {
       const next = new Set(prev);
-      next.has(userId) ? next.delete(userId) : next.add(userId);
+      if (next.has(userId)) next.delete(userId);
+      else next.add(userId);
       return next;
     });
   }, []);
@@ -284,7 +334,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const toggleWant = useCallback((exhibitionId: string) => {
     setWantToSee((prev) => {
       const next = new Set(prev);
-      next.has(exhibitionId) ? next.delete(exhibitionId) : next.add(exhibitionId);
+      if (next.has(exhibitionId)) next.delete(exhibitionId);
+      else next.add(exhibitionId);
       return next;
     });
   }, []);
@@ -295,7 +346,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       posts,
       following,
       wantToSee,
-      catalogVersion,
+      catalog,
       addExhibition,
       banners,
       setBanner,
@@ -313,10 +364,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setFollow,
       resetAll,
     }),
-    [ready, posts, following, wantToSee, catalogVersion, addExhibition, banners, setBanner, wallLayouts, setWallLayout, toggleReaction, addComment, addPost, updatePost, removePost, restorePost, toggleFollow, toggleWant, setWant, setFollow, resetAll],
+    [ready, posts, following, wantToSee, catalog, addExhibition, banners, setBanner, wallLayouts, setWallLayout, toggleReaction, addComment, addPost, updatePost, removePost, restorePost, toggleFollow, toggleWant, setWant, setFollow, resetAll],
   );
 
-  return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
+  return (
+    <StoreContext.Provider value={value}>
+      <ReactionContext.Provider key={session} value={toggleReaction}>{ready && children}</ReactionContext.Provider>
+    </StoreContext.Provider>
+  );
 }
 
 export function useStore() {
@@ -356,7 +411,8 @@ export function isClosingSoon(e: Exhibition) {
 }
 
 /** Great-circle distance in kilometers. */
-export function distanceKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
+export function distanceKm(a: { lat?: number; lng?: number }, b: { lat?: number; lng?: number }) {
+  if (a.lat == null || a.lng == null || b.lat == null || b.lng == null) return Infinity;
   const rad = (x: number) => (x * Math.PI) / 180;
   const dLat = rad(b.lat - a.lat);
   const dLng = rad(b.lng - a.lng);

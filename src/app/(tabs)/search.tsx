@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { ComponentRef, useEffect, useMemo, useRef, useState } from 'react';
+import { ComponentRef, useMemo, useRef, useState } from 'react';
 import { Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -8,7 +8,7 @@ import { ArtImage } from '../../components/ArtImage';
 import { OnViewWidget } from '../../components/OnViewWidget';
 import { SearchDropdown } from '../../components/SearchDropdown';
 import { Avatar, KindBadge } from '../../components/ui';
-import { exhibitions, ME, users } from '../../data/seed';
+import { ME, users } from '../../data/seed';
 import { useToggleFollow } from '../../hooks/useActions';
 import { useRecentSearches } from '../../hooks/useRecentSearches';
 import { useUserLocation } from '../../hooks/useUserLocation';
@@ -19,23 +19,25 @@ import { colors, fonts, noWebOutline, radius } from '../../theme';
 export default function Search() {
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ q?: string }>();
-  const { following, posts } = useStore();
+  const { following, posts, catalog } = useStore();
   const toggleFollow = useToggleFollow();
   const { location } = useUserLocation();
   const { recent, add, remove, clear } = useRecentSearches();
   const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
 
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(params.q ?? '');
   /** The search actually being shown below; the input can differ while typing. */
   const [committed, setCommitted] = useState(params.q ?? '');
   const [active, setActive] = useState(false);
 
-  useEffect(() => {
+  const [lastQuery, setLastQuery] = useState(params.q);
+  if (params.q !== lastQuery) {
+    setLastQuery(params.q);
     if (params.q) {
       setCommitted(params.q);
       setQuery(params.q);
     }
-  }, [params.q]);
+  }
 
   const suggestions = useMemo(() => forYou(posts), [posts]);
 
@@ -55,7 +57,7 @@ export default function Search() {
   };
 
   const q = committed.trim().toLowerCase();
-  const shows = q ? exhibitions.filter((e) => showHaystack(e.id).includes(q)) : [];
+  const shows = useMemo(() => q ? catalog.filter((e) => showHaystack(e.id).includes(q)) : [], [q, catalog]);
   const people = users.filter((u) => u.id !== ME && (!q || u.name.toLowerCase().includes(q) || u.handle.toLowerCase().includes(q)));
   const peopleMatched = q && people.length < users.length - 1;
 

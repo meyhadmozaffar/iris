@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { venues } from '../data/seed';
-import { useUserLocation } from '../hooks/useUserLocation';
 import { useStore } from '../store';
 import { colors, fonts, noWebOutline, radius } from '../theme';
 
@@ -21,7 +20,6 @@ function Field({ label, value, onChange, placeholder, optional }: { label: strin
 /** "Can't find it? Add it": a missing show with just its name, venue, and artist. */
 export function AddShowForm({ initialTitle, onAdded, onCancel }: { initialTitle: string; onAdded: (exhibitionId: string) => void; onCancel: () => void }) {
   const { addExhibition } = useStore();
-  const { location } = useUserLocation();
   const [title, setTitle] = useState(initialTitle);
   const [venueName, setVenueName] = useState('');
   const [venueId, setVenueId] = useState<string | undefined>();
@@ -34,7 +32,7 @@ export function AddShowForm({ initialTitle, onAdded, onCancel }: { initialTitle:
 
   const submit = () => {
     if (missing) return;
-    onAdded(addExhibition({ title, artist, venueId, venueName, city, near: location }));
+    onAdded(addExhibition({ title, artist, venueId, venueName, city }));
   };
 
   return (

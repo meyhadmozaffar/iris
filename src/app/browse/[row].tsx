@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ExhibitionCard } from '../../components/ExhibitionCard';
 import { LabelChip, ReasonChips } from '../../components/ReasonChips';
-import { exhibitions, ourPicks } from '../../data/seed';
+import { ourPicks } from '../../data/seed';
 import { buildFeatured, formatDistance } from '../../featured';
 import { useUserLocation } from '../../hooks/useUserLocation';
 import { exhibitionById, useStore } from '../../store';
@@ -18,9 +18,9 @@ const ROWS = {
 /** Vertical feed behind the Our picks and Featured rows on Home. */
 export default function BrowseRow() {
   const { row } = useLocalSearchParams<{ row: string }>();
-  const { posts } = useStore();
+  const { posts, catalog } = useStore();
   const { location } = useUserLocation();
-  const featured = useMemo(() => buildFeatured(posts, location, exhibitions.length), [posts, location]);
+  const featured = useMemo(() => buildFeatured(catalog, posts, location, catalog.length), [posts, location, catalog]);
 
   const config = row === 'picks' || row === 'featured' ? ROWS[row] : undefined;
   if (!config) return <Text style={{ padding: 40 }}>Nothing here.</Text>;

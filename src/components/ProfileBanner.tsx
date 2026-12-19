@@ -27,11 +27,6 @@ export function ProfileBanner({ user, isMe }: { user: User; isMe: boolean }) {
 
   const change = async () => {
     try {
-      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!perm.granted) {
-        toast({ message: 'Allow photo access in Settings to choose a banner.', icon: 'lock-closed-outline' });
-        return;
-      }
       const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.85, allowsEditing: true, aspect: [16, 9] });
       if (result.canceled || !result.assets[0]) return;
       const a = result.assets[0];

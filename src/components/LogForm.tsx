@@ -55,12 +55,9 @@ export function LogForm({ editing, initialExhibitionId }: { editing?: Post; init
       : [];
 
   // Drafts are for new visits only; editing an existing post doesn't touch them.
-  const draft = useLogDraft(!editing);
   const [draftNotice, setDraftNotice] = useState<string | undefined>();
 
-  useEffect(() => {
-    const d = draft.restored;
-    if (!d) return;
+  const draft = useLogDraft(!editing, (d) => {
     // A draft can outlive the show it points at (e.g. a user-added show that wasn't saved), so check it still exists.
     const showStillListed = !!d.exhibitionId && !!exhibitionById[d.exhibitionId];
     setStatus(d.status);
@@ -77,18 +74,18 @@ export function LogForm({ editing, initialExhibitionId }: { editing?: Post; init
     setArtworkTitle(d.artworkTitle);
     setArtistName(d.artistName);
     setDraftNotice(d.savedAt);
-    draft.dismissRestored();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [draft.restored]);
+  });
 
   useEffect(() => {
     draft.save({ status, exhibitionId, artworkId, loved, review: review.value, tags, visitedAt: visitedAt.toISOString(), withUserIds, photos, showTitle, venueName, artworkTitle, artistName });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status, exhibitionId, artworkId, loved, review.value, tags, visitedAt, withUserIds, photos, showTitle, venueName, artworkTitle, artistName]);
 
-  useEffect(() => {
+  const [lastInitialId, setLastInitialId] = useState(initialExhibitionId);
+  if (initialExhibitionId !== lastInitialId) {
+    setLastInitialId(initialExhibitionId);
     if (initialExhibitionId && !editing) setExhibitionId(initialExhibitionId);
-  }, [initialExhibitionId, editing]);
+  }
 
   const exhibition = exhibitionId ? exhibitionById[exhibitionId] : undefined;
   const chosenArtwork = artworkId ?? exhibition?.artworkIds[0];
@@ -147,7 +144,8 @@ export function LogForm({ editing, initialExhibitionId }: { editing?: Post; init
       const before = { ...editing };
       updatePost(editing.id, input);
       toast({ message: 'Changes saved', actionLabel: 'Undo', onAction: () => updatePost(before.id, before) });
-      router.canGoBack() ? router.back() : router.replace(`/post/${editing.id}`);
+      if (router.canGoBack()) router.back();
+      else router.replace(`/post/${editing.id}`);
       return;
     }
 

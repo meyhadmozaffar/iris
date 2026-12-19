@@ -37,8 +37,8 @@ export interface Venue {
   name: string;
   city: string;
   kind: 'museum' | 'gallery';
-  lat: number;
-  lng: number;
+  lat?: number;
+  lng?: number;
 }
 
 export interface Artwork {
@@ -49,7 +49,7 @@ export interface Artwork {
   /** width / height */
   aspect: number;
   /** Bundled public-domain image; when missing, a stand-in is drawn from the palette. */
-  image?: ImageSourcePropType;
+  image?: number;
   palette: string[];
 }
 

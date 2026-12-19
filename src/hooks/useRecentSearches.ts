@@ -1,9 +1,10 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useState } from 'react';
 
+import { useToast } from '../components/Toast';
 import { SearchTarget } from '../search';
+import { loadRecord, saveRecord } from '../storage';
 
-const KEY = 'iris.recentSearches.v1';
+const KEY = 'recentSearches';
 const MAX = 8;
 
 // Example history for the demo's first launch, so the dropdown isn't empty.
@@ -17,18 +18,20 @@ const keyOf = (t: SearchTarget) => `${t.kind}:${t.id ?? t.label.toLowerCase()}`;
 
 /** Recent searches, newest first, saved on the device. */
 export function useRecentSearches() {
+  const toast = useToast();
+  const report = useCallback(() => toast({ message: 'Could not access local search history.' }), [toast]);
   const [recent, setRecent] = useState<SearchTarget[]>([]);
 
   useEffect(() => {
-    AsyncStorage.getItem(KEY)
-      .then((raw) => setRecent(raw === null ? FIRST_RUN : JSON.parse(raw)))
-      .catch(() => setRecent(FIRST_RUN));
-  }, []);
+    loadRecord(KEY)
+      .then((raw) => setRecent(raw === null ? FIRST_RUN : raw))
+      .catch(report);
+  }, [report]);
 
   const save = useCallback((next: SearchTarget[]) => {
     setRecent(next);
-    AsyncStorage.setItem(KEY, JSON.stringify(next)).catch(() => {});
-  }, []);
+    saveRecord(KEY, next).catch(report);
+  }, [report]);
 
   const add = useCallback((t: SearchTarget) => save([t, ...recent.filter((r) => keyOf(r) !== keyOf(t))].slice(0, MAX)), [recent, save]);
   const remove = useCallback((t: SearchTarget) => save(recent.filter((r) => keyOf(r) !== keyOf(t))), [recent, save]);

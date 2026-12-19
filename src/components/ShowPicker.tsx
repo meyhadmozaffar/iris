@@ -1,8 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { exhibitions } from '../data/seed';
 import { haptics } from '../feedback';
 import { showHaystack } from '../search';
 import { artworkById, exhibitionById, exhibitionDates, shortArtist, useStore, venueById } from '../store';
@@ -17,7 +16,7 @@ const artistsOf = (id: string) => [...new Set(exhibitionById[id].artworkIds.map(
  * collapses to a card with the photo that will be saved with the post.
  */
 export function ShowPicker({ value, onChange, photoNote }: { value?: string; onChange: (id: string | undefined) => void; photoNote?: string }) {
-  useStore(); // re-render when a user-added show joins the catalog
+  const { catalog: exhibitions } = useStore();
   const [query, setQuery] = useState('');
   const [adding, setAdding] = useState(false);
   const q = query.trim().toLowerCase();
@@ -123,8 +122,8 @@ export function ShowPicker({ value, onChange, photoNote }: { value?: string; onC
       ) : (
         <>
           <Text style={styles.suggestHead}>On view now</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ gap: 10, paddingHorizontal: 16 }}>
-            {exhibitions.map((e) => (
+          <FlatList horizontal data={exhibitions} showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ gap: 10, paddingHorizontal: 16 }}
+            renderItem={({ item: e }) => (
               <Pressable key={e.id} onPress={() => choose(e.id)} style={styles.card} accessibilityRole="button" accessibilityLabel={`${e.title} at ${venueById[e.venueId].name}`}>
                 <ArtImage artwork={artworkById[e.artworkIds[0]]} style={styles.cardArt} />
                 <Text style={styles.cardTitle} numberOfLines={2}>
@@ -137,8 +136,8 @@ export function ShowPicker({ value, onChange, photoNote }: { value?: string; onC
                   {shortArtist(artworkById[e.artworkIds[0]].artist)}
                 </Text>
               </Pressable>
-            ))}
-          </ScrollView>
+            )}
+          />
           {addLink}
         </>
       )}

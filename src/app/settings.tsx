@@ -27,8 +27,13 @@ export default function Settings() {
   const toast = useToast();
   const [confirming, setConfirming] = useState(false);
 
-  const reset = () => {
-    resetAll();
+  const reset = async () => {
+    try {
+      await resetAll();
+    } catch {
+      toast({ message: 'Could not finish deleting data. Please retry.' });
+      return;
+    }
     setConfirming(false);
     haptics.warning();
     toast({ message: 'Demo data restored', icon: 'refresh' });

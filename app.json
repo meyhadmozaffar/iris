@@ -21,6 +21,7 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
+      "allowBackup": false,
       "predictiveBackGestureEnabled": false,
       "package": "com.irisart.app"
     },
@@ -49,6 +50,7 @@
       [
         "expo-image-picker",
         {
+          "microphonePermission": false,
           "photosPermission": "Iris uses your photos so you can add your own pictures to a visit and choose a profile banner.",
           "cameraPermission": "Iris uses the camera so you can photograph art you are seeing."
         }
@@ -61,7 +63,9 @@
           "resizeMode": "contain",
           "backgroundColor": "#2A1458"
         }
-      ]
+      ],
+      "expo-secure-store",
+      "expo-image"
     ],
     "scheme": "iris"
   }
