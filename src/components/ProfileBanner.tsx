@@ -19,7 +19,7 @@ export const BANNER_HEIGHT = 190;
  * The artwork across the top of a profile: an uploaded banner, else the person's favorite artwork,
  * else the iris gradient. On your own profile, a button changes or resets it, and the gear opens settings.
  */
-export function ProfileBanner({ user, isMe }: { user: User; isMe: boolean }) {
+export function ProfileBanner({ user, isMe, onBack }: { user: User; isMe: boolean; onBack?: () => void }) {
   const insets = useSafeAreaInsets();
   const { setBanner, setBannerArtwork, posts } = useStore();
   const toast = useToast();
@@ -79,8 +79,8 @@ export function ProfileBanner({ user, isMe }: { user: User; isMe: boolean }) {
       <LinearGradient colors={['rgba(20,10,40,0.55)', 'rgba(20,10,40,0)']} style={[styles.topScrim, { height: insets.top + 64 }]} />
 
       <View style={[styles.topBar, { top: insets.top + 8 }]}>
-        {!isMe ? (
-          <Pressable onPress={() => router.back()} hitSlop={10} style={styles.iconBtn} accessibilityLabel="Back">
+        {onBack ? (
+          <Pressable onPress={onBack} accessibilityRole="button" hitSlop={10} style={styles.iconBtn} accessibilityLabel="Back">
             <Ionicons name="chevron-back" size={24} color={colors.white} />
           </Pressable>
         ) : (
