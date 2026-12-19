@@ -338,15 +338,18 @@ export function timeAgo(iso: string) {
 const shortDate = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
 export function exhibitionDates(e: Exhibition) {
-  if (!e.closes) return e.userAdded ? 'Dates not listed yet' : 'Permanent collection';
+  if (!e.closes) return e.userAdded || e.datesPending ? 'Dates not listed yet' : 'Permanent collection';
   return e.opens ? `${shortDate(e.opens)} – ${shortDate(e.closes)}` : `Through ${shortDate(e.closes)}`;
 }
 
-/** Whole days until the show closes, or undefined for permanent displays. */
+/** Calendar days until the show closes (0 = last day, negative = closed), or undefined without a closing date. */
 export function daysLeft(e: Exhibition) {
   if (!e.closes) return undefined;
-  return Math.ceil((new Date(e.closes).getTime() - Date.now()) / 86400_000);
+  return Math.round((startOfDay(new Date(e.closes)).getTime() - startOfDay(new Date()).getTime()) / 86400_000);
 }
+
+/** The show's run has ended. */
+export const isClosed = (e: Exhibition) => (daysLeft(e) ?? 0) < 0;
 
 export const CLOSING_SOON_DAYS = 21;
 

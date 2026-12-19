@@ -1,6 +1,6 @@
 import { exhibitions, ME } from './data/seed';
 import { Exhibition, Post } from './data/types';
-import { artworkById, distanceKm, venueById } from './store';
+import { artworkById, distanceKm, isClosed, venueById } from './store';
 
 /** Shows within this radius count as "near you". */
 export const NEARBY_KM = 40;
@@ -34,7 +34,7 @@ export function buildFeatured(posts: Post[], at: { lat: number; lng: number }, l
   }
 
   const scored = exhibitions
-    .filter((e) => !seen.has(e.id))
+    .filter((e) => !seen.has(e.id) && !isClosed(e))
     .map((e) => {
       const km = distanceKm(at, venueById[e.venueId]);
       const artists = [...new Set(e.artworkIds.map((a) => artworkById[a].artist))];

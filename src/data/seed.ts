@@ -31,6 +31,7 @@ export const venues: Venue[] = [
   { id: 'v_marmottan', name: 'Musée Marmottan Monet', city: 'Paris', kind: 'museum', lat: 48.8592, lng: 2.2673 },
   { id: 'v_lumen', name: 'Lumen Projects', city: 'Chelsea, NYC', kind: 'gallery', lat: 40.7465, lng: -74.005 },
   { id: 'v_ninth', name: 'Ninth Street Gallery', city: 'Lower East Side, NYC', kind: 'gallery', lat: 40.7203, lng: -73.988 },
+  { id: 'v_lgd', name: 'Lévy Gorvy Dayan', city: 'Upper East Side, NYC', kind: 'gallery', lat: 40.7671, lng: -73.9701 },
 ];
 
 export const artworks: Artwork[] = [
@@ -48,6 +49,18 @@ export const artworks: Artwork[] = [
   { id: 'a_comp7', title: 'Composition VII', artist: 'Wassily Kandinsky', year: '1913', aspect: 1.33, image: require('../../assets/art/composition_vii.jpg'), palette: ['#644248', '#647869', '#B17952', '#A7A186'] },
   { id: 'a_udnie', title: 'Udnie (Young American Girl, The Dance)', artist: 'Francis Picabia', year: '1913', aspect: 1, image: require('../../assets/art/udnie.jpg'), palette: ['#192022', '#5F5956', '#7E8380', '#A7ACAC'] },
   { id: 'a_edtaonisl', title: 'Edtaonisl (Ecclesiastic)', artist: 'Francis Picabia', year: '1913', aspect: 1.03, image: require('../../assets/art/edtaonisl.jpg'), palette: ['#1B2025', '#6C4C4C', '#977660', '#CCA782'] },
+  // Bacon / de Kooning at Lévy Gorvy Dayan: works from the gallery's checklist. Still in copyright, so no images are bundled; visitors add their own photos.
+  { id: 'a_fb_selfportrait', title: 'Study for Self-Portrait', artist: 'Francis Bacon', year: '1973', aspect: 0.86, palette: ['#1B1B22', '#4B3A57', '#B5704A', '#E2B08F'] },
+  { id: 'a_dk_xiii', title: 'Untitled XIII', artist: 'Willem de Kooning', year: '1977', aspect: 1.11, palette: ['#2F4F7A', '#D46A4E', '#F0C04A', '#F4EEE2'] },
+  { id: 'a_fb_portraits', title: 'Three Studies for Portraits (including Self-Portrait)', artist: 'Francis Bacon', year: '1969', aspect: 2.1, palette: ['#2A1F2E', '#6E3B5B', '#C97B4E', '#E7B79A'] },
+  { id: 'a_dk_xiv', title: 'Untitled XIV', artist: 'Willem de Kooning', year: '1977', aspect: 1.07, palette: ['#3A5D8F', '#C2577A', '#E9D25A', '#F6F1E6'] },
+  { id: 'a_fb_henrietta', title: 'Three Studies of Henrietta Moraes', artist: 'Francis Bacon', year: '1969', aspect: 2.29, palette: ['#1F2A3A', '#3E5F86', '#C98A6A', '#E8C3A8'] },
+  { id: 'a_dk_notitle', title: '[no title]', artist: 'Willem de Kooning', year: '1978', aspect: 0.9, palette: ['#3B4A6B', '#C8505A', '#E7B4A0', '#F2E6C9'] },
+  { id: 'a_fb_dyer', title: 'Three Studies for Portrait of George Dyer (on light ground)', artist: 'Francis Bacon', year: '1964', aspect: 2.35, palette: ['#3A3440', '#8A7F7A', '#D7C9B2', '#EFE6D6'] },
+  { id: 'a_dk_1958', title: 'Untitled', artist: 'Willem de Kooning', year: '1958', aspect: 0.79, palette: ['#2B2A2E', '#7A5236', '#C99A55', '#EADFC8'] },
+  // Krasner and Pollock at The Met: the checklist isn't in Iris yet, so each artist has a stand-in.
+  { id: 'a_krasner', title: 'A work by Lee Krasner', artist: 'Lee Krasner', year: '', aspect: 1.25, palette: ['#1E1A17', '#5B3A29', '#C9873B', '#E9DCC4'], standIn: true },
+  { id: 'a_pollock', title: 'A work by Jackson Pollock', artist: 'Jackson Pollock', year: '', aspect: 1.6, palette: ['#141414', '#4A4038', '#B8A68C', '#EDE6D6'], standIn: true },
 ];
 
 // Dates are relative to today so "closing soon" stays true whenever the app runs.
@@ -64,6 +77,8 @@ export const exhibitions: Exhibition[] = [
   { id: 'e_monet', title: 'Monet: Water & Fog', venueId: 'v_marmottan', artworkIds: ['a_lilies', 'a_parliament'], tags: ['Impressionism', 'Monet', 'Moody landscapes'], blurb: 'Giverny’s lily pond and London’s fog, side by side.' },
   { id: 'e_picabia', title: 'Picabia: Dance & Machine', venueId: 'v_lumen', artworkIds: ['a_udnie', 'a_edtaonisl'], tags: ['Abstraction', 'Cubism', 'Modernism'], opens: daysFromNow(-11), closes: daysFromNow(33), blurb: 'Two 1913 canvases that turned a dancer and a priest into pure rhythm.' },
   { id: 'e_kandinsky', title: 'Kandinsky: Composition VII', venueId: 'v_ninth', artworkIds: ['a_comp7'], tags: ['Abstraction', 'Color', 'Modernism'], opens: daysFromNow(-25), closes: daysFromNow(19), blurb: 'One canvas, a whole room of color. Kandinsky called it his most complex work.' },
+  { id: 'e_bacon_dekooning', title: 'Bacon / de Kooning', venueId: 'v_lgd', artworkIds: ['a_fb_selfportrait', 'a_dk_xiii', 'a_fb_portraits', 'a_dk_xiv', 'a_fb_henrietta', 'a_dk_notitle', 'a_fb_dyer', 'a_dk_1958'], tags: ['Postwar', 'Abstract Expressionism', 'Figuration', 'Portraits'], opens: '2026-11-04T10:00:00-05:00', closes: '2026-12-19T18:00:00-05:00', blurb: 'Francis Bacon and Willem de Kooning side by side for the first time, in a 1932 townhouse at 19 East 64th Street. Mostly small paintings from the late 1960s and 70s — Bacon’s 14-by-12-inch heads, de Kooning’s 60-by-55-inch canvases — chosen for their human scale.' },
+  { id: 'e_krasner_pollock', title: 'Krasner and Pollock: Past Continuous', venueId: 'v_met', artworkIds: ['a_krasner', 'a_pollock'], tags: ['Abstract Expressionism', 'Postwar', 'Krasner', 'Pollock'], datesPending: true, blurb: 'Lee Krasner and Jackson Pollock, the painter couple at the heart of Abstract Expressionism, shown together at The Met.' },
 ];
 
 const hoursAgo = (h: number) => new Date(Date.now() - h * 3600_000).toISOString();

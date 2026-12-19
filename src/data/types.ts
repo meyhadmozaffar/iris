@@ -51,6 +51,8 @@ export interface Artwork {
   /** Bundled public-domain image; when missing, a stand-in is drawn from the palette. */
   image?: ImageSourcePropType;
   palette: string[];
+  /** Not a real work: stands in for an artist when the show's checklist isn't known. */
+  standIn?: boolean;
 }
 
 export interface Exhibition {
@@ -65,6 +67,8 @@ export interface Exhibition {
   blurb: string;
   /** Added by a user because it wasn't listed yet; pending review. */
   userAdded?: boolean;
+  /** A temporary show whose run dates haven't been entered yet (not a permanent collection). */
+  datesPending?: boolean;
 }
 
 /** A photo the user took or picked, shown instead of the collection image. */

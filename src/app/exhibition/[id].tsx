@@ -8,7 +8,7 @@ import { ClosingSoonBadge } from '../../components/ClosingSoon';
 import { PostCard } from '../../components/PostCard';
 import { Chip } from '../../components/ui';
 import { useToggleWant } from '../../hooks/useActions';
-import { artworkById, exhibitionById, exhibitionDates, useStore, venueById } from '../../store';
+import { artworkById, exhibitionById, exhibitionDates, isClosed, useStore, venueById } from '../../store';
 import { colors, fonts, radius } from '../../theme';
 
 export default function ExhibitionDetail() {
@@ -39,6 +39,7 @@ export default function ExhibitionDetail() {
           {venue.kind === 'museum' ? 'MUSEUM' : 'GALLERY'} · {exhibitionDates(exhibition).toUpperCase()}
         </Text>
         <ClosingSoonBadge exhibition={exhibition} style={{ marginTop: 8 }} />
+        {isClosed(exhibition) && <Text style={styles.closed}>This show has closed. You can still log a visit.</Text>}
         <Text style={styles.title}>{exhibition.title}</Text>
         <Text style={styles.venue}>
           {venue.name}, {venue.city}
@@ -50,10 +51,12 @@ export default function ExhibitionDetail() {
           ))}
         </View>
         <View style={styles.actions}>
-          <Pressable style={[styles.btn, saved && styles.btnOn]} onPress={() => toggleWant(id)} accessibilityRole="button">
-            <Ionicons name={saved ? 'bookmark' : 'bookmark-outline'} size={16} color={saved ? colors.white : colors.iris700} />
-            <Text style={[styles.btnText, saved && { color: colors.white }]}>{saved ? 'On your list' : 'Want to see'}</Text>
-          </Pressable>
+          {!isClosed(exhibition) && (
+            <Pressable style={[styles.btn, saved && styles.btnOn]} onPress={() => toggleWant(id)} accessibilityRole="button">
+              <Ionicons name={saved ? 'bookmark' : 'bookmark-outline'} size={16} color={saved ? colors.white : colors.iris700} />
+              <Text style={[styles.btnText, saved && { color: colors.white }]}>{saved ? 'On your list' : 'Want to see'}</Text>
+            </Pressable>
+          )}
           <Pressable style={[styles.btn, { backgroundColor: colors.beard, borderColor: colors.beard }]} onPress={() => router.push({ pathname: '/log', params: { exhibitionId: id } })} accessibilityRole="button">
             <Ionicons name="checkmark-circle" size={16} color={colors.iris950} />
             <Text style={[styles.btnText, { color: colors.iris950 }]}>Log a visit</Text>
@@ -72,6 +75,7 @@ export default function ExhibitionDetail() {
 const styles = StyleSheet.create({
   hero: { paddingVertical: 24 },
   kicker: { color: colors.iris600, fontWeight: '800', fontSize: 11, letterSpacing: 1.2 },
+  closed: { marginTop: 8, color: colors.muted, fontWeight: '600' },
   title: { fontFamily: fonts.serif, fontSize: 28, fontWeight: '700', color: colors.ink, marginTop: 6 },
   venue: { color: colors.muted, marginTop: 4, fontSize: 15 },
   blurb: { color: colors.ink, marginTop: 12, fontSize: 15, lineHeight: 22 },

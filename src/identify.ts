@@ -9,6 +9,6 @@ export function suggestArtwork(exhibitionId: string | undefined, alreadyNamed: s
   if (!e) return { artworkTitle: '', artistName: '' };
   const works = e.artworkIds.map((id) => artworkById[id]);
   const next = works.find((w) => !alreadyNamed.includes(w.title)) ?? works[alreadyNamed.length % works.length];
-  // User-added shows have a stand-in work named after the show: suggest the artist, leave the title blank.
-  return { artworkTitle: e.userAdded ? '' : next.title, artistName: next.artist === 'Unknown artist' ? '' : next.artist };
+  // User-added shows, and shows whose checklist isn't in Iris yet, only have stand-in works: suggest the artist, leave the title blank.
+  return { artworkTitle: e.userAdded || next.standIn ? '' : next.title, artistName: next.artist === 'Unknown artist' ? '' : next.artist };
 }
