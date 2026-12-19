@@ -31,7 +31,7 @@ function badgesFor(seen: Post[]) {
   return { badges, venues: venues.size, cities: cities.size };
 }
 
-export function ProfileView({ userId }: { userId: string }) {
+export function ProfileView({ userId, onBack }: { userId: string; onBack?: () => void }) {
   const { posts, me, following, wantToSee, setWallLayout, followerCount, followingCount: countFollowing } = useStore();
   const toast = useToast();
   const toggleFollow = useToggleFollow();
@@ -53,7 +53,7 @@ export function ProfileView({ userId }: { userId: string }) {
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.iris50 }} contentContainerStyle={{ paddingBottom: 40 }}>
-      <ProfileBanner user={user} isMe={isMe} />
+      <ProfileBanner user={user} isMe={isMe} onBack={onBack} />
       {/* Overlaps the banner's bottom edge; box-none lets taps reach the banner's buttons. */}
       <View style={styles.identity} pointerEvents="box-none">
         <View style={styles.avatarRing}>
