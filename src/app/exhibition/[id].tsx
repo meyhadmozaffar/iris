@@ -1,0 +1,84 @@
+import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { ArtImage } from '../../components/ArtImage';
+import { ClosingSoonBadge } from '../../components/ClosingSoon';
+import { PostCard } from '../../components/PostCard';
+import { Chip } from '../../components/ui';
+import { useToggleWant } from '../../hooks/useActions';
+import { artworkById, exhibitionById, exhibitionDates, useStore, venueById } from '../../store';
+import { colors, fonts, radius } from '../../theme';
+
+export default function ExhibitionDetail() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { posts, wantToSee } = useStore();
+  const toggleWant = useToggleWant();
+  const exhibition = exhibitionById[id];
+  if (!exhibition) return <Text style={{ padding: 40 }}>Exhibition not found.</Text>;
+
+  const venue = venueById[exhibition.venueId];
+  const lead = artworkById[exhibition.artworkIds[0]];
+  const related = posts.filter((p) => p.exhibitionId === id);
+  const saved = wantToSee.has(id);
+
+  return (
+    <ScrollView style={{ flex: 1, backgroundColor: colors.iris50 }} contentContainerStyle={{ paddingBottom: 30 }}>
+      <Stack.Screen options={{ title: venue.name }} />
+      <LinearGradient colors={[lead.palette[0], lead.palette[1], colors.iris50]} style={styles.hero}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingHorizontal: 16 }}>
+          {exhibition.artworkIds.map((aid) => {
+            const a = artworkById[aid];
+            return <ArtImage key={aid} artwork={a} style={{ height: 200, aspectRatio: a.aspect, borderRadius: 6 }} />;
+          })}
+        </ScrollView>
+      </LinearGradient>
+      <View style={{ padding: 16 }}>
+        <Text style={styles.kicker}>
+          {venue.kind === 'museum' ? 'MUSEUM' : 'GALLERY'} · {exhibitionDates(exhibition).toUpperCase()}
+        </Text>
+        <ClosingSoonBadge exhibition={exhibition} style={{ marginTop: 8 }} />
+        <Text style={styles.title}>{exhibition.title}</Text>
+        <Text style={styles.venue}>
+          {venue.name}, {venue.city}
+        </Text>
+        <Text style={styles.blurb}>{exhibition.blurb}</Text>
+        <View style={styles.tags}>
+          {exhibition.tags.map((t) => (
+            <Chip key={t} label={`#${t}`} onPress={() => router.push({ pathname: '/search', params: { q: t } })} />
+          ))}
+        </View>
+        <View style={styles.actions}>
+          <Pressable style={[styles.btn, saved && styles.btnOn]} onPress={() => toggleWant(id)} accessibilityRole="button">
+            <Ionicons name={saved ? 'bookmark' : 'bookmark-outline'} size={16} color={saved ? colors.white : colors.iris700} />
+            <Text style={[styles.btnText, saved && { color: colors.white }]}>{saved ? 'On your list' : 'Want to see'}</Text>
+          </Pressable>
+          <Pressable style={[styles.btn, { backgroundColor: colors.beard, borderColor: colors.beard }]} onPress={() => router.push({ pathname: '/log', params: { exhibitionId: id } })} accessibilityRole="button">
+            <Ionicons name="checkmark-circle" size={16} color={colors.iris950} />
+            <Text style={[styles.btnText, { color: colors.iris950 }]}>Log a visit</Text>
+          </Pressable>
+        </View>
+
+        <Text style={styles.section}>What people are saying ({related.length})</Text>
+        {related.map((p) => (
+          <PostCard key={p.id} post={p} />
+        ))}
+      </View>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  hero: { paddingVertical: 24 },
+  kicker: { color: colors.iris600, fontWeight: '800', fontSize: 11, letterSpacing: 1.2 },
+  title: { fontFamily: fonts.serif, fontSize: 28, fontWeight: '700', color: colors.ink, marginTop: 6 },
+  venue: { color: colors.muted, marginTop: 4, fontSize: 15 },
+  blurb: { color: colors.ink, marginTop: 12, fontSize: 15, lineHeight: 22 },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 14 },
+  actions: { flexDirection: 'row', gap: 10, marginTop: 18 },
+  btn: { flex: 1, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', paddingVertical: 12, borderRadius: radius.pill, borderWidth: 1.5, borderColor: colors.iris700 },
+  btnOn: { backgroundColor: colors.iris700 },
+  btnText: { fontWeight: '800', color: colors.iris700 },
+  section: { fontFamily: fonts.serif, fontSize: 20, fontWeight: '700', color: colors.ink, marginTop: 28, marginBottom: 12 },
+});
