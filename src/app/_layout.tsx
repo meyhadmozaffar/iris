@@ -1,10 +1,64 @@
-import { Stack } from 'expo-router';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Href, router, Stack, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { ToastProvider } from '../components/Toast';
-import { StoreProvider } from '../store';
+import { ToastProvider, useToast } from '../components/Toast';
+import { StoreProvider, useStore } from '../store';
 import { colors } from '../theme';
+
+/** Where someone was headed (an invite link to a profile, say) before setting up their profile. */
+const RETURN_KEY = 'iris.afterSignIn';
+
+/** Everyone gets an account automatically; new people set up a profile first, then go where they were headed. */
+function AuthGate() {
+  const { status, retryAuth } = useStore();
+  const path = usePathname();
+
+  useEffect(() => {
+    if (status === 'needsProfile' && path !== '/onboarding' && path !== '/privacy') {
+      if (path !== '/') AsyncStorage.setItem(RETURN_KEY, path).catch(() => {});
+      router.replace('/onboarding');
+    } else if (status === 'signedIn' && path === '/onboarding') {
+      AsyncStorage.getItem(RETURN_KEY)
+        .then((to) => {
+          AsyncStorage.removeItem(RETURN_KEY).catch(() => {});
+          router.replace((to || '/') as Href);
+        })
+        .catch(() => router.replace('/'));
+    }
+  }, [status, path]);
+
+  if (status === 'offline')
+    return (
+      <View style={[StyleSheet.absoluteFill, styles.splash]}>
+        <Text style={styles.offline}>Couldn’t reach Iris. Check your connection.</Text>
+        <Pressable onPress={retryAuth} style={styles.retry} accessibilityRole="button">
+          <Text style={styles.retryText}>Try again</Text>
+        </Pressable>
+      </View>
+    );
+  if (status !== 'loading') return null;
+  return (
+    <View style={[StyleSheet.absoluteFill, styles.splash]}>
+      <ActivityIndicator size="large" color={colors.iris200} />
+    </View>
+  );
+}
+
+/** Shows a toast when something didn't save. */
+function SyncErrors() {
+  const { syncError, clearSyncError } = useStore();
+  const toast = useToast();
+  useEffect(() => {
+    if (!syncError) return;
+    toast({ message: syncError, icon: 'cloud-offline-outline' });
+    clearSyncError();
+  }, [syncError, clearSyncError, toast]);
+  return null;
+}
 
 export default function RootLayout() {
   return (
@@ -23,6 +77,8 @@ export default function RootLayout() {
             }}
           >
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+            <Stack.Screen name="onboarding" options={{ title: '', headerBackVisible: false, gestureEnabled: false }} />
+            <Stack.Screen name="edit-profile" options={{ title: 'Edit profile', presentation: 'modal' }} />
             <Stack.Screen name="post/[id]" options={{ title: 'Post' }} />
             <Stack.Screen name="exhibition/[id]" options={{ title: 'Exhibition' }} />
             <Stack.Screen name="user/[id]" options={{ headerShown: false }} />
@@ -32,8 +88,17 @@ export default function RootLayout() {
             <Stack.Screen name="settings" options={{ title: 'Settings' }} />
             <Stack.Screen name="privacy" options={{ title: 'Privacy policy' }} />
           </Stack>
+          <AuthGate />
+          <SyncErrors />
         </ToastProvider>
       </StoreProvider>
     </SafeAreaProvider>
   );
 }
+
+const styles = StyleSheet.create({
+  splash: { backgroundColor: colors.iris900, alignItems: 'center', justifyContent: 'center', padding: 24 },
+  offline: { color: colors.white, fontSize: 16, textAlign: 'center' },
+  retry: { marginTop: 16, minHeight: 44, paddingHorizontal: 20, borderRadius: 22, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
+  retryText: { color: colors.iris800, fontWeight: '800' },
+});

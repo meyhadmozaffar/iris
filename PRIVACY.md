@@ -2,16 +2,18 @@
 
 _Last updated December 2026_
 
-**What Iris is.** Iris is a beta app for logging the art, exhibitions and galleries you visit. During the beta, the people, shows and posts you see from others are sample content.
+**What Iris is.** Iris is a beta app for logging the art, exhibitions and galleries you visit and following friends to see what they saw.
 
-**What we collect.** Nothing leaves your phone. The visits, reviews, photos, wall layout and banner you add are saved only on your device (on the web version, only in your browser). There is no server and no account system in this beta, and Iris uses no analytics or ad tracking.
+**Your account.** There is no sign-in. When you first open Iris it creates an account for this device, with no email or password, and you choose a name and @handle. The account is remembered by this browser or phone; clearing its site data or switching devices starts a new account, and the old one can’t be recovered.
 
-**Photos and camera.** If you allow it, Iris reads the photos you pick, or takes a photo with the camera, so you can attach them to a visit or use one as your profile banner. Iris only sees the photos you choose.
+**What is stored, and who can see it.** Your profile (name, @handle and bio), your visits (reviews, hearts, tags and who you went with), your comments and reactions, who you follow, your Want to see list, your banner artwork, your gallery wall layout and any shows you add are stored with Google Firebase, which runs Iris’s servers. Anyone using Iris can see your profile, visits, comments, reactions and follows. Iris uses no analytics or ad tracking and does not sell or share your data.
 
-**Location.** If you allow it, Iris uses your approximate location while the app is open to sort exhibitions by distance. It is not stored or sent anywhere. If you say no, Iris uses New York as a default.
+**Photos.** This beta doesn’t upload photos. Visits show the show’s own image.
 
-**Web version.** The web version is hosted on GitHub Pages. Like any website host, GitHub may log basic technical details such as your IP address for security; Iris itself sends nothing. If you send feedback through the GitHub form, what you write is public.
+**Location.** If you allow it, Iris uses your approximate location while the app is open to sort exhibitions by distance. Your location is not stored or uploaded. If you say no, Iris uses New York as a default.
 
-**Deleting your data.** Settings → Reset demo data deletes everything you've added. Deleting the app, or clearing the browser's site data on the web, also deletes it all.
+**Service providers.** Google Firebase stores your account and content (Authentication and Firestore). The web version is hosted on GitHub Pages; like any website host, GitHub may log basic technical details such as your IP address for security. If you send feedback through the GitHub form, what you write is public.
 
-**Changes.** When Iris adds accounts and syncing, this policy will be updated before that version ships, and you'll be asked before anything is uploaded.
+**Deleting your data.** Delete a visit or a comment from its page at any time. Settings → Delete account permanently deletes your profile, visits, comments, reactions and follows. Shows you added to the catalog stay so other members’ visits keep working.
+
+**Changes.** If what Iris collects changes, for example when photo uploads arrive, this policy will be updated before that version ships.

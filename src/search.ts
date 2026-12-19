@@ -1,7 +1,7 @@
 import type { Ionicons } from '@expo/vector-icons';
 
-import { artworks, exhibitions, ME, users } from './data/seed';
-import { Post } from './data/types';
+import { artworks, exhibitions } from './data/seed';
+import { Post, User } from './data/types';
 import { artworkById, engagement, exhibitionById, isClosingSoon, venueById } from './store';
 
 export type SearchKind = 'query' | 'show' | 'user' | 'artist' | 'tag';
@@ -27,7 +27,7 @@ export function showHaystack(exhibitionId: string) {
 }
 
 /** Live suggestions while typing, grouped the way the dropdown shows them. */
-export function suggest(query: string) {
+export function suggest(query: string, people: User[] = [], me = '') {
   const q = query.trim().toLowerCase();
   if (!q) return { shows: [], artists: [], tags: [], people: [] };
   const hit = (s: string) => s.toLowerCase().includes(q);
@@ -40,16 +40,16 @@ export function suggest(query: string) {
       .map((e): SearchTarget => ({ kind: 'show', id: e.id, label: e.title, detail: `${venueById[e.venueId].name} · ${venueById[e.venueId].city}` })),
     artists: allArtists.filter(hit).slice(0, 3).map((a): SearchTarget => ({ kind: 'artist', label: a })),
     tags: allTags.filter(hit).slice(0, 3).map((t): SearchTarget => ({ kind: 'tag', label: t })),
-    people: users
-      .filter((u) => u.id !== ME && (hit(u.name) || hit(u.handle)))
+    people: people
+      .filter((u) => u.id !== me && (hit(u.name) || hit(u.handle)))
       .slice(0, 3)
       .map((u): SearchTarget => ({ kind: 'user', id: u.id, label: u.name, detail: `@${u.handle}` })),
   };
 }
 
 /** "For you": your most-loved artist and tag, then what's trending and what's closing. */
-export function forYou(posts: Post[]): SearchTarget[] {
-  const liked = posts.filter((p) => p.userId === ME && p.status === 'seen');
+export function forYou(posts: Post[], me = ''): SearchTarget[] {
+  const liked = posts.filter((p) => p.userId === me && p.status === 'seen');
   const tally = (keys: string[]) => {
     const n: Record<string, number> = {};
     keys.forEach((k) => (n[k] = (n[k] ?? 0) + 1));

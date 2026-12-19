@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { SearchKind, SearchTarget, suggest } from '../search';
-import { userById } from '../store';
+import { userOf, useStore } from '../store';
 import { colors, radius } from '../theme';
 import { Avatar } from './ui';
 
@@ -17,7 +17,7 @@ const KIND_ICON: Record<SearchKind, keyof typeof Ionicons.glyphMap> = {
 const KIND_LABEL: Record<SearchKind, string> = { query: 'Search', show: 'Exhibition', user: 'Person', artist: 'Artist', tag: 'Tag' };
 
 function Row({ t, leading, onPress, onRemove, sub }: { t: SearchTarget; leading: keyof typeof Ionicons.glyphMap; onPress: () => void; onRemove?: () => void; sub?: string }) {
-  const user = t.kind === 'user' && t.id ? userById[t.id] : undefined;
+  const user = t.kind === 'user' && t.id ? userOf(t.id) : undefined;
   return (
     <Pressable style={({ pressed }) => [styles.row, pressed && styles.pressed]} onPress={onPress} accessibilityRole="button">
       {user ? (
@@ -93,7 +93,8 @@ export function SearchDropdown({
     );
   }
 
-  const s = suggest(q);
+  const { users, me } = useStore();
+  const s = suggest(q, users, me);
   const groups: [string, SearchTarget[]][] = [
     ['Exhibitions', s.shows],
     ['Artists', s.artists],

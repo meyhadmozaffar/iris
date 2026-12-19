@@ -4,7 +4,7 @@ A social app for logging the art you see at museums and galleries — think Lett
 
 ## Try the beta
 
-**[Open Iris in your browser →](https://meyhadmozaffar.github.io/iris/)** Works best on a phone. Nothing to install, and nothing you add leaves your browser.
+**[Open Iris in your browser →](https://meyhadmozaffar.github.io/iris/)** Works best on a phone. Nothing to install and no sign-in: open the link, pick a name and @handle, and follow your friends.
 
 Found a bug, got confused, or have an idea? **[Send beta feedback](https://github.com/meyhadmozaffar/iris/issues/new?template=beta-feedback.yml)** (needs a free GitHub account), or use Settings → Send feedback in the app.
 
@@ -18,27 +18,43 @@ Found a bug, got confused, or have an idea? **[Send beta feedback](https://githu
 
 ### What to try
 
-- **Home** — what your friends saw, featured shows near you and matched to your taste, and editorial picks. Shows closing within 21 days get a gold frame.
+- **Accounts** — opening the link creates your account; pick a name and @handle, then find and follow friends from Search or send them an invite link.
+- **Home** — what the people you follow saw, featured shows near you and matched to your taste, and editorial picks. Shows closing within 21 days get a gold frame.
 - **Search** — recent and suggested searches, live typeahead, and an On view widget with a map and a date-range calendar.
-- **Log a visit** (the + button) — find a show (or add one), add photos, the artwork and artist for each, the date, a heart, a review with undo/redo, who you went with, and tags. Drafts save automatically.
-- **Profile** — change the banner, then tap **Arrange wall** to resize and reorder your gallery wall.
+- **Log a visit** (the + button) — find a show (or add one), the artwork and artist, the date, a heart, a review with undo/redo, who you went with, and tags. Drafts save automatically.
+- **Profile** — change the banner artwork, then tap **Arrange wall** to resize and reorder your gallery wall.
 
 ### Known limits of this beta
 
-- Other people, shows and posts are **sample content**; there are no accounts yet.
-- Your visits are saved **only in the browser you use** — they don't carry over between devices, and clearing site data erases them. Settings → Reset demo data starts over.
+- Everything you post is visible to everyone using Iris; there are no private accounts or blocking yet.
+- Your account lives in the browser you opened Iris in. Clearing site data or switching devices starts a new account.
+- No photo uploads yet (the free Firebase plan has no file storage); visits use the show's image.
 - On the web, the map is a simplified drawing (the phone app uses real maps), there's no haptic feedback, and drafts don't keep their photos.
 
 ## Run it
 
 ```bash
 npm install
-npx expo start          # press i for the iOS simulator, w for web
+npm run emulators       # local Firebase (auth, database, photo storage); needs Java 21+
+npx expo start          # in a second terminal; press i for the iOS simulator, w for web
 npm run typecheck
+npm run test:rules      # security rules tests, with the emulators running
 ```
 
-Some features (maps, haptics, image picker) need a development build rather than Expo Go:
-`npx eas-cli@latest build --profile development --platform ios`.
+Until `FIREBASE_CONFIG` in [`src/config.ts`](src/config.ts) is filled in, the app talks to the local emulators.
+
+## Firebase setup (once)
+
+Iris runs on Firebase's free **Spark** plan.
+
+1. Create a project at [console.firebase.google.com](https://console.firebase.google.com) (no billing needed).
+2. **Authentication → Get started → Sign-in method**: enable **Anonymous**. That's what gives everyone who opens the link an account.
+3. **Authentication → Settings → Authorized domains**: add `meyhadmozaffar.github.io`.
+4. **Firestore Database → Create database** (production mode, any location).
+5. **Project settings → Your apps**: add a web app and copy its config into `FIREBASE_CONFIG` in `src/config.ts`. These values identify the project and are safe to commit; the security rules are what protect the data.
+6. **Firestore → Rules**: paste in [`firestore.rules`](firestore.rules) and publish (or `npx firebase login`, then `npm run rules:deploy -- --project <your-project-id>`).
+
+Photo uploads are built but switched off (`PHOTO_UPLOADS` in `src/config.ts`), because Firebase Storage needs the paid Blaze plan. To turn them on later: upgrade, create Storage, deploy [`storage.rules`](storage.rules), and set the flag to `true`.
 
 ## How the web beta is published
 
@@ -67,7 +83,10 @@ The build number increments automatically. After Apple finishes processing (abou
 ```
 src/app/          routes (Expo Router): tabs, post, exhibition, user, browse, edit, settings, privacy
 src/components/   UI pieces (PostCard, GalleryWall, LogForm, OnViewWidget, VenueMap…)
-src/data/         types and bundled sample data
-src/store.tsx     app state, saved to the device with AsyncStorage
-assets/art/       public-domain paintings; assets/avatars/ sample profile photos (Tabler, MIT)
+src/data/         types and the bundled catalog (venues, artworks, exhibitions)
+src/firebase/     Firebase setup and photo uploads
+src/store.tsx     app state, synced live with Firestore
+firestore.rules   who can read and write what; storage.rules for photos
+tests/            security rules tests
+assets/art/       public-domain paintings
 ```

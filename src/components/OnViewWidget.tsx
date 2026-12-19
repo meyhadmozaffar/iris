@@ -212,7 +212,7 @@ export function OnViewWidget({ location }: { location: UserLocation }) {
               </Text>
               <RunBar e={e} month={mode === 'calendar' ? month : new Date(day.getFullYear(), day.getMonth(), 1)} selected={day} rangeEnd={rangeEnd} />
               <Text style={[styles.rowMeta, closing && styles.closing]}>
-                {e.closes ? `Runs ${exhibitionDates(e)}` : 'Permanent collection, always on view'}
+                {e.closes ? `Runs ${exhibitionDates(e)}` : e.userAdded || e.datesPending ? 'Dates not listed yet' : 'Permanent collection, always on view'}
                 {rangeEnd && e.closes && startOfDay(new Date(e.closes)).getTime() <= rangeEnd.getTime()
                   ? ' · Closes during your dates'
                   : left === 0
