@@ -26,7 +26,15 @@ export function createStorage(storage: Storage, { encrypt, decrypt, forgetKey }:
   async function read(name: RecordName) {
     const key = id(name);
     const raw = await storage.getItem(key);
-    return raw === null ? null : JSON.parse(await decrypt(key, raw));
+    if (raw === null) return null;
+    try {
+      return JSON.parse(await decrypt(key, raw));
+    } catch {
+      // Unreadable: the key is gone (e.g. site data partly cleared) or the record is corrupt.
+      // Drop it so saving works again instead of failing forever.
+      await storage.removeItem(key);
+      return null;
+    }
   }
 
   // Migrate even if the draft and search tabs are never opened. Keep the original

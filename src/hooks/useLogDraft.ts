@@ -35,7 +35,13 @@ const hasContent = (d: Omit<LogDraft, 'savedAt'>) => !!(d.exhibitionId || d.revi
 export function useLogDraft(enabled: boolean, restore: (value: LogDraft) => void) {
   const onRestore = useEffectEvent(restore);
   const toast = useToast();
-  const report = useCallback(() => toast({ message: 'Could not access local draft.' }), [toast]);
+  const reported = useRef(false);
+  const report = useCallback(() => {
+    // Say it once; a broken store would otherwise toast on every keystroke or search.
+    if (reported.current) return;
+    reported.current = true;
+    toast({ message: 'Could not access local draft.' });
+  }, [toast]);
   const loaded = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 

@@ -68,6 +68,22 @@ test('reset drains pending writes, clears Iris records and removes the encryptio
   assert.deepEqual((await db.loadState()).posts, [2]);
 });
 
+test('records left without their key are dropped, and saving works again', async () => {
+  const { db, rows, adapter } = fixture();
+  await db.loadState();
+  await db.saveRecord('logDraft', { review: 'draft' });
+  await db.saveChanges({ posts: [1] });
+  // The key disappears but the encrypted records stay (e.g. IndexedDB cleared on its own).
+  await cipher.forgetKey();
+  const fresh = createStorage(adapter, cipher);
+  const state = await fresh.loadState();
+  assert.equal(state.posts, null);
+  assert.equal(await fresh.loadRecord('logDraft'), null);
+  assert.ok(!rows.has('iris.logDraft.v2') && !rows.has('iris.posts.v2'));
+  await fresh.saveRecord('logDraft', { review: 'new draft' });
+  assert.deepEqual(await fresh.loadRecord('logDraft'), { review: 'new draft' });
+});
+
 test('deletion failure reaches the caller and can be retried', async () => {
   const { db, adapter } = fixture();
   const remove = adapter.multiRemove;

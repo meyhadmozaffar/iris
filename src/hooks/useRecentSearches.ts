@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useToast } from '../components/Toast';
 import { SearchTarget } from '../search';
@@ -12,7 +12,13 @@ const keyOf = (t: SearchTarget) => `${t.kind}:${t.id ?? t.label.toLowerCase()}`;
 /** Recent searches, newest first, saved on the device. */
 export function useRecentSearches() {
   const toast = useToast();
-  const report = useCallback(() => toast({ message: 'Could not access local search history.' }), [toast]);
+  const reported = useRef(false);
+  const report = useCallback(() => {
+    // Say it once; a broken store would otherwise toast on every keystroke or search.
+    if (reported.current) return;
+    reported.current = true;
+    toast({ message: 'Could not access local search history.' });
+  }, [toast]);
   const [recent, setRecent] = useState<SearchTarget[]>([]);
 
   useEffect(() => {
