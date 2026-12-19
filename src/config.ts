@@ -20,6 +20,13 @@ export function webAppUrl() {
 }
 
 /**
+ * Photo uploads need Firebase Storage, which requires the paid Blaze plan. On the free Spark plan
+ * this stays false: visits show the show's catalog image, profiles show initials, and banners use
+ * your favorite artwork. Flip to true after upgrading (and deploy storage.rules).
+ */
+export const PHOTO_UPLOADS = false;
+
+/**
  * Firebase project settings, from Firebase console → Project settings → Your apps → Web app.
  * These identify the project and are safe to publish; the security rules in firestore.rules
  * and storage.rules are what protect the data.

@@ -2,33 +2,26 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Href, router, Stack, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ToastProvider, useToast } from '../components/Toast';
 import { StoreProvider, useStore } from '../store';
 import { colors } from '../theme';
 
-/** Screens anyone can open without signing in. */
-const OPEN = ['/welcome', '/finish-sign-in', '/privacy'];
-/** Screens only for getting signed in; signed-in members are sent on from them. */
-const SIGN_IN_ONLY = ['/welcome', '/finish-sign-in', '/onboarding'];
-/** Where someone was headed (an invite link to a profile, say) before they had to sign in. */
+/** Where someone was headed (an invite link to a profile, say) before setting up their profile. */
 const RETURN_KEY = 'iris.afterSignIn';
 
-/** Sends people to sign-in, then profile setup, then where they were going. */
+/** Everyone gets an account automatically; new people set up a profile first, then go where they were headed. */
 function AuthGate() {
-  const { status } = useStore();
+  const { status, retryAuth } = useStore();
   const path = usePathname();
 
   useEffect(() => {
-    if (status === 'loading') return;
-    if (status === 'signedOut' && !OPEN.includes(path)) {
+    if (status === 'needsProfile' && path !== '/onboarding' && path !== '/privacy') {
       if (path !== '/') AsyncStorage.setItem(RETURN_KEY, path).catch(() => {});
-      router.replace('/welcome');
-    } else if (status === 'needsProfile' && path !== '/onboarding' && path !== '/privacy') {
       router.replace('/onboarding');
-    } else if (status === 'signedIn' && SIGN_IN_ONLY.includes(path)) {
+    } else if (status === 'signedIn' && path === '/onboarding') {
       AsyncStorage.getItem(RETURN_KEY)
         .then((to) => {
           AsyncStorage.removeItem(RETURN_KEY).catch(() => {});
@@ -38,6 +31,15 @@ function AuthGate() {
     }
   }, [status, path]);
 
+  if (status === 'offline')
+    return (
+      <View style={[StyleSheet.absoluteFill, styles.splash]}>
+        <Text style={styles.offline}>Couldn’t reach Iris. Check your connection.</Text>
+        <Pressable onPress={retryAuth} style={styles.retry} accessibilityRole="button">
+          <Text style={styles.retryText}>Try again</Text>
+        </Pressable>
+      </View>
+    );
   if (status !== 'loading') return null;
   return (
     <View style={[StyleSheet.absoluteFill, styles.splash]}>
@@ -75,8 +77,6 @@ export default function RootLayout() {
             }}
           >
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-            <Stack.Screen name="welcome" options={{ headerShown: false }} />
-            <Stack.Screen name="finish-sign-in" options={{ title: 'Signing in' }} />
             <Stack.Screen name="onboarding" options={{ title: '', headerBackVisible: false, gestureEnabled: false }} />
             <Stack.Screen name="edit-profile" options={{ title: 'Edit profile', presentation: 'modal' }} />
             <Stack.Screen name="post/[id]" options={{ title: 'Post' }} />
@@ -97,5 +97,8 @@ export default function RootLayout() {
 }
 
 const styles = StyleSheet.create({
-  splash: { backgroundColor: colors.iris900, alignItems: 'center', justifyContent: 'center' },
+  splash: { backgroundColor: colors.iris900, alignItems: 'center', justifyContent: 'center', padding: 24 },
+  offline: { color: colors.white, fontSize: 16, textAlign: 'center' },
+  retry: { marginTop: 16, minHeight: 44, paddingHorizontal: 20, borderRadius: 22, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
+  retryText: { color: colors.iris800, fontWeight: '800' },
 });

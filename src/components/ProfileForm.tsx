@@ -3,6 +3,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { PHOTO_UPLOADS } from '../config';
 import { User, UserPhoto } from '../data/types';
 import { haptics } from '../feedback';
 import { avatarColorFor, HANDLE_PATTERN, normalizeHandle, useStore } from '../store';
@@ -13,18 +14,20 @@ const BIO_LIMIT = 160;
 
 type HandleState = 'idle' | 'checking' | 'ok' | 'taken' | 'invalid';
 
-/** A handle suggestion from the email address: "Maya.Chen+art@x.com" → "maya.chen". */
-const handleFromEmail = (email: string) =>
-  normalizeHandle(email.split('@')[0].split('+')[0])
+/** A handle suggestion from the name: "Maya Chen" → "maya.chen". */
+const handleFromName = (name: string) =>
+  normalizeHandle(name.trim().replace(/\s+/g, '.'))
     .replace(/[^a-z0-9._]/g, '')
     .slice(0, 20);
 
 /** Name, @handle, photo and bio. Used to create a profile after signing up, and to edit it later. */
 export function ProfileForm({ existing, submitLabel, onSaved }: { existing?: User; submitLabel: string; onSaved: () => void }) {
-  const { email, me, saveProfile, handleAvailable } = useStore();
+  const { me, saveProfile, handleAvailable } = useStore();
   const toast = useToast();
   const [name, setName] = useState(existing?.name ?? '');
-  const [handle, setHandle] = useState(existing?.handle ?? handleFromEmail(email));
+  const [typedHandle, setHandle] = useState(existing?.handle);
+  // Until you type one, the handle follows your name.
+  const handle = typedHandle ?? handleFromName(name);
   const [bio, setBio] = useState(existing?.bio ?? '');
   const [photo, setPhoto] = useState<UserPhoto | undefined>(existing?.photo ?? undefined);
   const [handleState, setHandleState] = useState<HandleState>('idle');
@@ -95,15 +98,17 @@ export function ProfileForm({ existing, submitLabel, onSaved }: { existing?: Use
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView style={{ flex: 1, backgroundColor: colors.iris50 }} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-        <Pressable onPress={pickPhoto} style={styles.photoWrap} accessibilityRole="button" accessibilityLabel={photo ? 'Change profile photo' : 'Add a profile photo'}>
+        <Pressable onPress={PHOTO_UPLOADS ? pickPhoto : undefined} disabled={!PHOTO_UPLOADS} style={styles.photoWrap} accessibilityRole={PHOTO_UPLOADS ? 'button' : 'image'} accessibilityLabel={PHOTO_UPLOADS ? (photo ? 'Change profile photo' : 'Add a profile photo') : 'Your initials'}>
           <View style={[styles.photo, { backgroundColor: avatarColorFor(me || 'new') }]}>
             {photo ? <Image source={{ uri: photo.uri }} style={{ width: '100%', height: '100%' }} /> : <Text style={styles.initials}>{initials}</Text>}
           </View>
-          <View style={styles.photoBadge}>
-            <Ionicons name="camera" size={14} color={colors.white} />
-          </View>
+          {PHOTO_UPLOADS && (
+            <View style={styles.photoBadge}>
+              <Ionicons name="camera" size={14} color={colors.white} />
+            </View>
+          )}
         </Pressable>
-        {photo && (
+        {PHOTO_UPLOADS && photo && (
           <Pressable onPress={() => setPhoto(undefined)} hitSlop={8} accessibilityRole="button">
             <Text style={styles.removePhoto}>Remove photo</Text>
           </Pressable>

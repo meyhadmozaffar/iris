@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { venues } from '../data/seed';
 import { Post } from '../data/types';
+import { PHOTO_UPLOADS } from '../config';
 import { haptics } from '../feedback';
 import { useLogDraft } from '../hooks/useLogDraft';
 import { useUndoableText } from '../hooks/useUndoableText';
@@ -298,8 +299,14 @@ export function LogForm({ editing, initialExhibitionId }: { editing?: Post; init
             </Text>
           )}
 
-          <Text style={styles.label}>{photos.length > 1 ? `Your photos (${photos.length})` : 'Your photos'}</Text>
-          <PhotosField artwork={chosenArtwork ? artworkById[chosenArtwork] : undefined} exhibitionId={exhibitionId} value={photos} onChange={setPhotos} />
+          {/* Photo uploads need the paid Firebase plan; without them the post uses the show's image. */}
+          {PHOTO_UPLOADS && (
+            <>
+              <Text style={styles.label}>{photos.length > 1 ? `Your photos (${photos.length})` : 'Your photos'}</Text>
+              <PhotosField artwork={chosenArtwork ? artworkById[chosenArtwork] : undefined} exhibitionId={exhibitionId} value={photos} onChange={setPhotos} />
+            </>
+          )}
+          {!PHOTO_UPLOADS && <Text style={styles.label}>The artwork</Text>}
 
           {/* With no photos of their own, the post uses the collection image and these names. */}
           {photos.length === 0 && (

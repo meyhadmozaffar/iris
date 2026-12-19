@@ -23,21 +23,16 @@ function Row({ icon, label, detail, onPress, danger }: { icon: keyof typeof Ioni
 }
 
 export default function Settings() {
-  const { email, signOut, deleteAccount, sendSignInLink } = useStore();
+  const { deleteAccount } = useStore();
   const meUser = useMe();
   const toast = useToast();
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [needsFreshSignIn, setNeedsFreshSignIn] = useState(false);
 
   const remove = async () => {
     setDeleting(true);
     try {
-      const result = await deleteAccount();
-      if (result === 'needs-recent-sign-in') {
-        setNeedsFreshSignIn(true);
-        return;
-      }
+      await deleteAccount();
       haptics.warning();
       toast({ message: 'Your account and everything in it were deleted.', icon: 'trash-outline' });
     } catch {
@@ -47,22 +42,12 @@ export default function Settings() {
     }
   };
 
-  const reSignIn = async () => {
-    try {
-      await sendSignInLink(email);
-      await signOut();
-      toast({ message: `Sign-in link sent to ${email}. Open it, then come back to Settings to delete.`, icon: 'mail-outline' });
-    } catch {
-      toast({ message: 'Couldn’t send the link. Try again.', icon: 'alert-circle-outline' });
-    }
-  };
-
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.iris50 }} contentContainerStyle={{ padding: 16, gap: 18 }}>
       <View style={styles.card}>
         <Text style={styles.heading}>Account</Text>
-        <Row icon="person-circle-outline" label={meUser ? `${meUser.name} (@${meUser.handle})` : 'Your profile'} detail={email} onPress={() => router.push('/edit-profile')} />
-        <Row icon="log-out-outline" label="Sign out" onPress={() => signOut()} />
+        <Row icon="person-circle-outline" label={meUser ? `${meUser.name} (@${meUser.handle})` : 'Your profile'} detail="Edit your name, handle and bio" onPress={() => router.push('/edit-profile')} />
+        <Text style={styles.note}>Your account lives on this device, with no password. Clearing your browser data or switching phones starts a new account.</Text>
       </View>
 
       <View style={styles.card}>
@@ -79,23 +64,16 @@ export default function Settings() {
       <View style={styles.card}>
         <Text style={styles.heading}>Privacy</Text>
         <Row icon="shield-checkmark-outline" label="Privacy policy" onPress={() => router.push('/privacy')} />
-        <Text style={styles.note}>Your profile, visits and photos are visible to people signed in to Iris.</Text>
+        <Text style={styles.note}>Your profile, visits, comments and follows are visible to everyone using Iris.</Text>
       </View>
 
       <View style={styles.card}>
         <Text style={styles.heading}>Delete account</Text>
         {!confirming ? (
-          <Row icon="trash-outline" label="Delete my account" detail="Deletes your profile, visits, photos, comments and follows" onPress={() => setConfirming(true)} danger />
-        ) : needsFreshSignIn ? (
-          <View style={styles.confirm}>
-            <Text style={styles.confirmText}>For your security, sign in again first. We’ll email you a link; open it, then come back here to finish.</Text>
-            <Pressable style={[styles.btn, { backgroundColor: colors.iris700, borderColor: colors.iris700 }]} onPress={reSignIn} accessibilityRole="button">
-              <Text style={[styles.btnText, { color: colors.white }]}>Email me a sign-in link</Text>
-            </Pressable>
-          </View>
+          <Row icon="trash-outline" label="Delete my account" detail="Deletes your profile, visits, comments and follows" onPress={() => setConfirming(true)} danger />
         ) : (
           <View style={styles.confirm}>
-            <Text style={styles.confirmText}>Delete your account and everything in it: your profile, visits, photos, comments, reactions and follows? This can’t be undone.</Text>
+            <Text style={styles.confirmText}>Delete your account and everything in it: your profile, visits, comments, reactions and follows? This can’t be undone.</Text>
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <Pressable style={[styles.btn, { borderColor: colors.line }]} onPress={() => setConfirming(false)} accessibilityRole="button">
                 <Text style={[styles.btnText, { color: colors.ink }]}>Keep my account</Text>

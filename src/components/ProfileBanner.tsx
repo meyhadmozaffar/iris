@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { User } from '../data/types';
 import { haptics } from '../feedback';
+import { PHOTO_UPLOADS } from '../config';
 import { artworkById, useStore } from '../store';
 import { colors, radius } from '../theme';
 import { ArtImage } from './ArtImage';
@@ -20,12 +21,25 @@ export const BANNER_HEIGHT = 190;
  */
 export function ProfileBanner({ user, isMe }: { user: User; isMe: boolean }) {
   const insets = useSafeAreaInsets();
-  const { setBanner } = useStore();
+  const { setBanner, setBannerArtwork, posts } = useStore();
   const toast = useToast();
   const uploaded = user.banner ?? undefined;
   const favorite = user.bannerArtworkId ? artworkById[user.bannerArtworkId] : undefined;
 
+  /** Without photo uploads: step through the art from your visits, then the rest of the catalog. */
+  const nextArtwork = () => {
+    const mine = posts.filter((p) => p.userId === user.id).map((p) => p.artworkId);
+    const choices = [...new Set([...mine, ...Object.keys(artworkById)])].filter((id) => artworkById[id] && !artworkById[id].standIn);
+    if (!choices.length) return;
+    const before = user.bannerArtworkId;
+    const next = choices[(choices.indexOf(before ?? '') + 1) % choices.length];
+    setBannerArtwork(next);
+    haptics.tap();
+    toast({ message: `Banner: ${artworkById[next].title}`, icon: 'image', actionLabel: 'Undo', onAction: () => setBannerArtwork(before) });
+  };
+
   const change = async () => {
+    if (!PHOTO_UPLOADS) return nextArtwork();
     try {
       const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!perm.granted) {

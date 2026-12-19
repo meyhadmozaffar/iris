@@ -1,5 +1,4 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { deleteUser, isSignInWithEmailLink, onAuthStateChanged, sendSignInLinkToEmail, signInWithEmailLink, signOut as fbSignOut } from 'firebase/auth';
+import { deleteUser, onAuthStateChanged, signInAnonymously, signOut as fbSignOut } from 'firebase/auth';
 import {
   arrayRemove,
   arrayUnion,
@@ -21,7 +20,7 @@ import {
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { WallLayout } from './components/GalleryWall';
-import { webAppUrl } from './config';
+import { PHOTO_UPLOADS } from './config';
 import { artworks, exhibitions, venues } from './data/seed';
 import { Artwork, Comment, Exhibition, Post, PostPhoto, ReactionKey, REACTIONS, User, UserPhoto, Venue, Verdict } from './data/types';
 import { auth, db } from './firebase';
@@ -87,7 +86,8 @@ interface AddedShow {
   venue?: Venue;
 }
 
-export type AuthStatus = 'loading' | 'signedOut' | 'needsProfile' | 'signedIn';
+/** 'offline': couldn't create or restore this browser's account (usually no connection). */
+export type AuthStatus = 'loading' | 'offline' | 'needsProfile' | 'signedIn';
 
 /**
  * How a post is stored in Firestore: reactions keyed by member, so each person can only change their own.
@@ -101,7 +101,6 @@ interface Store {
   status: AuthStatus;
   /** The signed-in member's id ('' when signed out). */
   me: string;
-  email: string;
   users: User[];
   posts: Post[];
   follows: Follow[];
@@ -116,15 +115,12 @@ interface Store {
   syncError: string;
   clearSyncError: () => void;
 
-  sendSignInLink: (email: string) => Promise<void>;
-  /** Completes sign-in from the link in the email. Returns false when the email address is needed. */
-  finishSignIn: (link: string, email?: string) => Promise<boolean>;
-  isSignInLink: (link: string) => boolean;
+  /** Tries again to create or restore this device's account after 'offline'. */
+  retryAuth: () => void;
   handleAvailable: (handle: string) => Promise<boolean>;
   saveProfile: (input: ProfileInput) => Promise<void>;
-  signOut: () => Promise<void>;
-  /** Deletes the member's posts, follows, photos and profile, then the account. */
-  deleteAccount: () => Promise<'deleted' | 'needs-recent-sign-in'>;
+  /** Deletes the member's posts, comments, reactions, follows and profile, then the account. A fresh one starts. */
+  deleteAccount: () => Promise<void>;
   /** Deletes a comment: your own, or anyone's on your post. */
   deleteComment: (postId: string, commentId: string) => void;
   /** Puts a just-deleted comment back (Undo). */
@@ -132,6 +128,8 @@ interface Store {
 
   addExhibition: (input: NewExhibition) => string;
   setBanner: (photo: UserPhoto | undefined) => void;
+  /** Uses a catalog artwork as the banner (no upload needed). */
+  setBannerArtwork: (artworkId: string | undefined) => void;
   setWallLayout: (layout: WallLayout | undefined) => void;
   toggleReaction: (postId: string, key: ReactionKey) => void;
   addComment: (postId: string, text: string) => void;
@@ -149,7 +147,6 @@ interface Store {
 
 const StoreContext = createContext<Store | null>(null);
 
-const EMAIL_KEY = 'iris.signInEmail';
 /** How many recent posts to keep live. Plenty for the beta; move to per-person queries as it grows. */
 const POST_LIMIT = 500;
 const UNDO_WINDOW_MS = 8000;
@@ -189,7 +186,8 @@ function registerShow({ exhibition, artwork, venue }: AddedShow) {
 const newId = (prefix: string) => `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const [authed, setAuthed] = useState<{ uid: string; email: string } | null | undefined>(undefined);
+  const [authed, setAuthed] = useState<{ uid: string } | undefined>(undefined);
+  const [authFailed, setAuthFailed] = useState(false);
   const [users, setUsers] = useState<User[]>([]);
   const [usersLoaded, setUsersLoaded] = useState(false);
   const [postDocs, setPostDocs] = useState<{ id: string; d: PostDoc }[]>([]);
@@ -206,7 +204,23 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setSyncError(what);
   }, []);
 
-  useEffect(() => onAuthStateChanged(auth, (u) => setAuthed(u ? { uid: u.uid, email: u.email ?? '' } : null)), []);
+  // No sign-in screen: whoever opens Iris gets an account for this device automatically
+  // (Firebase anonymous auth). It is remembered until the browser's site data is cleared.
+  const startAccount = useCallback(() => {
+    setAuthFailed(false);
+    signInAnonymously(auth).catch((e) => {
+      console.warn('Couldn’t start an account', e);
+      setAuthFailed(true);
+    });
+  }, []);
+  useEffect(
+    () =>
+      onAuthStateChanged(auth, (u) => {
+        setAuthed(u ? { uid: u.uid } : undefined);
+        if (!u) startAccount();
+      }),
+    [startAccount],
+  );
 
   // Everything below is readable only when signed in (see firestore.rules).
   useEffect(() => {
@@ -257,7 +271,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [me, fail]);
 
   const meUser = me ? users.find((u) => u.id === me) : undefined;
-  const status: AuthStatus = authed === undefined || (authed && !usersLoaded) ? 'loading' : !authed ? 'signedOut' : meUser ? 'signedIn' : 'needsProfile';
+  const status: AuthStatus = !authed ? (authFailed ? 'offline' : 'loading') : !usersLoaded ? 'loading' : meUser ? 'signedIn' : 'needsProfile';
 
   const commentsByPost = useMemo(() => {
     const by: Record<string, Comment[]> = {};
@@ -287,21 +301,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   // ---- Account ----
 
-  const sendSignInLink = useCallback(async (email: string) => {
-    await sendSignInLinkToEmail(auth, email, { url: `${webAppUrl()}/finish-sign-in`, handleCodeInApp: true });
-    await AsyncStorage.setItem(EMAIL_KEY, email);
-  }, []);
-
-  const isSignInLink = useCallback((link: string) => isSignInWithEmailLink(auth, link), []);
-
-  const finishSignIn = useCallback(async (link: string, email?: string) => {
-    const address = email || (await AsyncStorage.getItem(EMAIL_KEY)) || '';
-    if (!address) return false;
-    await signInWithEmailLink(auth, address, link);
-    await AsyncStorage.removeItem(EMAIL_KEY);
-    return true;
-  }, []);
-
   const handleAvailable = useCallback(
     async (handle: string) => {
       const h = normalizeHandle(handle);
@@ -316,7 +315,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     async (input: ProfileInput) => {
       if (!me) throw new Error('Not signed in');
       const handle = normalizeHandle(input.handle);
-      const photo = input.photo && isLocalPhoto(input.photo) ? await uploadPhoto(input.photo, `users/${me}/avatar-${Date.now()}.jpg`) : input.photo;
+      const photo = input.photo && isLocalPhoto(input.photo) ? (PHOTO_UPLOADS ? await uploadPhoto(input.photo, `users/${me}/avatar-${Date.now()}.jpg`) : undefined) : input.photo;
       // Claim the handle and write the profile together, so two people can't end up with the same one.
       await runTransaction(db, async (tx) => {
         const handleRef = doc(db, 'handles', handle);
@@ -335,16 +334,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [me],
   );
 
-  const signOut = useCallback(async () => {
-    await fbSignOut(auth);
-  }, []);
-
   const deleteAccount = useCallback(async () => {
     const user = auth.currentUser;
-    if (!user) return 'deleted' as const;
-    // Firebase only lets an account be deleted soon after signing in.
-    const signedInAt = new Date(user.metadata.lastSignInTime ?? 0).getTime();
-    if (Date.now() - signedInAt > 4 * 60_000) return 'needs-recent-sign-in' as const;
+    if (!user) return;
     const uid = user.uid;
     const handle = userById[uid]?.handle;
     const batch = writeBatch(db);
@@ -358,9 +350,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (handle) batch.delete(doc(db, 'handles', handle));
     batch.delete(doc(db, 'users', uid));
     await batch.commit();
-    await deleteFolder(`users/${uid}`);
-    await deleteUser(user);
-    return 'deleted' as const;
+    if (PHOTO_UPLOADS) await deleteFolder(`users/${uid}`);
+    // Firebase may refuse to remove a long-lived sign-in; the data is already gone, so just leave it behind.
+    await deleteUser(user).catch(() => fbSignOut(auth));
   }, [follows]);
 
   // ---- Profile bits ----
@@ -369,9 +361,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     (photo: UserPhoto | undefined) => {
       if (!me) return;
       (async () => {
-        const banner = photo && isLocalPhoto(photo) ? await uploadPhoto(photo, `users/${me}/banner-${Date.now()}.jpg`) : photo;
+        const banner = photo && isLocalPhoto(photo) ? (PHOTO_UPLOADS ? await uploadPhoto(photo, `users/${me}/banner-${Date.now()}.jpg`) : undefined) : photo;
         await updateDoc(doc(db, 'users', me), { banner: banner ?? deleteField() });
       })().catch(fail('Couldn’t save your banner'));
+    },
+    [me, fail],
+  );
+
+  const setBannerArtwork = useCallback(
+    (artworkId: string | undefined) => {
+      if (!me) return;
+      updateDoc(doc(db, 'users', me), { bannerArtworkId: artworkId ?? deleteField() }).catch(fail('Couldn’t save your banner'));
     },
     [me, fail],
   );
@@ -480,7 +480,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const hostPhotos = useCallback(
     async (postId: string, photos: PostPhoto[] | undefined) =>
       photos &&
-      Promise.all(photos.map(async (p, i) => (isLocalPhoto(p.photo) ? { ...p, photo: await uploadPhoto(p.photo, `users/${me}/posts/${postId}/${Date.now()}-${i}.jpg`) } : p))),
+      Promise.all(photos.filter((p) => PHOTO_UPLOADS || !isLocalPhoto(p.photo)).map(async (p, i) => (isLocalPhoto(p.photo) ? { ...p, photo: await uploadPhoto(p.photo, `users/${me}/posts/${postId}/${Date.now()}-${i}.jpg`) } : p))),
     [me],
   );
 
@@ -526,7 +526,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setTimeout(async () => {
         const back = await getDoc(doc(db, 'posts', postId)).catch(() => undefined);
         if (!back || back.exists()) return;
-        deleteFolder(`users/${me}/posts/${postId}`);
+        if (PHOTO_UPLOADS) deleteFolder(`users/${me}/posts/${postId}`);
         const batch = writeBatch(db);
         for (const c of commentsRef.current) if (c.postId === postId) batch.delete(doc(db, 'posts', postId, 'comments', c.id));
         batch.commit().catch(() => {});
@@ -548,7 +548,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       ready: status !== 'loading',
       status,
       me,
-      email: authed?.email ?? '',
       users,
       posts,
       follows,
@@ -559,17 +558,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       catalogVersion,
       syncError,
       clearSyncError: () => setSyncError(''),
-      sendSignInLink,
-      finishSignIn,
-      isSignInLink,
+      retryAuth: startAccount,
       handleAvailable,
       saveProfile,
-      signOut,
       deleteAccount,
       deleteComment,
       restoreComment,
       addExhibition,
       setBanner,
+      setBannerArtwork,
       setWallLayout,
       toggleReaction,
       addComment,
@@ -582,7 +579,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setWant,
       setFollow,
     }),
-    [status, me, authed, users, posts, follows, following, followerCount, followingCount, wantToSee, catalogVersion, syncError, sendSignInLink, finishSignIn, isSignInLink, handleAvailable, saveProfile, signOut, deleteAccount, deleteComment, restoreComment, addExhibition, setBanner, setWallLayout, toggleReaction, addComment, addPost, updatePost, removePost, restorePost, toggleFollow, toggleWant, setWant, setFollow],
+    [status, me, authed, users, posts, follows, following, followerCount, followingCount, wantToSee, catalogVersion, syncError, startAccount, handleAvailable, saveProfile, deleteAccount, deleteComment, restoreComment, addExhibition, setBanner, setBannerArtwork, setWallLayout, toggleReaction, addComment, addPost, updatePost, removePost, restorePost, toggleFollow, toggleWant, setWant, setFollow],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
