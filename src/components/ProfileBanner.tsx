@@ -20,9 +20,9 @@ export const BANNER_HEIGHT = 190;
  */
 export function ProfileBanner({ user, isMe }: { user: User; isMe: boolean }) {
   const insets = useSafeAreaInsets();
-  const { banners, setBanner } = useStore();
+  const { setBanner } = useStore();
   const toast = useToast();
-  const uploaded = banners[user.id];
+  const uploaded = user.banner ?? undefined;
   const favorite = user.bannerArtworkId ? artworkById[user.bannerArtworkId] : undefined;
 
   const change = async () => {
@@ -36,9 +36,9 @@ export function ProfileBanner({ user, isMe }: { user: User; isMe: boolean }) {
       if (result.canceled || !result.assets[0]) return;
       const a = result.assets[0];
       const before = uploaded;
-      setBanner(user.id, { uri: a.uri, width: a.width || 16, height: a.height || 9 });
+      setBanner({ uri: a.uri, width: a.width || 16, height: a.height || 9 });
       haptics.success();
-      toast({ message: 'Banner updated', icon: 'image', actionLabel: 'Undo', onAction: () => setBanner(user.id, before) });
+      toast({ message: 'Banner updated', icon: 'image', actionLabel: 'Undo', onAction: () => setBanner(before) });
     } catch {
       toast({ message: 'Couldn’t open your photos. Try again.', icon: 'alert-circle-outline' });
     }
@@ -46,8 +46,8 @@ export function ProfileBanner({ user, isMe }: { user: User; isMe: boolean }) {
 
   const reset = () => {
     const before = uploaded;
-    setBanner(user.id, undefined);
-    toast({ message: 'Banner reset', icon: 'image-outline', actionLabel: 'Undo', onAction: () => setBanner(user.id, before) });
+    setBanner(undefined);
+    toast({ message: 'Banner reset', icon: 'image-outline', actionLabel: 'Undo', onAction: () => setBanner(before) });
   };
 
   return (

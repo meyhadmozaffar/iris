@@ -8,13 +8,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArtImage } from '../../components/ArtImage';
 import { ClosingSoonBadge, goldFrame } from '../../components/ClosingSoon';
 import { ReasonChips } from '../../components/ReasonChips';
+import { InviteButton } from '../../components/InviteButton';
 import { Avatar } from '../../components/ui';
 import { ourPicks } from '../../data/seed';
 import { Post, VERDICTS } from '../../data/types';
 import { buildFeatured, FeaturedItem, formatDistance } from '../../featured';
 import { useToggleWant } from '../../hooks/useActions';
 import { useUserLocation } from '../../hooks/useUserLocation';
-import { artworkById, coverPhoto, exhibitionById, exhibitionDates, isClosingSoon, postVenueName, postWork, shortArtist, timeAgo, userById, useStore, venueById } from '../../store';
+import { artworkById, coverPhoto, exhibitionById, exhibitionDates, isClosingSoon, postVenueName, postWork, shortArtist, timeAgo, userOf, useStore, venueById } from '../../store';
 import { colors, fonts, radius, shadow } from '../../theme';
 
 /** Each Home row previews a few tiles; its chevron opens the full list. */
@@ -42,7 +43,7 @@ function Section({ title, subtitle, href, children }: { title: string; subtitle:
 
 /** Card tile: who saw what and where, the artwork, then activity. */
 function FriendTile({ post }: { post: Post }) {
-  const user = userById[post.userId];
+  const user = userOf(post.userId);
   const artwork = artworkById[post.artworkId];
   const work = postWork(post);
   const verdict = VERDICTS.find((v) => v.key === post.verdict);
@@ -168,9 +169,9 @@ function FeaturedTile({ item }: { item: FeaturedItem }) {
 
 export default function Home() {
   const insets = useSafeAreaInsets();
-  const { posts, following } = useStore();
+  const { posts, following, me } = useStore();
   const { location, request } = useUserLocation();
-  const featured = useMemo(() => buildFeatured(posts, location, TILES_PER_ROW), [posts, location]);
+  const featured = useMemo(() => buildFeatured(posts, location, TILES_PER_ROW, me), [posts, location, me]);
 
   const friendPosts = useMemo(() => posts.filter((p) => following.has(p.userId)).sort((a, b) => b.createdAt.localeCompare(a.createdAt)), [posts, following]);
 
@@ -191,7 +192,17 @@ export default function Home() {
         {friendPosts.slice(0, TILES_PER_ROW).map((p) => (
           <FriendTile key={p.id} post={p} />
         ))}
-        {friendPosts.length === 0 && <Text style={styles.empty}>Follow people to see their visits here.</Text>}
+        {friendPosts.length === 0 && (
+          <View style={styles.findFriends}>
+            <Text style={styles.findText}>{following.size ? 'The people you follow haven’t logged a visit yet.' : 'Follow friends to see the art they’re seeing.'}</Text>
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <Pressable style={styles.findBtn} onPress={() => router.push('/search')} accessibilityRole="button">
+                <Text style={styles.findBtnText}>Find friends</Text>
+              </Pressable>
+              <InviteButton compact />
+            </View>
+          </View>
+        )}
       </Section>
 
       <Section
@@ -236,6 +247,10 @@ const styles = StyleSheet.create({
   sectionSub: { color: colors.muted, fontSize: 13, marginTop: 2 },
   row: { paddingHorizontal: 16, gap: 12, paddingBottom: 8 },
   empty: { color: colors.muted, paddingVertical: 30 },
+  findFriends: { width: 320, maxWidth: '100%', backgroundColor: colors.white, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, padding: 16, gap: 12 },
+  findText: { color: colors.ink, fontSize: 15, lineHeight: 21 },
+  findBtn: { borderWidth: 1.5, borderColor: colors.iris700, borderRadius: radius.pill, paddingHorizontal: 16, minHeight: 40, justifyContent: 'center' },
+  findBtnText: { color: colors.iris700, fontWeight: '800' },
   useLocation: { color: colors.iris700, fontWeight: '700', textDecorationLine: 'underline' },
 
   friendTile: { width: 148, backgroundColor: colors.white, borderRadius: radius.md, overflow: 'hidden', borderWidth: 1, borderColor: colors.line },

@@ -4,10 +4,10 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Post, REACTIONS, VERDICTS } from '../data/types';
-import { artworkById, coverPhoto, exhibitionById, postShowTitle, postWork, timeAgo, userById, useStore, venueById, visitedLabel, withNames } from '../store';
+import { artworkById, coverPhoto, exhibitionById, postShowTitle, postWork, timeAgo, userOf, useStore, venueById, visitedLabel, withNames } from '../store';
 import { colors, fonts, radius, shadow } from '../theme';
 import { ArtImage, postAspect } from './ArtImage';
-import { Avatar, Chip, KindBadge } from './ui';
+import { Avatar, Chip } from './ui';
 
 export function ReactionBar({ post, compact }: { post: Post; compact?: boolean }) {
   const { toggleReaction } = useStore();
@@ -18,7 +18,8 @@ export function ReactionBar({ post, compact }: { post: Post; compact?: boolean }
       {REACTIONS.map(({ key, emoji }) => {
         const count = post.reactions[key];
         const mine = post.myReaction === key;
-        if (!expanded && !count && !mine) return null;
+        // The heart is always offered, so a brand-new post still has a one-tap reaction.
+        if (!expanded && !count && !mine && key !== 'heart') return null;
         return (
           <Pressable key={key} onPress={() => toggleReaction(post.id, key)} style={[styles.reaction, mine && styles.reactionMine]} accessibilityLabel={`React ${key}`} accessibilityState={{ selected: mine }}>
             <Text style={styles.reactionEmoji}>{emoji}</Text>
@@ -36,7 +37,7 @@ export function ReactionBar({ post, compact }: { post: Post; compact?: boolean }
 }
 
 export function PostCard({ post, rank }: { post: Post; rank?: number }) {
-  const user = userById[post.userId];
+  const user = userOf(post.userId);
   const exhibition = exhibitionById[post.exhibitionId];
   const venue = venueById[exhibition.venueId];
   const artwork = artworkById[post.artworkId];
@@ -55,7 +56,6 @@ export function PostCard({ post, rank }: { post: Post; rank?: number }) {
             <Text style={styles.name} onPress={() => router.push(`/user/${user.id}`)}>
               {user.name}
             </Text>
-            <KindBadge user={user} />
           </View>
           <Text style={styles.meta} numberOfLines={1}>
             {post.status === 'want' ? 'wants to see' : 'saw'}{' '}
@@ -120,7 +120,7 @@ export function PostCard({ post, rank }: { post: Post; rank?: number }) {
           <Link href={`/post/${post.id}`} asChild>
             <Pressable style={{ marginTop: 8 }}>
               <Text style={styles.commentPreview} numberOfLines={1}>
-                <Text style={{ fontWeight: '700', color: colors.ink }}>{userById[post.comments[post.comments.length - 1].userId].handle}</Text>{' '}
+                <Text style={{ fontWeight: '700', color: colors.ink }}>{userOf(post.comments[post.comments.length - 1].userId).handle}</Text>{' '}
                 {post.comments[post.comments.length - 1].text}
               </Text>
               {post.comments.length > 1 && <Text style={styles.viewAll}>View all {post.comments.length} comments</Text>}

@@ -1,10 +1,41 @@
 import Constants from 'expo-constants';
+import { Platform } from 'react-native';
 
 /** Shown in Settings. Comes from app.json so there is one place to bump it. */
 export const APP_VERSION = Constants.expoConfig?.version ?? '0.1.0';
 
-/**
- * Where beta testers send feedback. Opens the GitHub feedback form. Leave empty to rely on TestFlight's own
- * feedback (testers take a screenshot, or use "Send Beta Feedback" in TestFlight).
- */
+/** Opens the GitHub feedback form. Leave empty to rely on TestFlight's own feedback. */
 export const FEEDBACK_URL = 'https://github.com/meyhadmozaffar/iris/issues/new?template=beta-feedback.yml';
+
+/** The public web beta. Sign-in links point here, and invites share it. */
+export const PUBLIC_WEB_URL = 'https://meyhadmozaffar.github.io/iris';
+
+/** Where this copy of the app is running on the web (localhost while testing), else the public beta. */
+export function webAppUrl() {
+  if (Platform.OS === 'web' && typeof window !== 'undefined') {
+    const base = (Constants.expoConfig?.experiments as { baseUrl?: string } | undefined)?.baseUrl ?? '';
+    return window.location.origin + base;
+  }
+  return PUBLIC_WEB_URL;
+}
+
+/**
+ * Firebase project settings, from Firebase console → Project settings → Your apps → Web app.
+ * These identify the project and are safe to publish; the security rules in firestore.rules
+ * and storage.rules are what protect the data.
+ */
+export const FIREBASE_CONFIG = {
+  apiKey: '',
+  authDomain: '',
+  projectId: '',
+  storageBucket: '',
+  messagingSenderId: '',
+  appId: '',
+};
+
+/**
+ * Run against the local Firebase emulators (`npm run emulators`) instead of a real project.
+ * On by default until FIREBASE_CONFIG is filled in; set EXPO_PUBLIC_FIREBASE_EMULATORS=0 or 1 to force it.
+ */
+export const USE_EMULATORS = process.env.EXPO_PUBLIC_FIREBASE_EMULATORS ? process.env.EXPO_PUBLIC_FIREBASE_EMULATORS === '1' : !FIREBASE_CONFIG.projectId;
+export const EMULATOR_HOST = process.env.EXPO_PUBLIC_FIREBASE_EMULATOR_HOST || 'localhost';

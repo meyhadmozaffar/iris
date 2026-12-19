@@ -1,0 +1,87 @@
+rules_version = '2';
+
+// Iris beta. Everything requires signing in. Members edit only their own profile, follows and posts;
+// on other people's posts they can only add or delete their own comment or set/clear their own reaction.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function uid() { return request.auth.uid; }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    function validHandle(h) { return h is string && h.matches('^[a-z0-9._]{3,20}$'); }
+
+    function validProfile(d) {
+      return d.name is string && d.name.size() > 0 && d.name.size() <= 50
+        && validHandle(d.handle)
+        && d.bio is string && d.bio.size() <= 160
+        && (!('want' in d) || (d.want is list && d.want.size() <= 500));
+    }
+
+    match /users/{userId} {
+      allow read: if signedIn();
+      // The handle must be claimed in /handles in the same write (see saveProfile).
+      allow create: if signedIn() && uid() == userId && validProfile(request.resource.data)
+        && getAfter(/databases/$(database)/documents/handles/$(request.resource.data.handle)).data.uid == uid();
+      allow update: if signedIn() && uid() == userId && validProfile(request.resource.data)
+        && (request.resource.data.handle == resource.data.handle
+            || getAfter(/databases/$(database)/documents/handles/$(request.resource.data.handle)).data.uid == uid());
+      allow delete: if signedIn() && uid() == userId;
+    }
+
+    // One document per handle makes handles unique.
+    match /handles/{handle} {
+      allow read: if signedIn();
+      allow create: if signedIn() && validHandle(handle) && request.resource.data.keys().hasOnly(['uid']) && request.resource.data.uid == uid();
+      allow delete: if signedIn() && resource.data.uid == uid();
+    }
+
+    // Document id is "{follower}_{followee}". Either side can end a follow.
+    match /follows/{followId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['follower', 'followee', 'createdAt'])
+        && request.resource.data.follower == uid()
+        && request.resource.data.followee != uid()
+        && followId == uid() + '_' + request.resource.data.followee;
+      allow delete: if signedIn() && (resource.data.follower == uid() || resource.data.followee == uid());
+    }
+
+    match /posts/{postId} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.userId == uid()
+        && request.resource.data.caption is string && request.resource.data.caption.size() <= 1000;
+      allow delete: if signedIn() && resource.data.userId == uid();
+      allow update: if signedIn() && (
+        // The author edits their visit, but not its reactions, author or date.
+        (resource.data.userId == uid() && !changed().hasAny(['userId', 'createdAt', 'reactions'])
+          && request.resource.data.caption.size() <= 1000)
+        // Anyone sets or clears only their own reaction.
+        || (changed().hasOnly(['reactions'])
+          && request.resource.data.reactions.diff(resource.data.reactions).affectedKeys().hasOnly([uid()]))
+      );
+
+      // Comments are their own documents so each can be deleted on its own.
+      match /comments/{commentId} {
+        function post() { return /databases/$(database)/documents/posts/$(postId); }
+        allow create: if signedIn() && exists(post())
+          && request.resource.data.keys().hasOnly(['postId', 'userId', 'text', 'createdAt'])
+          && request.resource.data.postId == postId
+          && request.resource.data.userId == uid()
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 500;
+        // The commenter, or the post's author. Comments left behind by a deleted post can be cleaned up.
+        allow delete: if signedIn() && (resource.data.userId == uid() || !exists(post()) || get(post()).data.userId == uid());
+      }
+    }
+
+    // Lets the app read every comment in one query (collection group).
+    match /{path=**}/comments/{commentId} {
+      allow read: if signedIn();
+    }
+
+    // Shows members added because they weren't listed yet.
+    match /shows/{showId} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.addedBy == uid();
+    }
+  }
+}

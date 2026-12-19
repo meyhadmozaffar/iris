@@ -18,9 +18,9 @@ const ROWS = {
 /** Vertical feed behind the Our picks and Featured rows on Home. */
 export default function BrowseRow() {
   const { row } = useLocalSearchParams<{ row: string }>();
-  const { posts } = useStore();
+  const { posts, me } = useStore();
   const { location } = useUserLocation();
-  const featured = useMemo(() => buildFeatured(posts, location, exhibitions.length), [posts, location]);
+  const featured = useMemo(() => buildFeatured(posts, location, exhibitions.length, me), [posts, location, me]);
 
   const config = row === 'picks' || row === 'featured' ? ROWS[row] : undefined;
   if (!config) return <Text style={{ padding: 40 }}>Nothing here.</Text>;

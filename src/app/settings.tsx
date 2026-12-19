@@ -1,12 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useToast } from '../components/Toast';
 import { APP_VERSION, FEEDBACK_URL } from '../config';
 import { haptics } from '../feedback';
-import { useStore } from '../store';
+import { useMe, useStore } from '../store';
 import { colors, fonts, radius } from '../theme';
 
 function Row({ icon, label, detail, onPress, danger }: { icon: keyof typeof Ionicons.glyphMap; label: string; detail?: string; onPress?: () => void; danger?: boolean }) {
@@ -23,20 +23,48 @@ function Row({ icon, label, detail, onPress, danger }: { icon: keyof typeof Ioni
 }
 
 export default function Settings() {
-  const { resetAll } = useStore();
+  const { email, signOut, deleteAccount, sendSignInLink } = useStore();
+  const meUser = useMe();
   const toast = useToast();
   const [confirming, setConfirming] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [needsFreshSignIn, setNeedsFreshSignIn] = useState(false);
 
-  const reset = () => {
-    resetAll();
-    setConfirming(false);
-    haptics.warning();
-    toast({ message: 'Demo data restored', icon: 'refresh' });
-    router.replace('/');
+  const remove = async () => {
+    setDeleting(true);
+    try {
+      const result = await deleteAccount();
+      if (result === 'needs-recent-sign-in') {
+        setNeedsFreshSignIn(true);
+        return;
+      }
+      haptics.warning();
+      toast({ message: 'Your account and everything in it were deleted.', icon: 'trash-outline' });
+    } catch {
+      toast({ message: 'Couldn’t delete your account. Check your connection and try again.', icon: 'alert-circle-outline' });
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const reSignIn = async () => {
+    try {
+      await sendSignInLink(email);
+      await signOut();
+      toast({ message: `Sign-in link sent to ${email}. Open it, then come back to Settings to delete.`, icon: 'mail-outline' });
+    } catch {
+      toast({ message: 'Couldn’t send the link. Try again.', icon: 'alert-circle-outline' });
+    }
   };
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.iris50 }} contentContainerStyle={{ padding: 16, gap: 18 }}>
+      <View style={styles.card}>
+        <Text style={styles.heading}>Account</Text>
+        <Row icon="person-circle-outline" label={meUser ? `${meUser.name} (@${meUser.handle})` : 'Your profile'} detail={email} onPress={() => router.push('/edit-profile')} />
+        <Row icon="log-out-outline" label="Sign out" onPress={() => signOut()} />
+      </View>
+
       <View style={styles.card}>
         <Text style={styles.heading}>Beta</Text>
         <Row
@@ -51,22 +79,29 @@ export default function Settings() {
       <View style={styles.card}>
         <Text style={styles.heading}>Privacy</Text>
         <Row icon="shield-checkmark-outline" label="Privacy policy" onPress={() => router.push('/privacy')} />
-        <Text style={styles.note}>Everything you log stays on this phone during the beta. Nothing is uploaded.</Text>
+        <Text style={styles.note}>Your profile, visits and photos are visible to people signed in to Iris.</Text>
       </View>
 
       <View style={styles.card}>
-        <Text style={styles.heading}>Data</Text>
+        <Text style={styles.heading}>Delete account</Text>
         {!confirming ? (
-          <Row icon="refresh" label="Reset demo data" detail="Removes your visits, banner and wall layout" onPress={() => setConfirming(true)} danger />
+          <Row icon="trash-outline" label="Delete my account" detail="Deletes your profile, visits, photos, comments and follows" onPress={() => setConfirming(true)} danger />
+        ) : needsFreshSignIn ? (
+          <View style={styles.confirm}>
+            <Text style={styles.confirmText}>For your security, sign in again first. We’ll email you a link; open it, then come back here to finish.</Text>
+            <Pressable style={[styles.btn, { backgroundColor: colors.iris700, borderColor: colors.iris700 }]} onPress={reSignIn} accessibilityRole="button">
+              <Text style={[styles.btnText, { color: colors.white }]}>Email me a sign-in link</Text>
+            </Pressable>
+          </View>
         ) : (
           <View style={styles.confirm}>
-            <Text style={styles.confirmText}>Delete everything you’ve added and start over? This can’t be undone.</Text>
+            <Text style={styles.confirmText}>Delete your account and everything in it: your profile, visits, photos, comments, reactions and follows? This can’t be undone.</Text>
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <Pressable style={[styles.btn, { borderColor: colors.line }]} onPress={() => setConfirming(false)} accessibilityRole="button">
-                <Text style={[styles.btnText, { color: colors.ink }]}>Keep my data</Text>
+                <Text style={[styles.btnText, { color: colors.ink }]}>Keep my account</Text>
               </Pressable>
-              <Pressable style={[styles.btn, { backgroundColor: '#B3261E', borderColor: '#B3261E' }]} onPress={reset} accessibilityRole="button">
-                <Text style={[styles.btnText, { color: colors.white }]}>Reset</Text>
+              <Pressable style={[styles.btn, { backgroundColor: '#B3261E', borderColor: '#B3261E' }]} onPress={remove} disabled={deleting} accessibilityRole="button">
+                {deleting ? <ActivityIndicator color={colors.white} /> : <Text style={[styles.btnText, { color: colors.white }]}>Delete</Text>}
               </Pressable>
             </View>
           </View>

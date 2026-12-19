@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ME, venues } from '../data/seed';
+import { venues } from '../data/seed';
 import { Post } from '../data/types';
 import { haptics } from '../feedback';
 import { useLogDraft } from '../hooks/useLogDraft';
@@ -29,7 +29,7 @@ export const REVIEW_LIMIT = 280;
  */
 export function LogForm({ editing, initialExhibitionId }: { editing?: Post; initialExhibitionId?: string }) {
   const insets = useSafeAreaInsets();
-  const { posts, wantToSee, addPost, updatePost, removePost, setWant } = useStore();
+  const { posts, me, wantToSee, addPost, updatePost, removePost, setWant } = useStore();
   const toast = useToast();
 
   const [exhibitionId, setExhibitionId] = useState<string | undefined>(editing?.exhibitionId ?? initialExhibitionId);
@@ -95,7 +95,7 @@ export function LogForm({ editing, initialExhibitionId }: { editing?: Post; init
 
   // Duplicate checks: a second "seen" log is allowed (repeat visits count) but called out;
   // re-saving something already on the Want to see list would do nothing, so it's blocked.
-  const earlierVisit = exhibition ? posts.find((p) => p.userId === ME && p.exhibitionId === exhibition.id && p.status === 'seen' && p.id !== editing?.id) : undefined;
+  const earlierVisit = exhibition ? posts.find((p) => p.userId === me && p.exhibitionId === exhibition.id && p.status === 'seen' && p.id !== editing?.id) : undefined;
   const alreadyWanted = !!exhibition && status === 'want' && wantToSee.has(exhibition.id) && editing?.status !== 'want';
 
   const blockedReason = !exhibition ? 'Pick a show above to continue.' : alreadyWanted ? 'This show is already on your Want to see list.' : undefined;

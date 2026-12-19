@@ -1,6 +1,7 @@
 import { ProfileView } from '../../components/ProfileView';
-import { ME } from '../../data/seed';
+import { useStore } from '../../store';
 
-export default function MyGallery() {
-  return <ProfileView userId={ME} />;
+export default function MyProfile() {
+  const { me } = useStore();
+  return <ProfileView userId={me} />;
 }

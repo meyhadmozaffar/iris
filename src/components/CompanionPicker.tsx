@@ -1,16 +1,16 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { users } from '../data/seed';
 import { haptics } from '../feedback';
 import { useStore } from '../store';
 import { colors } from '../theme';
 import { Avatar } from './ui';
 
-/** "Who went with you?" People you follow (not galleries), tap to tag. */
+/** "Who went with you?" People you follow, tap to tag. */
 export function CompanionPicker({ value, onChange }: { value: string[]; onChange: (ids: string[]) => void }) {
-  const { following } = useStore();
-  const people = users.filter((u) => following.has(u.id) && u.kind !== 'gallery');
+  const { following, users } = useStore();
+  const people = users.filter((u) => following.has(u.id));
+  if (!people.length) return <Text style={styles.none}>Follow your friends to tag who you went with.</Text>;
 
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={styles.row}>
@@ -52,5 +52,6 @@ const styles = StyleSheet.create({
   ring: { padding: 2, borderRadius: 30, borderWidth: 2, borderColor: 'transparent' },
   ringOn: { borderColor: colors.iris600 },
   check: { position: 'absolute', right: 0, bottom: 0, width: 18, height: 18, borderRadius: 9, backgroundColor: colors.iris600, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.white },
+  none: { color: colors.muted, fontSize: 13 },
   name: { marginTop: 4, color: colors.muted, fontSize: 12 },
 });

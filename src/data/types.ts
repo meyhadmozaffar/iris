@@ -16,20 +16,24 @@ export type Verdict = 'loved';
 
 export const VERDICTS: { key: Verdict; label: string; emoji: string }[] = [{ key: 'loved', label: 'Loved it', emoji: '💜' }];
 
-export type UserKind = 'friend' | 'critic' | 'curator' | 'gallery' | 'influencer';
-
+/** A member's profile, as stored in Firestore under users/{id}. */
 export interface User {
   id: string;
   name: string;
+  /** Unique, lowercase: letters, numbers, dots and underscores. */
   handle: string;
   bio: string;
-  kind: UserKind;
-  avatarColor: string;
-  /** Profile photo; galleries and institutions fall back to initials. */
-  photo?: ImageSourcePropType;
+  /** Uploaded profile photo; without one, initials on a color picked from the id. */
+  photo?: UserPhoto;
   /** Favorite artwork shown as the profile banner until they upload their own. */
   bannerArtworkId?: string;
-  followers: number;
+  /** Uploaded banner. */
+  banner?: UserPhoto;
+  /** How they arranged their gallery wall (see GalleryWall). */
+  wallLayout?: { order: string[]; sizes: Record<string, number> };
+  /** Exhibition ids on their Want to see list. */
+  want?: string[];
+  createdAt: string;
 }
 
 export interface Venue {
@@ -103,6 +107,8 @@ export interface Post {
   tags: string[];
   reactions: Record<ReactionKey, number>;
   myReaction?: ReactionKey;
+  /** Who reacted, with what and when (for Activity). */
+  reactedBy?: Record<string, { key: ReactionKey; at: string }>;
   comments: Comment[];
   createdAt: string;
   /** The user's own photos, first one is the cover; without any, the artwork's collection image is shown. */

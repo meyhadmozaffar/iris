@@ -1,4 +1,4 @@
-import { exhibitions, ME } from './data/seed';
+import { exhibitions } from './data/seed';
 import { Exhibition, Post } from './data/types';
 import { artworkById, distanceKm, isClosed, venueById } from './store';
 
@@ -19,9 +19,9 @@ export interface FeaturedItem {
  * Mixes shows close to the user with shows that match what they've liked,
  * skipping anything they've already logged as seen.
  */
-export function buildFeatured(posts: Post[], at: { lat: number; lng: number }, limit = 8): FeaturedItem[] {
+export function buildFeatured(posts: Post[], at: { lat: number; lng: number }, limit = 8, me = ''): FeaturedItem[] {
   // Every visit counts toward taste; a loved one (the heart) counts double.
-  const mine = posts.filter((p) => p.userId === ME && p.status === 'seen');
+  const mine = posts.filter((p) => p.userId === me && p.status === 'seen');
   const seen = new Set(mine.map((p) => p.exhibitionId));
 
   const artistWeight: Record<string, { w: number; loved: boolean }> = {};

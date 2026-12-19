@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 
 import { useToast } from '../components/Toast';
 import { haptics } from '../feedback';
-import { exhibitionById, userById, useStore } from '../store';
+import { exhibitionById, userOf, useStore } from '../store';
 
 /** Want-to-see toggle with a confirming toast and Undo. */
 export function useToggleWant() {
@@ -34,7 +34,7 @@ export function useToggleFollow() {
       const was = following.has(userId);
       setFollow(userId, !was);
       haptics.tap();
-      const name = userById[userId].name;
+      const name = userOf(userId).name;
       toast({
         message: was ? `Unfollowed ${name}` : `Following ${name}`,
         icon: was ? 'person-remove-outline' : 'person-add',
