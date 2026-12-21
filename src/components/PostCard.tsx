@@ -87,7 +87,7 @@ export const PostCard = memo(function PostCard({ post, rank }: { post: Post; ran
         </View>
         {post.status === 'want' && (
           <View style={[styles.verdict, { backgroundColor: colors.beard }]}>
-            <Text style={[styles.verdictText, { color: colors.iris950 }]}>🔖 Want to see</Text>
+            <Text style={[styles.verdictText, { color: colors.iris950 }]}><Ionicons name="bookmark-outline" size={13} /> Want to see</Text>
           </View>
         )}
         {verdict && (

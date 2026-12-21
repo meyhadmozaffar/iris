@@ -20,13 +20,13 @@ function badgesFor(seen: Post[]) {
   const venues = new Set(seen.map((p) => exhibitionById[p.exhibitionId].venueId));
   const cities = new Set([...venues].map((v) => venueById[v].city));
   const artists = seen.map((p) => artworkById[p.artworkId].artist);
-  const badges: { emoji: string; label: string; earned: boolean; hint: string }[] = [
-    { emoji: '🎟️', label: 'First Log', earned: seen.length > 0, hint: 'Log your first visit' },
-    { emoji: '🏛️', label: 'Museum Regular', earned: venues.size >= 3, hint: `${venues.size}/3 venues` },
-    { emoji: '✈️', label: 'Globetrotter', earned: cities.size >= 4, hint: `${cities.size}/4 cities` },
-    { emoji: '🌻', label: 'Van Gogh Devotee', earned: artists.filter((a) => a === 'Vincent van Gogh').length >= 2, hint: 'See 2 Van Goghs' },
-    { emoji: '🌊', label: 'Wave Rider', earned: artists.includes('Katsushika Hokusai'), hint: 'See a Hokusai' },
-    { emoji: '📐', label: 'Vitruvian', earned: artists.includes('Leonardo da Vinci'), hint: 'See a da Vinci' },
+  const badges: { icon: keyof typeof Ionicons.glyphMap; label: string; earned: boolean; hint: string }[] = [
+    { icon: 'ticket-outline', label: 'First log', earned: seen.length > 0, hint: 'Log your first visit' },
+    { icon: 'business-outline', label: 'Museum regular', earned: venues.size >= 3, hint: `${venues.size}/3 venues` },
+    { icon: 'airplane-outline', label: 'Globetrotter', earned: cities.size >= 4, hint: `${cities.size}/4 cities` },
+    { icon: 'flower-outline', label: 'Van Gogh devotee', earned: artists.filter((a) => a === 'Vincent van Gogh').length >= 2, hint: 'See 2 Van Goghs' },
+    { icon: 'water-outline', label: 'Wave rider', earned: artists.includes('Katsushika Hokusai'), hint: 'See a Hokusai' },
+    { icon: 'shapes-outline', label: 'Vitruvian', earned: artists.includes('Leonardo da Vinci'), hint: 'See a da Vinci' },
   ];
   return { badges, venues: venues.size, cities: cities.size };
 }
@@ -88,9 +88,9 @@ export function ProfileView({ userId, onBack }: { userId: string; onBack?: () =>
           value={view}
           onChange={setView}
           options={[
-            { key: 'wall', label: '🖼  Wall' },
-            { key: 'grid', label: '▦  Grid' },
-            { key: 'want', label: `🔖  Want (${wantIds.length})` },
+            { key: 'wall', icon: 'image-outline', label: 'Wall' },
+            { key: 'grid', icon: 'grid-outline', label: 'Grid' },
+            { key: 'want', icon: 'bookmark-outline', label: `Want (${wantIds.length})` },
           ]}
         />
         <View style={{ marginTop: 14 }}>
@@ -110,7 +110,7 @@ export function ProfileView({ userId, onBack }: { userId: string; onBack?: () =>
                 }
               />
             ) : (
-              <Empty text={isMe ? "Nothing on the wall yet. Log a visit to hang your first piece." : "Nothing on the wall yet."} />
+              <Empty text={isMe ? "Log your first visit" : "Nothing on the wall yet."} />
             ))}
           {view === 'grid' && (seen.length ? <GalleryGrid posts={seen} /> : <Empty text="Nothing logged yet." />)}
           {view === 'want' &&
@@ -143,7 +143,7 @@ export function ProfileView({ userId, onBack }: { userId: string; onBack?: () =>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 10 }}>
         {badges.map((b) => (
           <View key={b.label} style={[styles.badge, !b.earned && { opacity: 0.45 }]}>
-            <Text style={{ fontSize: 26 }}>{b.emoji}</Text>
+            <Ionicons name={b.icon} size={26} color={colors.iris700} />
             <Text style={styles.badgeLabel}>{b.label}</Text>
             <Text style={styles.badgeHint}>{b.earned ? 'Earned' : b.hint}</Text>
           </View>

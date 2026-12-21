@@ -160,7 +160,7 @@ const styles = StyleSheet.create({
   initials: { color: colors.white, fontSize: 38, fontWeight: '700' },
   photoBadge: { position: 'absolute', right: 2, bottom: 2, width: 30, height: 30, borderRadius: 15, backgroundColor: colors.iris700, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.white },
   removePhoto: { color: colors.iris700, fontWeight: '700', textAlign: 'center', marginTop: 8 },
-  label: { fontWeight: '800', color: colors.iris800, fontSize: 12, letterSpacing: 0.8, textTransform: 'uppercase', marginTop: 20, marginBottom: 8 },
+  label: { fontWeight: '800', color: colors.iris800, fontSize: 12, marginTop: 20, marginBottom: 8 },
   input: { backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16, color: colors.ink, ...noWebOutline },
   handleRow: { flexDirection: 'row', alignItems: 'center' },
   at: { position: 'absolute', left: 14, zIndex: 1, fontSize: 16, color: colors.muted },

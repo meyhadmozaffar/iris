@@ -90,5 +90,5 @@ const styles = StyleSheet.create({
   wrap: { position: 'absolute', left: 16, right: 16, alignItems: 'center' },
   toast: { flexDirection: 'row', alignItems: 'center', gap: 10, maxWidth: 480, width: '100%', backgroundColor: colors.iris950, borderRadius: radius.md, paddingHorizontal: 16, paddingVertical: 13 },
   message: { flex: 1, color: colors.white, fontWeight: '600', fontSize: 14 },
-  action: { color: colors.beard, fontWeight: '800', fontSize: 14, textTransform: 'uppercase', letterSpacing: 0.6 },
+  action: { color: colors.beard, fontWeight: '800', fontSize: 14 },
 });

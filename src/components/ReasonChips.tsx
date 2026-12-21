@@ -17,8 +17,9 @@ export function ReasonChips({ item }: { item: FeaturedItem }) {
       )}
       {because && (
         <View style={styles.reason}>
+          <Ionicons name="heart-outline" size={12} color={colors.iris800} />
           <Text style={styles.text} numberOfLines={2}>
-            💜 {because}
+            {because}
           </Text>
         </View>
       )}
@@ -30,7 +31,7 @@ export function ReasonChips({ item }: { item: FeaturedItem }) {
 export function LabelChip({ label }: { label: string }) {
   return (
     <View style={styles.reason}>
-      <Text style={[styles.text, styles.label]}>{label}</Text>
+      <Text style={styles.text}>{label}</Text>
     </View>
   );
 }
@@ -39,5 +40,4 @@ const styles = StyleSheet.create({
   reason: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: colors.iris100, paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.pill, maxWidth: '100%' },
   near: { backgroundColor: '#E3EFE6' },
   text: { fontSize: 11, fontWeight: '700', color: colors.iris800, flexShrink: 1 },
-  label: { textTransform: 'uppercase', letterSpacing: 0.6 },
 });

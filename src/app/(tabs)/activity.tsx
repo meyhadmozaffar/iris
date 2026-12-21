@@ -53,7 +53,7 @@ export default function Activity() {
     for (const id of wantToSee) {
       const ex = exhibitionById[id];
       if (!ex || !isClosingSoon(ex)) continue;
-      list.push({ id: `w_${id}`, createdAt: new Date().toISOString(), icon: 'alarm-outline', text: `${ex.title} at ${venueById[ex.venueId].name}, on your Want to see list, closes soon (${closingLabel(ex).toLowerCase()}).`, artworkId: ex.artworkIds[0], href: `/exhibition/${id}` });
+      list.push({ id: `w_${id}`, createdAt: new Date().toISOString(), icon: 'alarm-outline', text: `${ex.title} at ${venueById[ex.venueId].name} closes soon (${closingLabel(ex).toLowerCase()}).`, artworkId: ex.artworkIds[0], href: `/exhibition/${id}` });
     }
 
     return list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
@@ -75,7 +75,7 @@ export default function Activity() {
       ListEmptyComponent={
         <View style={styles.empty}>
           <Ionicons name="notifications-outline" size={28} color={colors.iris400} />
-          <Text style={styles.emptyText}>When people follow you, react to or comment on your visits, or tag you, you’ll see it here.</Text>
+          <Text style={styles.emptyText}>No activity yet.</Text>
         </View>
       }
       renderSectionHeader={({ section }) => <Text style={styles.group}>{section.title}</Text>}
@@ -102,7 +102,7 @@ export default function Activity() {
 
 const styles = StyleSheet.create({
   h1: { fontFamily: fonts.serif, fontSize: 30, fontWeight: '700', color: colors.iris900, marginBottom: 4 },
-  group: { fontWeight: '800', color: colors.iris700, fontSize: 12, letterSpacing: 0.8, textTransform: 'uppercase', marginTop: 18, marginBottom: 8 },
+  group: { fontWeight: '800', color: colors.iris700, fontSize: 12, marginTop: 18, marginBottom: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.line },
   iconBubble: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.iris100, alignItems: 'center', justifyContent: 'center' },
   text: { flex: 1, color: colors.ink, fontSize: 14, lineHeight: 20 },

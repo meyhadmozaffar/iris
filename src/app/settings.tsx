@@ -46,7 +46,7 @@ export default function Settings() {
     <ScrollView style={{ flex: 1, backgroundColor: colors.iris50 }} contentContainerStyle={{ padding: 16, gap: 18 }}>
       <View style={styles.card}>
         <Text style={styles.heading}>Account</Text>
-        <Row icon="person-circle-outline" label={meUser ? `${meUser.name} (@${meUser.handle})` : 'Your profile'} detail="Edit your name, handle and bio" onPress={() => router.push('/edit-profile')} />
+        <Row icon="person-circle-outline" label={meUser ? `${meUser.name} (@${meUser.handle})` : 'Your profile'} onPress={() => router.push('/edit-profile')} />
         <Text style={styles.note}>Your account lives on this device, with no password. Clearing your browser data or switching phones starts a new account.</Text>
       </View>
 
@@ -55,7 +55,7 @@ export default function Settings() {
         <Row
           icon="chatbubble-ellipses-outline"
           label="Send feedback"
-          detail={FEEDBACK_URL ? 'Tell us what works and what doesn’t' : 'Take a screenshot in TestFlight, or open TestFlight and tap “Send Beta Feedback”'}
+          detail={FEEDBACK_URL ? undefined : 'Open TestFlight and tap “Send Beta Feedback”'}
           onPress={FEEDBACK_URL ? () => Linking.openURL(FEEDBACK_URL) : undefined}
         />
         <Row icon="information-circle-outline" label="Version" detail={`Iris ${APP_VERSION} (beta)`} />

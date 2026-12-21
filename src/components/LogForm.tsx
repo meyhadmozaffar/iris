@@ -218,8 +218,8 @@ export function LogForm({ editing, initialExhibitionId }: { editing?: Post; init
         value={status}
         onChange={setStatus}
         options={[
-          { key: 'seen', label: '✓  I saw it' },
-          { key: 'want', label: '🔖  Want to see' },
+          { key: 'seen', icon: 'checkmark', label: 'I saw it' },
+          { key: 'want', icon: 'bookmark-outline', label: 'Want to see' },
         ]}
       />
 
@@ -271,14 +271,13 @@ export function LogForm({ editing, initialExhibitionId }: { editing?: Post; init
           <TextInput
             value={showTitle}
             onChangeText={setShowTitle}
-            placeholder="e.g. Lee Krasner at The Met"
+            placeholder={exhibition?.title ?? 'e.g. Lee Krasner at The Met'}
             placeholderTextColor={colors.muted}
             maxLength={80}
             // Title style only once typed, so the example placeholder doesn't look filled in.
             style={[styles.textInput, !!showTitle && styles.titleInput]}
             accessibilityLabel="Show title"
           />
-          {exhibition && !showTitle.trim() && <Text style={[styles.fieldHint, { marginTop: 6 }]}>Leave blank to use the listed name: {exhibition.title}</Text>}
 
           <Text style={styles.label}>Location</Text>
           <View style={[styles.iconInput, venueMatches.length > 0 && styles.iconInputOpen]}>
@@ -286,7 +285,7 @@ export function LogForm({ editing, initialExhibitionId }: { editing?: Post; init
             <TextInput
               value={venueName}
               onChangeText={setVenueName}
-              placeholder="e.g. The Met"
+              placeholder={exhibition ? venueById[exhibition.venueId].name : 'e.g. The Met'}
               placeholderTextColor={colors.muted}
               maxLength={80}
               style={styles.iconInputText}
@@ -325,11 +324,6 @@ export function LogForm({ editing, initialExhibitionId }: { editing?: Post; init
               ))}
             </View>
           )}
-          {exhibition && !venueName.trim() && (
-            <Text style={[styles.fieldHint, { marginTop: 6 }]}>
-              Leave blank to use the listed venue: {venueById[exhibition.venueId].name}, {venueById[exhibition.venueId].city}
-            </Text>
-          )}
 
           {/* Photo uploads need the paid Firebase plan; without them the post uses the show's image. */}
           {PHOTO_UPLOADS && (
@@ -365,7 +359,6 @@ export function LogForm({ editing, initialExhibitionId }: { editing?: Post; init
                   accessibilityLabel="Artist"
                 />
               </View>
-              {!!chosenArtwork && <Text style={styles.fieldHint}>Filled in from the show. Change them if you photographed a different piece.</Text>}
             </View>
           )}
 
@@ -444,7 +437,7 @@ const styles = StyleSheet.create({
   draft: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, marginBottom: 14, borderRadius: radius.md, backgroundColor: colors.iris100 },
   draftText: { flex: 1, color: colors.iris900, fontSize: 13 },
   draftLink: { color: colors.iris700, fontWeight: '800', fontSize: 13 },
-  label: { fontWeight: '800', color: colors.iris800, fontSize: 13, letterSpacing: 0.6, textTransform: 'uppercase', marginTop: 22, marginBottom: 10 },
+  label: { fontWeight: '800', color: colors.iris800, fontSize: 13, marginTop: 22, marginBottom: 10 },
   notice: { flexDirection: 'row', gap: 8, marginTop: 14, padding: 12, borderRadius: radius.md, backgroundColor: colors.iris100, borderWidth: 1, borderColor: colors.iris200 },
   noticeText: { flex: 1, color: colors.iris900, fontSize: 13, lineHeight: 19 },
   noticeLink: { color: colors.iris700, fontWeight: '800', textDecorationLine: 'underline' },
@@ -456,7 +449,6 @@ const styles = StyleSheet.create({
   workFields: { gap: 10, marginTop: 14 },
   field: { gap: 4 },
   fieldLabel: { color: colors.iris800, fontWeight: '700', fontSize: 13 },
-  fieldHint: { color: colors.muted, fontSize: 12 },
   textInput: { backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 11, fontSize: 15, color: colors.ink, ...noWebOutline },
   titleInput: { fontFamily: fonts.serif, fontSize: 17, fontWeight: '700' },
   iconInput: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, paddingHorizontal: 12 },

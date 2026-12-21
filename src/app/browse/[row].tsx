@@ -11,8 +11,8 @@ import { exhibitionById, useStore } from '../../store';
 import { colors } from '../../theme';
 
 const ROWS = {
-  picks: { title: 'Our picks', intro: 'Shows our editors and galleries are excited about.' },
-  featured: { title: 'Featured', intro: 'Shows near you, and shows that match what you’ve loved.' },
+  picks: { title: 'Our picks' },
+  featured: { title: 'Featured' },
 } as const;
 
 /** Vertical feed behind the Our picks and Featured rows on Home. */
@@ -28,10 +28,9 @@ export default function BrowseRow() {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.iris50 }} contentContainerStyle={{ padding: 16 }}>
       <Stack.Screen options={{ title: config.title }} />
-      <Text style={styles.intro}>
-        {config.intro}
-        {row === 'featured' && location.source === 'default' ? ` Showing distances from ${location.label}.` : ''}
-      </Text>
+      {row === 'featured' && location.source === 'default' && (
+        <Text style={styles.intro}>Distances from {location.label}</Text>
+      )}
       {row === 'picks'
         ? ourPicks.map((pick) => <ExhibitionCard key={pick.exhibitionId} exhibition={exhibitionById[pick.exhibitionId]} note={pick.note} chips={<LabelChip label={pick.label} />} />)
         : featured.map((item) => (

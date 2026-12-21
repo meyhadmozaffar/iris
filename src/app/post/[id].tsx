@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { ComponentRef, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -59,7 +59,6 @@ export default function PostDetail() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={90}>
-      <Stack.Screen options={{ title: work.title }} />
       <ScrollView style={{ flex: 1, backgroundColor: colors.iris50 }} contentContainerStyle={{ paddingBottom: 30 }}>
         <View style={[styles.stage, { backgroundColor: artwork.palette[0] }]}>
           <ArtImage
@@ -95,11 +94,6 @@ export default function PostDetail() {
             ))}
           </ScrollView>
         )}
-        <View style={styles.swatches}>
-          {artwork.palette.map((c) => (
-            <View key={c} style={[styles.swatch, { backgroundColor: c }]} />
-          ))}
-        </View>
 
         <View style={{ padding: 16 }}>
           <Text style={styles.title}>{work.title}</Text>
@@ -147,8 +141,7 @@ export default function PostDetail() {
           </View>
           <ReactionBar post={post} />
 
-          <Text style={styles.section}>Comments</Text>
-          {post.comments.length === 0 && <Text style={{ color: colors.muted }}>No comments yet. Start the conversation.</Text>}
+          {post.comments.length > 0 && <Text style={styles.section}>Comments</Text>}
           {post.comments.map((c) => {
             const u = userOf(c.userId);
             return (
@@ -201,8 +194,6 @@ const styles = StyleSheet.create({
   stripThumb: { width: '100%', height: 84, borderRadius: 8 },
   stripTitle: { fontSize: 11, fontWeight: '700', color: colors.ink, marginTop: 4 },
   stripArtist: { fontSize: 10, color: colors.muted },
-  swatches: { flexDirection: 'row', height: 10 },
-  swatch: { flex: 1 },
   title: { fontFamily: fonts.serif, fontSize: 26, fontWeight: '700', fontStyle: 'italic', color: colors.ink },
   meta: { color: colors.muted, marginTop: 2 },
   exRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10 },
