@@ -1,0 +1,16 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.irislabel'
+version = '1.0.0'
+
+android {
+  namespace 'expo.modules.irislabel'
+}
+
+dependencies {
+  // Bundle Latin text recognition so the first scan works offline.
+  implementation 'com.google.mlkit:text-recognition:16.0.1'
+}

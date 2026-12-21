@@ -1,11 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
+import type { Dispatch, SetStateAction } from 'react';
 import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Artwork, PostPhoto } from '../data/types';
 import { suggestArtwork } from '../identify';
 import { colors, noWebOutline, radius } from '../theme';
 import { ArtImage } from './ArtImage';
+import { ScanLabel } from './ScanLabel';
 import { useToast } from './Toast';
 
 export const MAX_PHOTOS = 10;
@@ -25,7 +27,7 @@ const PLACEHOLDER: Artwork = { id: 'placeholder', title: 'Your photo', artist: '
 /** Phones and tablets can take a photo; on the web that opens the camera through the browser. */
 const CAN_TAKE_PHOTO = Platform.OS !== 'web' || (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0);
 
-export function PhotosField({ artwork, exhibitionId, value, onChange }: { artwork?: Artwork; exhibitionId?: string; value: PhotoEntry[]; onChange: (entries: PhotoEntry[]) => void }) {
+export function PhotosField({ artwork, exhibitionId, value, onChange }: { artwork?: Artwork; exhibitionId?: string; value: PhotoEntry[]; onChange: Dispatch<SetStateAction<PhotoEntry[]>> }) {
   const toast = useToast();
   const room = MAX_PHOTOS - value.length;
 
@@ -60,8 +62,8 @@ export function PhotosField({ artwork, exhibitionId, value, onChange }: { artwor
     }
   };
 
-  const update = (key: string, patch: Partial<PhotoEntry>) => onChange(value.map((e) => (e.key === key ? { ...e, ...patch, suggested: false } : e)));
-  const remove = (key: string) => onChange(value.filter((e) => e.key !== key));
+  const update = (key: string, patch: Partial<PhotoEntry>) => onChange(current => current.map((e) => (e.key === key ? { ...e, ...patch, suggested: false } : e)));
+  const remove = (key: string) => onChange(current => current.filter((e) => e.key !== key));
 
   const buttons = (
     <View style={value.length ? styles.actionsRow : styles.actions}>
@@ -129,6 +131,10 @@ export function PhotosField({ artwork, exhibitionId, value, onChange }: { artwor
                 <Text style={styles.suggestedText}>Suggested from the show. Edit if it’s wrong.</Text>
               </View>
             ) : null}
+            <ScanLabel index={i} onApply={({ artworkTitle, artistName }) => update(e.key, {
+              ...(artworkTitle && { artworkTitle }),
+              ...(artistName && { artistName }),
+            })} />
           </View>
           <Pressable onPress={() => remove(e.key)} hitSlop={10} style={styles.remove} accessibilityRole="button" accessibilityLabel={`Remove photo ${i + 1}`}>
             <Ionicons name="close" size={18} color={colors.muted} />
