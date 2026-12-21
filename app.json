@@ -53,7 +53,7 @@
         {
           "microphonePermission": false,
           "photosPermission": "Iris uses your photos so you can add your own pictures to a visit and choose a profile banner.",
-          "cameraPermission": "Iris uses the camera so you can photograph art you are seeing."
+          "cameraPermission": "Iris uses the camera so you can photograph art and scan wall labels on your device."
         }
       ],
       [

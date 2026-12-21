@@ -1,0 +1,5 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": { "modules": ["IrisLabelModule"] },
+  "android": { "modules": ["expo.modules.irislabel.IrisLabelModule"] }
+}
