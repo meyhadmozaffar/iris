@@ -5,6 +5,8 @@ import { useEffect } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { AccountForm } from '../components/AccountForm';
+import { auth } from '../firebase';
 import { ToastProvider, useToast } from '../components/Toast';
 import { StoreProvider, useStore } from '../store';
 import { colors } from '../theme';
@@ -12,14 +14,14 @@ import { colors } from '../theme';
 /** Where someone was headed (an invite link to a profile, say) before setting up their profile. */
 const RETURN_KEY = 'iris.afterSignIn';
 
-/** Everyone gets an account automatically; new people set up a profile first, then go where they were headed. */
+/** Resume the original destination after sign-in or profile creation. */
 function AuthGate() {
-  const { status, retryAuth, deletion, deleteAccount } = useStore();
+  const { status, deletion, deleteAccount } = useStore();
   const path = usePathname();
 
   useEffect(() => {
     if (deletion !== 'idle') return;
-    if (status === 'needsProfile' && path !== '/onboarding' && path !== '/privacy') {
+    if ((status === 'signedOut' || status === 'needsProfile') && path !== '/onboarding' && path !== '/privacy') {
       if (path !== '/') AsyncStorage.setItem(RETURN_KEY, path).catch(() => {});
       router.replace('/onboarding');
     } else if (status === 'signedIn' && path === '/onboarding') {
@@ -31,6 +33,14 @@ function AuthGate() {
         .catch(() => router.replace('/'));
     }
   }, [status, path, deletion]);
+
+  if (deletion === 'retry' && auth.currentUser?.email) {
+    return (
+      <View style={[StyleSheet.absoluteFill, styles.splash, { backgroundColor: colors.iris50 }]}>
+        <AccountForm mode="reauth" onDone={() => deleteAccount().catch(() => {})} />
+      </View>
+    );
+  }
 
   if (deletion !== 'idle') {
     return (
@@ -52,15 +62,6 @@ function AuthGate() {
     );
   }
 
-  if (status === 'offline')
-    return (
-      <View style={[StyleSheet.absoluteFill, styles.splash]}>
-        <Text style={styles.offline}>Couldn’t reach Iris. Check your connection.</Text>
-        <Pressable onPress={retryAuth} style={styles.retry} accessibilityRole="button">
-          <Text style={styles.retryText}>Try again</Text>
-        </Pressable>
-      </View>
-    );
   if (status !== 'loading') return null;
   return (
     <View style={[StyleSheet.absoluteFill, styles.splash]}>

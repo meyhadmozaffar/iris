@@ -3,6 +3,8 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { AccountForm } from '../components/AccountForm';
+import { auth } from '../firebase';
 import { useToast } from '../components/Toast';
 import { APP_VERSION, FEEDBACK_URL } from '../config';
 import { haptics } from '../feedback';
@@ -26,6 +28,8 @@ export default function Settings() {
   const { deleteAccount } = useStore();
   const meUser = useMe();
   const toast = useToast();
+  const [linking, setLinking] = useState(false);
+  const [checking, setChecking] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
@@ -43,11 +47,20 @@ export default function Settings() {
   };
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.iris50 }} contentContainerStyle={{ padding: 16, gap: 18 }}>
+    <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" style={{ flex: 1, backgroundColor: colors.iris50 }} contentContainerStyle={{ padding: 16, gap: 18 }}>
       <View style={styles.card}>
         <Text style={styles.heading}>Account</Text>
         <Row icon="person-circle-outline" label={meUser ? `${meUser.name} (@${meUser.handle})` : 'Your profile'} onPress={() => router.push('/edit-profile')} />
-        <Text style={styles.note}>Your account lives on this device, with no password. Clearing your browser data or switching phones starts a new account.</Text>
+        {auth.currentUser?.email ? (
+          <Row icon="mail-outline" label="Sign-in email" detail={auth.currentUser.email} />
+        ) : linking ? (
+          <AccountForm mode="link" onCancel={() => setLinking(false)} onDone={() => {
+            setLinking(false);
+            toast({ message: 'You can now sign in on other devices.', icon: 'checkmark-circle-outline' });
+          }} />
+        ) : (
+          <Row icon="key-outline" label="Add a sign-in" detail="Keep this profile if you switch phones or reinstall Iris." onPress={confirming ? undefined : () => setLinking(true)} />
+        )}
       </View>
 
       <View style={styles.card}>
@@ -69,8 +82,10 @@ export default function Settings() {
 
       <View style={styles.card}>
         <Text style={styles.heading}>Delete account</Text>
-        {!confirming ? (
-          <Row icon="trash-outline" label="Delete my account" detail="Deletes your profile, visits, comments and follows" onPress={() => setConfirming(true)} danger />
+        {checking ? (
+          <AccountForm mode="reauth" onCancel={() => setChecking(false)} onDone={remove} />
+        ) : !confirming ? (
+          <Row icon="trash-outline" label="Delete my account" detail="Deletes your profile, visits, comments and follows" onPress={linking ? undefined : () => setConfirming(true)} danger />
         ) : (
           <View style={styles.confirm}>
             <Text style={styles.confirmText}>Delete your account and everything in it: your profile, visits, comments, reactions and follows? Shows you added stay in the catalog without your account attached. This can’t be undone.</Text>
@@ -78,7 +93,7 @@ export default function Settings() {
               <Pressable style={[styles.btn, { borderColor: colors.line }]} onPress={() => setConfirming(false)} accessibilityRole="button">
                 <Text style={[styles.btnText, { color: colors.ink }]}>Keep my account</Text>
               </Pressable>
-              <Pressable style={[styles.btn, { backgroundColor: '#B3261E', borderColor: '#B3261E' }]} onPress={remove} disabled={deleting} accessibilityRole="button">
+              <Pressable style={[styles.btn, { backgroundColor: '#B3261E', borderColor: '#B3261E' }]} onPress={() => auth.currentUser?.email ? setChecking(true) : remove()} disabled={deleting} accessibilityRole="button">
                 {deleting ? <ActivityIndicator color={colors.white} /> : <Text style={[styles.btnText, { color: colors.white }]}>Delete</Text>}
               </Pressable>
             </View>

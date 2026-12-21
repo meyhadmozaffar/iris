@@ -4,7 +4,7 @@ _Last updated December 2026_
 
 **What Iris is.** Iris is a beta app for logging the art, exhibitions and galleries you visit and following friends to see what they saw.
 
-**Your account.** There is no sign-in. When you first open Iris it creates an account for this device, with no email or password, and you choose a name and @handle. The account is remembered by this browser or phone; clearing its site data or switching devices starts a new account, and the old one can’t be recovered.
+**Your account.** Iris remembers your account on this device. If you add an email and password, Firebase Authentication handles your credentials so you can sign in on other devices. Your sign-in email is private. A device-only profile cannot be recovered once you lose access to the original session.
 
 **What is stored, and who can see it.** Your profile (name, @handle, bio, profile photo and banner), your visits (photos, reviews, hearts, tags and who you went with), your comments and reactions, who you follow, your Want to see list, your banner artwork, your gallery wall layout and any shows you add are stored with Google Firebase, which runs Iris’s servers. Anyone using Iris can see your profile, visits, comments, reactions and follows. Iris uses no analytics or ad tracking and does not sell or share your data.
 
