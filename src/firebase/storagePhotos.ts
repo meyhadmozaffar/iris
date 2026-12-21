@@ -27,7 +27,12 @@ export async function uploadToStorage(small: { uri: string; width: number; heigh
 export async function deleteStorageFolder(path: string): Promise<void> {
   const walk = async (folder: StorageReference): Promise<void> => {
     const list = await listAll(folder);
-    await Promise.all([...list.items.map((i) => deleteObject(i).catch(() => {})), ...list.prefixes.map(walk)]);
+    await Promise.all([...list.items.map((i) => deleteObject(i).catch((error) => {
+      if (error.code !== 'storage/object-not-found') throw error;
+    })), ...list.prefixes.map(walk)]);
   };
-  await walk(ref(storage(), path)).catch(() => {});
+  const root = ref(storage(), path);
+  await walk(root);
+  const remaining = await listAll(root);
+  if (remaining.items.length || remaining.prefixes.length) throw new Error('Storage cleanup incomplete');
 }

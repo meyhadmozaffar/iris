@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { venues } from '../data/seed';
@@ -129,7 +129,10 @@ export function LogForm({ editing, initialExhibitionId }: { editing?: Post; init
     draft.clear();
   };
 
-  const submit = () => {
+  const [saving, setSaving] = useState(false);
+  const submitting = useRef(false);
+  const submit = async () => {
+    if (submitting.current) return;
     if (!exhibition || !chosenArtwork || blockedReason) {
       haptics.warning();
       return;
@@ -152,19 +155,37 @@ export function LogForm({ editing, initialExhibitionId }: { editing?: Post; init
       artworkTitle: seen && artworkTitle?.trim() && artworkTitle.trim() !== artworkById[chosenArtwork].title ? artworkTitle.trim() : undefined,
       artistName: seen && artistName?.trim() && artistName.trim() !== artworkById[chosenArtwork].artist ? artistName.trim() : undefined,
     };
+    const wasWanted = wantToSee.has(exhibition.id);
+    Keyboard.dismiss();
+    submitting.current = true;
+    setSaving(true);
+    let id: string;
+    try {
+      if (editing) {
+        await updatePost(editing.id, input);
+        id = editing.id;
+      } else {
+        await draft.flush();
+        id = await addPost(input);
+      }
+    } catch {
+      haptics.warning();
+      toast({ message: 'Couldn’t save your visit. Your changes are still here. Check your connection and try again.' });
+      return;
+    } finally {
+      submitting.current = false;
+      setSaving(false);
+    }
     haptics.success();
-
     if (editing) {
-      const before = { ...editing };
-      updatePost(editing.id, input);
-      toast({ message: 'Changes saved', actionLabel: 'Undo', onAction: () => updatePost(before.id, before) });
+      toast({ message: 'Changes saved', actionLabel: 'Undo', onAction: () => {
+        updatePost(editing.id, editing).catch(() => toast({ message: 'Couldn’t undo your changes.' }));
+      } });
       if (router.canGoBack()) router.back();
       else router.replace(`/post/${editing.id}`);
       return;
     }
 
-    const wasWanted = wantToSee.has(exhibition.id);
-    const id = addPost(input);
     const hung = input.photos && input.photos.length > 1 ? `${input.photos.length} photos` : input.photos?.[0]?.artworkTitle || input.artworkTitle || artworkById[chosenArtwork].title;
     toast({
       message: seen ? `Hung ${hung} on your wall` : `Saved ${exhibition.title} to Want to see`,
@@ -182,7 +203,7 @@ export function LogForm({ editing, initialExhibitionId }: { editing?: Post; init
   const submitLabel = editing ? 'Save changes' : status === 'want' ? 'Save to Want to see' : earlierVisit ? 'Log another visit' : 'Hang it on my wall';
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.iris50 }} contentContainerStyle={{ paddingTop: editing ? 16 : insets.top + 12, paddingHorizontal: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+    <ScrollView pointerEvents={saving ? 'none' : 'auto'} style={{ flex: 1, backgroundColor: colors.iris50 }} contentContainerStyle={{ paddingTop: editing ? 16 : insets.top + 12, paddingHorizontal: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
       {!editing && <Text style={styles.h1}>Log a visit</Text>}
       {draftNotice && (
         <View style={styles.draft}>
@@ -405,8 +426,8 @@ export function LogForm({ editing, initialExhibitionId }: { editing?: Post; init
         ))}
       </View>
 
-      <Pressable onPress={submit} style={[styles.submit, !!blockedReason && styles.submitBlocked]} accessibilityRole="button" accessibilityState={{ disabled: !!blockedReason }} accessibilityHint={blockedReason}>
-        <Text style={styles.submitText}>{submitLabel}</Text>
+      <Pressable onPress={submit} disabled={saving} style={[styles.submit, !!blockedReason && styles.submitBlocked]} accessibilityRole="button" accessibilityState={{ disabled: saving || !!blockedReason }} accessibilityHint={blockedReason}>
+        <Text style={styles.submitText}>{saving ? 'Saving…' : submitLabel}</Text>
       </Pressable>
       {blockedReason && <Text style={styles.hint}>{blockedReason}</Text>}
       {editing && (

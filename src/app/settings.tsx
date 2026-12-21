@@ -34,9 +34,9 @@ export default function Settings() {
     try {
       await deleteAccount();
       haptics.warning();
-      toast({ message: 'Your account and everything in it were deleted.', icon: 'trash-outline' });
+      toast({ message: 'Account deleted. Shared exhibitions remain in the catalog.', icon: 'trash-outline' });
     } catch {
-      toast({ message: 'Couldn’t delete your account. Check your connection and try again.', icon: 'alert-circle-outline' });
+      toast({ message: 'Deletion hasn’t finished. Wait for any saves and retry.', icon: 'alert-circle-outline' });
     } finally {
       setDeleting(false);
     }
@@ -73,7 +73,7 @@ export default function Settings() {
           <Row icon="trash-outline" label="Delete my account" detail="Deletes your profile, visits, comments and follows" onPress={() => setConfirming(true)} danger />
         ) : (
           <View style={styles.confirm}>
-            <Text style={styles.confirmText}>Delete your account and everything in it: your profile, visits, comments, reactions and follows? This can’t be undone.</Text>
+            <Text style={styles.confirmText}>Delete your account and everything in it: your profile, visits, comments, reactions and follows? Shows you added stay in the catalog without your account attached. This can’t be undone.</Text>
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <Pressable style={[styles.btn, { borderColor: colors.line }]} onPress={() => setConfirming(false)} accessibilityRole="button">
                 <Text style={[styles.btnText, { color: colors.ink }]}>Keep my account</Text>

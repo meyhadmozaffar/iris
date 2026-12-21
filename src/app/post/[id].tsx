@@ -10,17 +10,19 @@ import { Avatar, Chip } from '../../components/ui';
 import { VERDICTS } from '../../data/types';
 import { isLocalPhoto } from '../../firebase/photos';
 import { haptics } from '../../feedback';
-import { artworkById, coverPhoto, exhibitionById, postShowTitle, postWork, timeAgo, userOf, useStore, venueById, visitedLabel, withNames } from '../../store';
+import { artworkById, coverPhoto, exhibitionById, postShowTitle, postWork, timeAgo, userOf, usePostScope, useStore, venueById, visitedLabel, withNames } from '../../store';
 import { colors, fonts, noWebOutline, radius } from '../../theme';
 
 export default function PostDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { posts, me, addComment, deleteComment, restoreComment, removePost, restorePost } = useStore();
+  const loaded = usePostScope('post', id);
   const toast = useToast();
   const commentInput = useRef<ComponentRef<typeof TextInput>>(null);
   const [draft, setDraft] = useState('');
   const [shown, setShown] = useState(0);
   const post = posts.find((p) => p.id === id);
+  if (!post && !loaded) return <Text style={{ padding: 40 }}>Loading visit…</Text>;
   if (!post) return <Text style={{ padding: 40 }}>Post not found.</Text>;
 
   const user = userOf(post.userId);

@@ -1,4 +1,5 @@
-import { deleteUser, onAuthStateChanged, signInAnonymously, signOut as fbSignOut } from 'firebase/auth';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { deleteUser, onAuthStateChanged, signInAnonymously } from 'firebase/auth';
 import {
   arrayRemove,
   arrayUnion,
@@ -8,10 +9,7 @@ import {
   deleteField,
   doc,
   getDoc,
-  limit,
   onSnapshot,
-  orderBy,
-  query,
   runTransaction,
   setDoc,
   updateDoc,
@@ -21,7 +19,11 @@ import { createContext, ReactNode, useCallback, useContext, useEffect, useLayout
 
 import { eraseData, loadState } from './storage';
 import type { WallLayout } from './components/GalleryWall';
-import { PHOTO_UPLOADS } from './config';
+import { deleteMemberData } from './firebase/deleteAccount';
+import { createVisit, editVisit } from './firebase/visits';
+import { usePostSources } from './hooks/usePostSources';
+import type { PostScope } from './firebase/postQueries';
+import { PHOTO_STORE, PHOTO_UPLOADS } from './config';
 import { artworks, exhibitions, venues } from './data/seed';
 import { Artwork, Comment, Exhibition, Post, PostPhoto, ReactionKey, REACTIONS, User, UserPhoto, Venue, Verdict } from './data/types';
 import { auth, db } from './firebase';
@@ -92,7 +94,7 @@ export type AuthStatus = 'loading' | 'offline' | 'needsProfile' | 'signedIn';
  * How a post is stored in Firestore: reactions keyed by member, so each person can only change their own.
  * Comments are separate documents under posts/{id}/comments, so each one can be deleted on its own.
  */
-type PostDoc = Omit<Post, 'id' | 'reactions' | 'myReaction' | 'reactedBy' | 'comments'> & { reactions: Record<string, { key: ReactionKey; at: string }> };
+export type PostDoc = Omit<Post, 'id' | 'reactions' | 'myReaction' | 'reactedBy' | 'comments'> & { reactions: Record<string, { key: ReactionKey; at: string }> };
 
 interface Store {
   /** False until we know whether someone is signed in and their data has arrived. */
@@ -102,6 +104,11 @@ interface Store {
   me: string;
   users: User[];
   posts: Post[];
+  friendPage: Set<string>;
+  moreFriends: boolean;
+  loadMoreFriends: () => void;
+  watchPosts: ReturnType<typeof usePostSources>['watchPosts'];
+  deletion: 'idle' | 'running' | 'retry';
   follows: Follow[];
   /** Who the signed-in member follows. */
   following: Set<string>;
@@ -124,16 +131,16 @@ interface Store {
   /** Puts a just-deleted comment back (Undo). */
   restoreComment: (postId: string, comment: Comment) => void;
 
-  addExhibition: (input: NewExhibition) => string;
+  addExhibition: (input: NewExhibition) => Promise<string>;
   setBanner: (photo: UserPhoto | undefined) => void;
   /** Uses a catalog artwork as the banner (no upload needed). */
   setBannerArtwork: (artworkId: string | undefined) => void;
   setWallLayout: (layout: WallLayout | undefined) => void;
   toggleReaction: (postId: string, key: ReactionKey) => void;
   addComment: (postId: string, text: string) => void;
-  addPost: (input: NewPost) => string;
+  addPost: (input: NewPost) => Promise<string>;
   /** Updates the fields a person can edit on their own post. */
-  updatePost: (postId: string, input: NewPost) => void;
+  updatePost: (postId: string, input: NewPost) => Promise<void>;
   /** Removes a post and returns what's needed to put it back (for Undo). */
   removePost: (postId: string) => { post: Post; index: number } | undefined;
   restorePost: (post: Post, index: number) => void;
@@ -152,8 +159,7 @@ export function useReactionAction() {
 
 const StoreContext = createContext<Store | null>(null);
 
-/** How many recent posts to keep live. Plenty for the beta; move to per-person queries as it grows. */
-const POST_LIMIT = 500;
+const DELETION_KEY = 'iris.deletionInProgress';
 const UNDO_WINDOW_MS = 8000;
 
 export const HANDLE_PATTERN = /^[a-z0-9._]{3,20}$/;
@@ -195,9 +201,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [authFailed, setAuthFailed] = useState(false);
   const [users, setUsers] = useState<User[]>([]);
   const [usersLoaded, setUsersLoaded] = useState(false);
-  const [postDocs, setPostDocs] = useState<{ id: string; d: PostDoc }[]>([]);
-  /** Posts still uploading photos: shown right away, replaced when Firestore has them. */
-  const [pending, setPending] = useState<Record<string, Post>>({});
+  const [deletion, setDeletion] = useState<Store['deletion']>('idle');
+  const writing = useRef(false);
   const [follows, setFollows] = useState<Follow[]>([]);
   const [comments, setComments] = useState<(Comment & { postId: string })[]>([]);
   const [catalog, setCatalog] = useState(() => [...exhibitions]);
@@ -205,6 +210,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [syncError, setSyncError] = useState('');
 
   const me = authed?.uid ?? '';
+  const following = useMemo(() => new Set(follows.filter((f) => f.follower === me).map((f) => f.followee)), [follows, me]);
+  const { postDocs, watchPosts, friendPage, moreFriends, loadMoreFriends } = usePostSources(me, following, setSyncError);
   const fail = useCallback((what: string) => (e: unknown) => {
     console.warn(what, e);
     setSyncError(what);
@@ -228,12 +235,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   useEffect(
     () =>
       onAuthStateChanged(auth, (u) => {
-        setAuthed(u ? { uid: u.uid } : undefined);
-        if (!u) {
+        if (u) {
+          AsyncStorage.getItem(DELETION_KEY).then((pending) => {
+            if (auth.currentUser?.uid !== u.uid) return;
+            if (pending === u.uid) setDeletion('retry');
+            setAuthed({ uid: u.uid });
+          }).catch(() => {
+            if (auth.currentUser?.uid !== u.uid) return;
+            setSyncError('Local storage unavailable.');
+            setAuthed({ uid: u.uid });
+          });
+        } else {
+          setAuthed(undefined);
+          setDeletion('idle');
           setUsers([]);
           setUsersLoaded(false);
-          setPostDocs([]);
-          setPending({});
           setFollows([]);
           setComments([]);
           startAccount();
@@ -256,11 +272,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           setUsersLoaded(true);
         },
         fail('Couldn’t load people'),
-      ),
-      onSnapshot(
-        query(collection(db, 'posts'), orderBy('createdAt', 'desc'), limit(POST_LIMIT)),
-        (snap) => setPostDocs(snap.docs.map((d) => ({ id: d.id, d: d.data() as PostDoc }))),
-        fail('Couldn’t load visits'),
       ),
       onSnapshot(collection(db, 'follows'), (snap) => setFollows(snap.docs.map((d) => d.data() as Follow)), fail('Couldn’t load follows')),
       onSnapshot(
@@ -296,13 +307,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const posts = useMemo(() => {
     // Posts and their shared catalog entries arrive in independent snapshots.
     const known = new Set(catalog.map((e) => e.id));
-    const live = postDocs
+    return postDocs
       .filter(({ d }) => known.has(d.exhibitionId) && artworkById[d.artworkId] && venueById[exhibitionById[d.exhibitionId].venueId])
-      .map(({ id, d }) => fromDoc(id, d, me, commentsByPost[id] ?? []));
-    const liveIds = new Set(live.map((p) => p.id));
-    const waiting = Object.values(pending).filter((p) => !liveIds.has(p.id));
-    return [...waiting, ...live].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  }, [postDocs, pending, me, commentsByPost, catalog]);
+      .map(({ id, d }) => fromDoc(id, d, me, commentsByPost[id] ?? []))
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }, [postDocs, me, commentsByPost, catalog]);
 
   const postsRef = useRef(posts);
   const docsRef = useRef(postDocs);
@@ -313,7 +322,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     commentsRef.current = comments;
   }, [posts, postDocs, comments]);
 
-  const following = useMemo(() => new Set(follows.filter((f) => f.follower === me).map((f) => f.followee)), [follows, me]);
   const followerCount = useCallback((uid: string) => follows.filter((f) => f.followee === uid).length, [follows]);
   const followingCount = useCallback((uid: string) => follows.filter((f) => f.follower === uid).length, [follows]);
   const wantToSee = useMemo(() => new Set(meUser?.want ?? []), [meUser]);
@@ -357,25 +365,24 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const deleteAccount = useCallback(async () => {
     const user = auth.currentUser;
-    if (!user) return;
-    const uid = user.uid;
-    const handle = userById[uid]?.handle;
-    const batch = writeBatch(db);
-    const myPosts = new Set(docsRef.current.filter(({ d }) => d.userId === uid).map(({ id }) => id));
-    for (const id of myPosts) batch.delete(doc(db, 'posts', id));
-    // Comments you wrote anywhere, and every comment on your own posts.
-    for (const c of commentsRef.current) if (c.userId === uid || myPosts.has(c.postId)) batch.delete(doc(db, 'posts', c.postId, 'comments', c.id));
-    // Your reactions on other people's posts.
-    for (const { id, d } of docsRef.current) if (!myPosts.has(id) && d.reactions?.[uid]) batch.update(doc(db, 'posts', id), { [`reactions.${uid}`]: deleteField() });
-    for (const f of follows) if (f.follower === uid || f.followee === uid) batch.delete(doc(db, 'follows', `${f.follower}_${f.followee}`));
-    if (handle) batch.delete(doc(db, 'handles', handle));
-    batch.delete(doc(db, 'users', uid));
-    await batch.commit();
-    await eraseData();
-    await deletePhotos(`users/${uid}/`);
-    // Firebase may refuse to remove a long-lived sign-in; the data is already gone, so just leave it behind.
-    await deleteUser(user).catch(() => fbSignOut(auth));
-  }, [follows]);
+    if (!user || user.uid !== me || writing.current) throw new Error('Wait for pending saves');
+    writing.current = true;
+    setDeletion('running');
+    try {
+      // The profile can disappear before Auth succeeds. Keep retry available across restarts.
+      await AsyncStorage.setItem(DELETION_KEY, me);
+      await deleteMemberData(db, me);
+      if (PHOTO_STORE === 'storage') await deletePhotos(`users/${me}/`);
+      await eraseData();
+      await deleteUser(user);
+      await AsyncStorage.removeItem(DELETION_KEY).catch(() => {});
+    } catch (error) {
+      setDeletion('retry');
+      throw error;
+    } finally {
+      writing.current = false;
+    }
+  }, [me]);
 
   // ---- Profile bits ----
 
@@ -433,7 +440,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // ---- Shows ----
 
   const addExhibition = useCallback(
-    (input: NewExhibition) => {
+    async (input: NewExhibition) => {
       const stamp = newId('user');
       let venue: Venue | undefined;
       let venueId = input.venueId;
@@ -460,12 +467,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         blurb: 'Added by an Iris member. Details are pending review.',
         userAdded: true,
       };
+      await setDoc(doc(db, 'shows', exhibition.id), { exhibition, artwork, venue: venue ?? null, addedBy: me, createdAt: new Date().toISOString() });
       registerShow({ exhibition, artwork, venue });
       setCatalog([...exhibitions]);
-      setDoc(doc(db, 'shows', exhibition.id), { exhibition, artwork, venue: venue ?? null, addedBy: me, createdAt: new Date().toISOString() }).catch(fail('Couldn’t share the show you added'));
       return exhibition.id;
     },
-    [me, fail],
+    [me],
   );
 
   // ---- Posts ----
@@ -505,62 +512,49 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [fail],
   );
 
-  /** Uploads any photos still on this device and returns the post's photos with hosted copies. */
-  const hostPhotos = useCallback(
-    async (postId: string, photos: PostPhoto[] | undefined) =>
-      photos &&
-      Promise.all(
-        photos
-          .filter((p) => PHOTO_UPLOADS || !isLocalPhoto(p.photo))
-          .map(async (p, i) => {
-            if (!isLocalPhoto(p.photo)) return p;
-            // A photo that won't save is left off rather than losing the whole visit.
-            try {
-              return { ...p, photo: await uploadPhoto(p.photo, `users/${me}/posts/${postId}/${Date.now()}-${i}.jpg`) };
-            } catch (e) {
-              fail('A photo couldn’t be saved, so your visit was posted without it.')(e);
-              return undefined;
-            }
-          }),
-      ).then((list) => list.filter((p): p is PostPhoto => !!p)),
-    [me, fail],
-  );
-
-  const addPost = useCallback(
-    (input: NewPost) => {
-      const id = newId('p');
-      const post: Post = { id, userId: me, ...input, reactions: emptyCounts(), reactedBy: {}, comments: [], createdAt: new Date().toISOString() };
-      setPending((prev) => ({ ...prev, [id]: post }));
-      if (input.status === 'want') setWant(input.exhibitionId, true);
-      (async () => {
-        const photos = await hostPhotos(id, input.photos);
-        await setDoc(doc(db, 'posts', id), toDoc({ ...post, photos }));
-      })()
-        .catch(fail('Couldn’t save your visit. Check your connection and log it again.'))
-        .finally(() =>
-          setPending((prev) => {
-            const { [id]: _done, ...rest } = prev;
-            return rest;
-          }),
-        );
+  const saveVisit = useCallback(async (input: NewPost, editingId?: string) => {
+    if (!me || writing.current) throw new Error('Save in progress');
+    writing.current = true;
+    const id = editingId ?? newId('p');
+    const before = postsRef.current.find((p) => p.id === id)?.photos ?? [];
+    const uploaded: UserPhoto[] = [];
+    try {
+      const photos: PostPhoto[] = [];
+      for (const entry of input.photos ?? []) {
+        if (!isLocalPhoto(entry.photo)) {
+          photos.push(entry);
+          continue;
+        }
+        if (!PHOTO_UPLOADS) throw new Error('Photo uploads disabled');
+        const photo = await uploadPhoto(entry.photo, `users/${me}/posts/${id}/${newId('photo')}.jpg`);
+        uploaded.push(photo);
+        photos.push({ ...entry, photo });
+      }
+      const visit = { ...input, photos: photos.length ? photos : undefined };
+      if (editingId) await editVisit(db, id, visit);
+      else await createVisit(db, me, id, visit);
+      // Old files must survive a rejected edit and the Undo window.
+      if (before.some((old) => !photos.some((p) => p.photo.uri === old.photo.uri))) {
+        setTimeout(async () => {
+          const current = await getDoc(doc(db, 'posts', id)).catch(() => undefined);
+          if (!current?.exists() || current.metadata.fromCache) return;
+          const kept = (current.data() as PostDoc).photos ?? [];
+          for (const old of before) if (!kept.some((p) => p.photo.uri === old.photo.uri)) void deletePhoto(old.photo);
+        }, UNDO_WINDOW_MS);
+      }
       return id;
-    },
-    [me, setWant, hostPhotos, fail],
-  );
+    } catch (error) {
+      await Promise.all(uploaded.map(deletePhoto));
+      throw error;
+    } finally {
+      writing.current = false;
+    }
+  }, [me]);
 
-  const updatePost = useCallback(
-    (postId: string, input: NewPost) => {
-      const before = postsRef.current.find((p) => p.id === postId)?.photos ?? [];
-      (async () => {
-        const photos = await hostPhotos(postId, input.photos);
-        // Photos taken off the visit while editing.
-        const kept = new Set((photos ?? []).map((p) => p.photo.uri));
-        for (const p of before) if (!kept.has(p.photo.uri)) deletePhoto(p.photo);
-        await updateDoc(doc(db, 'posts', postId), { ...input, photos: photos ?? deleteField(), verdict: input.verdict ?? deleteField() });
-      })().catch(fail('Couldn’t save your changes'));
-    },
-    [hostPhotos, fail],
-  );
+  const addPost = useCallback((input: NewPost) => saveVisit(input), [saveVisit]);
+  const updatePost = useCallback(async (id: string, input: NewPost) => {
+    await saveVisit(input, id);
+  }, [saveVisit]);
 
   const removePost = useCallback(
     (postId: string) => {
@@ -572,7 +566,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setTimeout(async () => {
         const back = await getDoc(doc(db, 'posts', postId)).catch(() => undefined);
         if (!back || back.exists()) return;
-        deletePhotos(`users/${me}/posts/${postId}/`);
+        deletePhotos(`users/${me}/posts/${postId}/`).catch(fail('Couldn’t remove visit photos'));
         const batch = writeBatch(db);
         for (const c of commentsRef.current) if (c.postId === postId) batch.delete(doc(db, 'posts', postId, 'comments', c.id));
         batch.commit().catch(() => {});
@@ -596,6 +590,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       me,
       users,
       posts,
+      watchPosts, friendPage, moreFriends, loadMoreFriends, deletion,
       follows,
       following,
       followerCount,
@@ -625,7 +620,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setWant,
       setFollow,
     }),
-    [status, me, users, posts, follows, following, followerCount, followingCount, wantToSee, catalog, syncError, startAccount, handleAvailable, saveProfile, deleteAccount, deleteComment, restoreComment, addExhibition, setBanner, setBannerArtwork, setWallLayout, toggleReaction, addComment, addPost, updatePost, removePost, restorePost, toggleFollow, toggleWant, setWant, setFollow],
+    [status, me, users, posts, watchPosts, friendPage, moreFriends, loadMoreFriends, deletion, follows, following, followerCount, followingCount, wantToSee, catalog, syncError, startAccount, handleAvailable, saveProfile, deleteAccount, deleteComment, restoreComment, addExhibition, setBanner, setBannerArtwork, setWallLayout, toggleReaction, addComment, addPost, updatePost, removePost, restorePost, toggleFollow, toggleWant, setWant, setFollow],
   );
 
   return (
@@ -641,7 +636,18 @@ export function useStore() {
   return store;
 }
 
-/** The signed-in member's profile. Only use on screens behind sign-in. */
+/** Keep detail screens independent of the friends feed and release listeners on unmount. */
+export function usePostScope(scope: PostScope, id: string) {
+  const { me, watchPosts } = useStore();
+  const [loaded, setLoaded] = useState('');
+  const key = `${me}/${scope}/${id}`;
+  useEffect(() => {
+    if (scope === 'member' && id === me) return;
+    return watchPosts(scope, id, () => setLoaded(key));
+  }, [scope, id, me, key, watchPosts]);
+  return loaded === key || (scope === 'member' && id === me);
+}
+
 export function useMe() {
   const { me } = useStore();
   return userById[me];

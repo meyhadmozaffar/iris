@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
+import { collection, getCountFromServer, query, where } from 'firebase/firestore';
 import { Href, router } from 'expo-router';
-import { ReactNode, useMemo } from 'react';
+import { ReactNode, useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -12,6 +13,7 @@ import { InviteButton } from '../../components/InviteButton';
 import { Avatar } from '../../components/ui';
 import { ourPicks } from '../../data/seed';
 import { Post, VERDICTS } from '../../data/types';
+import { db } from '../../firebase';
 import { buildFeatured, FeaturedItem, formatDistance } from '../../featured';
 import { useToggleWant } from '../../hooks/useActions';
 import { useUserLocation } from '../../hooks/useUserLocation';
@@ -94,7 +96,15 @@ function PickTile({ exhibitionId, label, note }: { exhibitionId: string; label: 
   const venue = venueById[exhibition.venueId];
   const artwork = artworkById[exhibition.artworkIds[0]];
   const saved = wantToSee.has(exhibitionId);
-  const logs = posts.filter((p) => p.exhibitionId === exhibitionId).length;
+  const [logs, setLogs] = useState(0);
+  const loadedCount = posts.filter((p) => p.exhibitionId === exhibitionId).length;
+  useEffect(() => {
+    let active = true;
+    getCountFromServer(query(collection(db, 'posts'), where('exhibitionId', '==', exhibitionId)))
+      .then((snapshot) => { if (active) setLogs(snapshot.data().count); })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [exhibitionId, loadedCount]);
 
   return (
     <Pressable style={[styles.pickTile, shadow, isClosingSoon(exhibition) && goldFrame]} onPress={() => router.push(`/exhibition/${exhibitionId}`)} accessibilityRole="button" accessibilityLabel={`${label}: ${exhibition.title}`}>
@@ -169,11 +179,11 @@ function FeaturedTile({ item }: { item: FeaturedItem }) {
 
 export default function Home() {
   const insets = useSafeAreaInsets();
-  const { posts, following, me, catalog } = useStore();
+  const { posts, following, friendPage, me, catalog } = useStore();
   const { location, request } = useUserLocation();
   const featured = useMemo(() => buildFeatured(catalog, posts, location, TILES_PER_ROW, me), [posts, location, catalog, me]);
 
-  const friendPosts = useMemo(() => posts.filter((p) => following.has(p.userId)).sort((a, b) => b.createdAt.localeCompare(a.createdAt)), [posts, following]);
+  const friendPosts = useMemo(() => posts.filter((p) => friendPage.has(p.id)).sort((a, b) => b.createdAt.localeCompare(a.createdAt)), [posts, friendPage]);
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.iris50 }} contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: 32 }}>

@@ -33,15 +33,19 @@ Found a bug, got confused, or have an idea? **[Send beta feedback](https://githu
 
 ## Run it
 
+Use Node 24 for Expo and the TypeScript-backed tests. To test locally, start the emulators and set `EXPO_PUBLIC_FIREBASE_EMULATORS=1` when starting Expo. Without that variable the checked-in configuration connects to the live project.
+
 ```bash
 npm install
 npm run emulators       # local Firebase (auth, database, photo storage); needs Java 21+
-npx expo start          # in a second terminal; press i for the iOS simulator, w for web
+EXPO_PUBLIC_FIREBASE_EMULATORS=1 npx expo start  # in a second terminal
 npm run typecheck
 npm run test:rules      # security rules tests, with the emulators running
 ```
 
-Until `FIREBASE_CONFIG` in [`src/config.ts`](src/config.ts) is filled in, the app talks to the local emulators.
+Before releasing the visit history and deletion changes, deploy the checked-in Firestore rules and indexes together with `npx firebase deploy --only firestore:rules,firestore:indexes --project <your-project-id>`. Wait for the posts index on `userId` and descending `createdAt` to finish building before publishing the client. The friends feed uses this index. Deletion requires the rules for removing companion tags and anonymizing catalog contributions.
+
+Account deletion reads posts and comments in pages to find legacy reactions and comment threads. It verifies cleanup against the server before removing the authentication account. Keep the device online until deletion finishes. If interrupted, reopen Iris on the same device and retry.
 
 ## Firebase setup (once)
 

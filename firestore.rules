@@ -1,12 +1,19 @@
 rules_version = '2';
 
 // Iris beta. Everything requires signing in. Members edit only their own profile, follows and posts;
-// on other people's posts they can only add or delete their own comment or set/clear their own reaction.
+// on other people's posts they can manage their own comments, reactions and companion tags.
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
     function uid() { return request.auth.uid; }
     function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    function activeMember(id) {
+      return get(/databases/$(database)/documents/users/$(id)).data.get('deleting', false) == false;
+    }
+    // Anonymous sessions can already write before onboarding (e.g. a profile photo).
+    function notDeleting() {
+      return !exists(/databases/$(database)/documents/users/$(uid())) || activeMember(uid());
+    }
     function validHandle(h) { return h is string && h.matches('^[a-z0-9._]{3,20}$'); }
 
     function validProfile(d) {
@@ -41,19 +48,23 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['follower', 'followee', 'createdAt'])
         && request.resource.data.follower == uid()
         && request.resource.data.followee != uid()
+        && activeMember(uid()) && activeMember(request.resource.data.followee)
         && followId == uid() + '_' + request.resource.data.followee;
       allow delete: if signedIn() && (resource.data.follower == uid() || resource.data.followee == uid());
     }
 
     match /posts/{postId} {
       allow read: if signedIn();
-      allow create: if signedIn() && request.resource.data.userId == uid()
+      allow create: if signedIn() && activeMember(uid()) && request.resource.data.userId == uid()
         && request.resource.data.caption is string && request.resource.data.caption.size() <= 1000;
       allow delete: if signedIn() && resource.data.userId == uid();
       allow update: if signedIn() && (
         // The author edits their visit, but not its reactions, author or date.
         (resource.data.userId == uid() && !changed().hasAny(['userId', 'createdAt', 'reactions'])
           && request.resource.data.caption.size() <= 1000)
+        // A tagged member may remove only themselves, preserving all other tags.
+        || (changed().hasOnly(['withUserIds'])
+          && request.resource.data.withUserIds == resource.data.withUserIds.removeAll([uid()]))
         // Anyone sets or clears only their own reaction.
         || (changed().hasOnly(['reactions'])
           && request.resource.data.reactions.diff(resource.data.reactions).affectedKeys().hasOnly([uid()]))
@@ -62,7 +73,7 @@ service cloud.firestore {
       // Comments are their own documents so each can be deleted on its own.
       match /comments/{commentId} {
         function post() { return /databases/$(database)/documents/posts/$(postId); }
-        allow create: if signedIn() && exists(post())
+        allow create: if signedIn() && notDeleting() && exists(post()) && activeMember(get(post()).data.userId)
           && request.resource.data.keys().hasOnly(['postId', 'userId', 'text', 'createdAt'])
           && request.resource.data.postId == postId
           && request.resource.data.userId == uid()
@@ -84,7 +95,7 @@ service cloud.firestore {
       allow read: if signedIn();
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly(['owner', 'path', 'data', 'width', 'height', 'createdAt'])
-        && request.resource.data.owner == uid()
+        && notDeleting() && request.resource.data.owner == uid()
         && request.resource.data.path is string && request.resource.data.path.matches('users/' + uid() + '/.*')
         && request.resource.data.data is string && request.resource.data.data.size() <= 700000
         && request.resource.data.width is number && request.resource.data.height is number;
@@ -94,7 +105,9 @@ service cloud.firestore {
     // Shows members added because they weren't listed yet.
     match /shows/{showId} {
       allow read: if signedIn();
-      allow create: if signedIn() && request.resource.data.addedBy == uid();
+      allow create: if signedIn() && activeMember(uid()) && request.resource.data.addedBy == uid();
+      allow update: if signedIn() && resource.data.addedBy == uid()
+        && changed().hasOnly(['addedBy']) && !('addedBy' in request.resource.data);
     }
   }
 }

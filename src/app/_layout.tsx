@@ -14,10 +14,11 @@ const RETURN_KEY = 'iris.afterSignIn';
 
 /** Everyone gets an account automatically; new people set up a profile first, then go where they were headed. */
 function AuthGate() {
-  const { status, retryAuth } = useStore();
+  const { status, retryAuth, deletion, deleteAccount } = useStore();
   const path = usePathname();
 
   useEffect(() => {
+    if (deletion !== 'idle') return;
     if (status === 'needsProfile' && path !== '/onboarding' && path !== '/privacy') {
       if (path !== '/') AsyncStorage.setItem(RETURN_KEY, path).catch(() => {});
       router.replace('/onboarding');
@@ -29,7 +30,27 @@ function AuthGate() {
         })
         .catch(() => router.replace('/'));
     }
-  }, [status, path]);
+  }, [status, path, deletion]);
+
+  if (deletion !== 'idle') {
+    return (
+      <View style={[StyleSheet.absoluteFill, styles.splash]}>
+        {deletion === 'running' ? (
+          <>
+            <ActivityIndicator size="large" color={colors.iris200} />
+            <Text style={styles.offline}>Deleting your account…</Text>
+          </>
+        ) : (
+          <>
+            <Text style={styles.offline}>Deletion is incomplete. Some data may already be gone. Reconnect and retry to finish.</Text>
+            <Pressable onPress={() => deleteAccount().catch(() => {})} style={styles.retry} accessibilityRole="button">
+              <Text style={styles.retryText}>Retry deletion</Text>
+            </Pressable>
+          </>
+        )}
+      </View>
+    );
+  }
 
   if (status === 'offline')
     return (

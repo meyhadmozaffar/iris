@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { venues } from '../data/seed';
 import { useStore } from '../store';
+import { useToast } from './Toast';
 import { colors, fonts, noWebOutline, radius } from '../theme';
 
 function Field({ label, value, onChange, placeholder, optional }: { label: string; value: string; onChange: (s: string) => void; placeholder: string; optional?: boolean }) {
@@ -30,9 +31,18 @@ export function AddShowForm({ initialTitle, onAdded, onCancel }: { initialTitle:
   const venueMatches = q && !venueId ? venues.filter((v) => v.name.toLowerCase().includes(q)).slice(0, 3) : [];
   const missing = !title.trim() ? 'Add the show’s name.' : !venueName.trim() ? 'Add the gallery or museum.' : !venueId && !city.trim() ? 'Add the city.' : undefined;
 
-  const submit = () => {
-    if (missing) return;
-    onAdded(addExhibition({ title, artist, venueId, venueName, city }));
+  const toast = useToast();
+  const [saving, setSaving] = useState(false);
+  const submit = async () => {
+    if (missing || saving) return;
+    setSaving(true);
+    try {
+      onAdded(await addExhibition({ title, artist, venueId, venueName, city }));
+    } catch {
+      toast({ message: 'Couldn’t add this show. Check your connection and try again.' });
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -70,8 +80,8 @@ export function AddShowForm({ initialTitle, onAdded, onCancel }: { initialTitle:
       {!venueId && <Field label="City" value={city} onChange={setCity} placeholder="e.g. Brooklyn" />}
       <Field label="Artist" value={artist} onChange={setArtist} placeholder="e.g. Ama Okafor-Reyes" optional />
 
-      <Pressable onPress={submit} style={[styles.submit, !!missing && styles.submitBlocked]} accessibilityRole="button" accessibilityState={{ disabled: !!missing }} accessibilityHint={missing}>
-        <Text style={styles.submitText}>Add show</Text>
+      <Pressable onPress={submit} disabled={saving} style={[styles.submit, !!missing && styles.submitBlocked]} accessibilityRole="button" accessibilityState={{ disabled: !!missing }} accessibilityHint={missing}>
+        <Text style={styles.submitText}>{saving ? 'Saving…' : 'Add show'}</Text>
       </Pressable>
       {missing && <Text style={styles.hint}>{missing}</Text>}
       <Pressable onPress={onCancel} style={styles.cancel} accessibilityRole="button">

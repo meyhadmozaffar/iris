@@ -48,7 +48,7 @@
     "test": "node --test tests/storage.test.mjs",
     "emulators": "firebase emulators:start --project demo-iris",
     "rules:deploy": "firebase deploy --only firestore:rules",
-    "test:rules": "node tests/rules.test.mjs"
+    "test:rules": "node tests/rules.test.mjs && node tests/visits.test.mjs"
   },
   "private": true,
   "overrides": {

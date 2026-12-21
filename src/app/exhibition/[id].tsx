@@ -8,12 +8,13 @@ import { ClosingSoonBadge } from '../../components/ClosingSoon';
 import { PostCard } from '../../components/PostCard';
 import { Chip } from '../../components/ui';
 import { useToggleWant } from '../../hooks/useActions';
-import { artworkById, exhibitionById, exhibitionDates, isClosed, useStore, venueById } from '../../store';
+import { artworkById, exhibitionById, exhibitionDates, isClosed, usePostScope, useStore, venueById } from '../../store';
 import { colors, fonts, radius } from '../../theme';
 
 export default function ExhibitionDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { posts, users, wantToSee } = useStore();
+  usePostScope('exhibition', id);
   const toggleWant = useToggleWant();
   const exhibition = exhibitionById[id];
   if (!exhibition) return <Text style={{ padding: 40 }}>Exhibition not found.</Text>;
