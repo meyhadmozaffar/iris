@@ -22,7 +22,7 @@ const handleFromName = (name: string) =>
     .slice(0, 20);
 
 /** Name, @handle, photo and bio. Used to create a profile after signing up, and to edit it later. */
-export function ProfileForm({ existing, submitLabel, onSaved }: { existing?: User; submitLabel: string; onSaved: () => void }) {
+export function ProfileForm({ existing, submitLabel, onSaved, onBack }: { existing?: User; submitLabel: string; onSaved: () => void; onBack?: () => Promise<void> }) {
   const { me, saveProfile, handleAvailable } = useStore();
   const toast = useToast();
   const [name, setName] = useState(existing?.name ?? '');
@@ -95,6 +95,20 @@ export function ProfileForm({ existing, submitLabel, onSaved }: { existing?: Use
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView style={{ flex: 1, backgroundColor: colors.iris50 }} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+        {onBack && (
+          <Pressable accessibilityRole="button" disabled={saving} style={{ minHeight: 44, justifyContent: 'center' }}
+            onPress={async () => {
+              setSaving(true);
+              try {
+                await onBack();
+              } catch {
+                setSaving(false);
+                toast({ message: 'Couldn’t return to sign in. Please try again.', icon: 'alert-circle-outline' });
+              }
+            }}>
+            <Text style={{ color: colors.iris700, fontWeight: '700' }}>Back to sign in</Text>
+          </Pressable>
+        )}
         <Pressable onPress={PHOTO_UPLOADS ? pickPhoto : undefined} disabled={!PHOTO_UPLOADS} style={styles.photoWrap} accessibilityRole={PHOTO_UPLOADS ? 'button' : 'image'} accessibilityLabel={PHOTO_UPLOADS ? (photo ? 'Change profile photo' : 'Add a profile photo') : 'Your initials'}>
           <View style={[styles.photo, { backgroundColor: avatarColorFor(me || 'new') }]}>
             {photo && photoUri ? <Image source={{ uri: photoUri }} style={{ width: '100%', height: '100%' }} /> : <Text style={styles.initials}>{initials}</Text>}

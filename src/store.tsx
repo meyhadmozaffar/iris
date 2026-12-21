@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { deleteUser, onAuthStateChanged, signInAnonymously } from 'firebase/auth';
+import { deleteUser, onAuthStateChanged } from 'firebase/auth';
 import {
   arrayRemove,
   arrayUnion,
@@ -87,8 +87,7 @@ interface AddedShow {
   venue?: Venue;
 }
 
-/** 'offline': couldn't create or restore this browser's account (usually no connection). */
-export type AuthStatus = 'loading' | 'offline' | 'needsProfile' | 'signedIn';
+export type AuthStatus = 'loading' | 'signedOut' | 'needsProfile' | 'signedIn';
 
 /**
  * How a post is stored in Firestore: reactions keyed by member, so each person can only change their own.
@@ -120,11 +119,9 @@ interface Store {
   syncError: string;
   clearSyncError: () => void;
 
-  /** Tries again to create or restore this device's account after 'offline'. */
-  retryAuth: () => void;
   handleAvailable: (handle: string) => Promise<boolean>;
   saveProfile: (input: ProfileInput) => Promise<void>;
-  /** Deletes the member's posts, comments, reactions, follows and profile, then the account. A fresh one starts. */
+  /** Deletes the member's posts, comments, reactions, follows and profile, then the account. Returns to sign-in. */
   deleteAccount: () => Promise<void>;
   /** Deletes a comment: your own, or anyone's on your post. */
   deleteComment: (postId: string, commentId: string) => void;
@@ -197,8 +194,7 @@ function registerShow({ exhibition, artwork, venue }: AddedShow) {
 const newId = (prefix: string) => `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const [authed, setAuthed] = useState<{ uid: string } | undefined>(undefined);
-  const [authFailed, setAuthFailed] = useState(false);
+  const [authed, setAuthed] = useState<{ uid: string } | null>();
   const [users, setUsers] = useState<User[]>([]);
   const [usersLoaded, setUsersLoaded] = useState(false);
   const [deletion, setDeletion] = useState<Store['deletion']>('idle');
@@ -223,15 +219,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       .finally(() => setLocalReady(true));
   }, []);
 
-  // No sign-in screen: whoever opens Iris gets an account for this device automatically
-  // (Firebase anonymous auth). It is remembered until the browser's site data is cleared.
-  const startAccount = useCallback(() => {
-    setAuthFailed(false);
-    signInAnonymously(auth).catch((e) => {
-      console.warn('Couldn’t start an account', e);
-      setAuthFailed(true);
-    });
-  }, []);
   useEffect(
     () =>
       onAuthStateChanged(auth, (u) => {
@@ -246,16 +233,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             setAuthed({ uid: u.uid });
           });
         } else {
-          setAuthed(undefined);
+          setAuthed(null);
           setDeletion('idle');
           setUsers([]);
           setUsersLoaded(false);
           setFollows([]);
           setComments([]);
-          startAccount();
         }
       }),
-    [startAccount],
+    [],
   );
 
   // Everything below is readable only when signed in (see firestore.rules).
@@ -295,7 +281,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [me, fail]);
 
   const meUser = me ? users.find((u) => u.id === me) : undefined;
-  const status: AuthStatus = !authed ? (authFailed ? 'offline' : 'loading') : !usersLoaded ? 'loading' : meUser ? 'signedIn' : 'needsProfile';
+  const status: AuthStatus = authed === null ? 'signedOut' : !authed ? 'loading' : !usersLoaded ? 'loading' : meUser ? 'signedIn' : 'needsProfile';
 
   const commentsByPost = useMemo(() => {
     const by: Record<string, Comment[]> = {};
@@ -599,7 +585,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       catalog,
       syncError,
       clearSyncError: () => setSyncError(''),
-      retryAuth: startAccount,
       handleAvailable,
       saveProfile,
       deleteAccount,
@@ -620,7 +605,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setWant,
       setFollow,
     }),
-    [status, me, users, posts, watchPosts, friendPage, moreFriends, loadMoreFriends, deletion, follows, following, followerCount, followingCount, wantToSee, catalog, syncError, startAccount, handleAvailable, saveProfile, deleteAccount, deleteComment, restoreComment, addExhibition, setBanner, setBannerArtwork, setWallLayout, toggleReaction, addComment, addPost, updatePost, removePost, restorePost, toggleFollow, toggleWant, setWant, setFollow],
+    [status, me, users, posts, watchPosts, friendPage, moreFriends, loadMoreFriends, deletion, follows, following, followerCount, followingCount, wantToSee, catalog, syncError, handleAvailable, saveProfile, deleteAccount, deleteComment, restoreComment, addExhibition, setBanner, setBannerArtwork, setWallLayout, toggleReaction, addComment, addPost, updatePost, removePost, restorePost, toggleFollow, toggleWant, setWant, setFollow],
   );
 
   return (

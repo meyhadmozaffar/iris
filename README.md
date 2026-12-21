@@ -4,7 +4,7 @@ A social app for logging the art you see at museums and galleries — think Lett
 
 ## Try the beta
 
-**[Open Iris in your browser →](https://meyhadmozaffar.github.io/iris/)** Works best on a phone. Nothing to install and no sign-in: open the link, pick a name and @handle, and follow your friends.
+**[Open Iris in your browser →](https://meyhadmozaffar.github.io/iris/)** Works best on a phone. Sign in or create a profile. For an existing device-only profile, open Settings → Add a sign-in on the original device before switching devices.
 
 Found a bug, got confused, or have an idea? **[Send beta feedback](https://github.com/meyhadmozaffar/iris/issues/new?template=beta-feedback.yml)** (needs a free GitHub account), or use Settings → Send feedback in the app.
 
@@ -52,7 +52,7 @@ Account deletion reads posts and comments in pages to find legacy reactions and 
 Iris runs on Firebase's free **Spark** plan.
 
 1. Create a project at [console.firebase.google.com](https://console.firebase.google.com) (no billing needed).
-2. **Authentication → Get started → Sign-in method**: enable **Anonymous**. That's what gives everyone who opens the link an account.
+2. **Authentication → Get started → Sign-in method**: enable **Anonymous** and **Email/Password** before releasing the client. Existing anonymous users can link credentials without changing their Firebase UID.
 3. **Authentication → Settings → Authorized domains**: add `meyhadmozaffar.github.io`.
 4. **Firestore Database → Create database** (production mode, any location).
 5. **Project settings → Your apps**: add a web app and copy its config into `FIREBASE_CONFIG` in `src/config.ts`. These values identify the project and are safe to commit; the security rules are what protect the data.
