@@ -208,7 +208,7 @@ export default function Home() {
           <View style={styles.findFriends}>
             <Text style={styles.findText}>No recent visits.</Text>
             <View style={{ flexDirection: 'row', gap: 10 }}>
-              <Pressable style={styles.findBtn} onPress={() => router.push('/search')} accessibilityRole="button">
+              <Pressable style={styles.findBtn} onPress={() => router.push('/friends')} accessibilityRole="button">
                 <Text style={styles.findBtnText}>Find friends</Text>
               </Pressable>
               <InviteButton compact />

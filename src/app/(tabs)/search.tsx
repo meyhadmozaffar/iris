@@ -8,19 +8,17 @@ import { ArtImage } from '../../components/ArtImage';
 import { OnViewWidget } from '../../components/OnViewWidget';
 import { SearchDropdown } from '../../components/SearchDropdown';
 import { InviteButton } from '../../components/InviteButton';
-import { Avatar } from '../../components/ui';
-import { useToggleFollow } from '../../hooks/useActions';
+import { PersonRow } from '../../components/PersonRow';
 import { useRecentSearches } from '../../hooks/useRecentSearches';
 import { useUserLocation } from '../../hooks/useUserLocation';
 import { forYou, SearchTarget, showHaystack } from '../../search';
-import { artworkById, exhibitionDates, userOf, useStore, venueById } from '../../store';
+import { artworkById, exhibitionDates, useStore, venueById } from '../../store';
 import { colors, fonts, noWebOutline, radius } from '../../theme';
 
 export default function Search() {
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ q?: string }>();
   const { following, posts, users, me, catalog } = useStore();
-  const toggleFollow = useToggleFollow();
   const { location } = useUserLocation();
   const { recent, add, remove, clear } = useRecentSearches();
   const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
@@ -154,16 +152,19 @@ export default function Search() {
               </Pressable>
             );
           })}
-          {peopleMatched && people.map((u) => <PersonRow key={u.id} userId={u.id} following={following.has(u.id)} onFollow={toggleFollow} />)}
+          {peopleMatched && people.map((u) => <PersonRow key={u.id} userId={u.id} />)}
           {shows.length === 0 && !peopleMatched && <Text style={styles.empty}>No exhibitions or people match “{committed}”. Try an artist, a city, or a tag.</Text>}
         </>
       ) : (
         <>
           <OnViewWidget location={location} />
-          <Text style={styles.section}>Find friends</Text>
-          {suggestedPeople.map((u) => (
-            <PersonRow key={u.id} userId={u.id} following={following.has(u.id)} onFollow={toggleFollow} />
-          ))}
+          <View style={styles.sectionRow}>
+            <Text style={styles.section}>Find friends</Text>
+            <Pressable onPress={() => router.push('/friends')} hitSlop={10} accessibilityRole="link">
+              <Text style={styles.seeAll}>See all</Text>
+            </Pressable>
+          </View>
+          {suggestedPeople.slice(0, 3).map((u) => <PersonRow key={u.id} userId={u.id} />)}
           {suggestedPeople.length === 0 && <Text style={styles.sectionHint}>You follow everyone on Iris so far.</Text>}
           <View style={{ marginTop: 6 }}>
             <InviteButton />
@@ -171,26 +172,6 @@ export default function Search() {
         </>
       )}
     </ScrollView>
-  );
-}
-
-function PersonRow({ userId, following, onFollow }: { userId: string; following: boolean; onFollow: (id: string) => void }) {
-  const u = userOf(userId);
-  return (
-    <Pressable style={styles.row} onPress={() => router.push(`/user/${u.id}`)}>
-      <Avatar user={u} size={44} />
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <Text style={[styles.rowTitle, { flexShrink: 1 }]} numberOfLines={1}>
-            {u.name}
-          </Text>
-        </View>
-        <Text style={styles.rowMeta}>@{u.handle}</Text>
-      </View>
-      <Pressable onPress={() => onFollow(u.id)} style={[styles.follow, following && styles.followOn]} accessibilityRole="button">
-        <Text style={[styles.followText, following && { color: colors.iris700 }]}>{following ? 'Following' : 'Follow'}</Text>
-      </Pressable>
-    </Pressable>
   );
 }
 
@@ -203,6 +184,8 @@ const styles = StyleSheet.create({
   input: { flex: 1, minWidth: 0, paddingVertical: 11, color: colors.ink, fontSize: 15, ...noWebOutline },
   cancel: { minHeight: 44, justifyContent: 'center' },
   cancelText: { color: colors.iris700, fontWeight: '700', fontSize: 15 },
+  sectionRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
+  seeAll: { color: colors.iris700, fontWeight: '700' },
   section: { fontFamily: fonts.serif, fontSize: 20, fontWeight: '700', color: colors.ink, marginTop: 22, marginBottom: 4 },
   sectionHint: { color: colors.muted, fontSize: 13, marginBottom: 10 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.white, padding: 10, borderRadius: radius.md, marginBottom: 10, borderWidth: 1, borderColor: colors.line },
@@ -210,7 +193,4 @@ const styles = StyleSheet.create({
   rowTitle: { fontWeight: '700', color: colors.ink, fontSize: 15 },
   rowMeta: { color: colors.muted, fontSize: 12, marginTop: 2 },
   empty: { color: colors.muted, textAlign: 'center', padding: 20 },
-  follow: { backgroundColor: colors.iris700, paddingHorizontal: 14, paddingVertical: 7, borderRadius: radius.pill },
-  followOn: { backgroundColor: colors.iris100 },
-  followText: { color: colors.white, fontWeight: '700', fontSize: 13 },
 });
