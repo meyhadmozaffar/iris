@@ -203,7 +203,7 @@ export function LogForm({ editing, initialExhibitionId }: { editing?: Post; init
   const submitLabel = editing ? 'Save changes' : status === 'want' ? 'Save to Want to see' : earlierVisit ? 'Log another visit' : 'Hang it on my wall';
 
   return (
-    <ScrollView pointerEvents={saving ? 'none' : 'auto'} style={{ flex: 1, backgroundColor: colors.iris50 }} contentContainerStyle={{ paddingTop: editing ? 16 : insets.top + 12, paddingHorizontal: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+    <ScrollView pointerEvents={saving ? 'none' : 'auto'} style={{ flex: 1, backgroundColor: colors.iris50 }} contentContainerStyle={{ paddingTop: editing ? 16 : insets.top + 12, paddingHorizontal: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
       {!editing && <Text style={styles.h1}>Log a visit</Text>}
       {draftNotice && (
         <View style={styles.draft}>

@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
+import { useHeaderHeight } from 'expo-router/react-navigation';
 import { ComponentRef, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -17,6 +18,8 @@ export default function PostDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { posts, me, addComment, deleteComment, restoreComment, removePost, restorePost } = useStore();
   const loaded = usePostScope('post', id);
+  // Lift the comment bar by the real header height (it varies by iPhone), so the keyboard never covers it.
+  const headerHeight = useHeaderHeight();
   const toast = useToast();
   const commentInput = useRef<ComponentRef<typeof TextInput>>(null);
   const [draft, setDraft] = useState('');
@@ -58,7 +61,7 @@ export default function PostDetail() {
   };
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={90}>
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={headerHeight}>
       <ScrollView style={{ flex: 1, backgroundColor: colors.iris50 }} contentContainerStyle={{ paddingBottom: 30 }}>
         <View style={[styles.stage, { backgroundColor: artwork.palette[0] }]}>
           <ArtImage

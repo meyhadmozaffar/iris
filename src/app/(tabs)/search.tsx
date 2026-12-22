@@ -77,6 +77,7 @@ export default function Search() {
       style={{ flex: 1, backgroundColor: colors.iris50 }}
       contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 16, paddingBottom: 32 }}
       keyboardShouldPersistTaps="handled"
+      automaticallyAdjustKeyboardInsets
       onScrollBeginDrag={() => Keyboard.dismiss()}
     >
       {!active && <Text style={styles.h1}>Search</Text>}

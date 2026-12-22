@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { PHOTO_UPLOADS } from '../config';
 import { User, UserPhoto } from '../data/types';
@@ -93,8 +93,8 @@ export function ProfileForm({ existing, submitLabel, onSaved, onBack }: { existi
     .toUpperCase();
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView style={{ flex: 1, backgroundColor: colors.iris50 }} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+    // iOS scrolls the box being typed in above the keyboard.
+    <ScrollView style={{ flex: 1, backgroundColor: colors.iris50 }} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
         {onBack && (
           <Pressable accessibilityRole="button" disabled={saving} style={{ minHeight: 44, justifyContent: 'center' }}
             onPress={async () => {
@@ -162,8 +162,7 @@ export function ProfileForm({ existing, submitLabel, onSaved, onBack }: { existi
           {saving ? <ActivityIndicator color={colors.white} /> : <Text style={styles.submitText}>{submitLabel}</Text>}
         </Pressable>
         {!!problem && !saving && <Text style={styles.problem}>{problem}</Text>}
-      </ScrollView>
-    </KeyboardAvoidingView>
+    </ScrollView>
   );
 }
 
