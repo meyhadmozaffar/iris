@@ -9,6 +9,7 @@ import { AccountForm } from '../components/AccountForm';
 import { BackButton } from '../components/BackButton';
 import { auth } from '../firebase';
 import { ToastProvider, useToast } from '../components/Toast';
+import { PlansProvider } from '../plans';
 import { StoreProvider, useStore } from '../store';
 import { colors } from '../theme';
 
@@ -87,6 +88,7 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <StoreProvider>
+        <PlansProvider>
         <ToastProvider>
           <StatusBar style="dark" />
           <Stack
@@ -118,6 +120,7 @@ export default function RootLayout() {
           <AuthGate />
           <SyncErrors />
         </ToastProvider>
+        </PlansProvider>
       </StoreProvider>
     </SafeAreaProvider>
   );

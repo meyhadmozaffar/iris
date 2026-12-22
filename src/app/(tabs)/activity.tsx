@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArtImage } from '../../components/ArtImage';
 import { Avatar } from '../../components/ui';
 import { REACTIONS, User } from '../../data/types';
+import { planDayLabel, usePlans } from '../../plans';
 import { closingLabel } from '../../components/ClosingSoon';
 import { artworkById, exhibitionById, isClosingSoon, postShowTitle, postWork, timeAgo, userOf, useStore, venueById } from '../../store';
 import { colors, fonts, radius } from '../../theme';
@@ -24,6 +25,7 @@ interface Item {
 export default function Activity() {
   const insets = useSafeAreaInsets();
   const { posts, wantToSee, follows, me } = useStore();
+  const { plans } = usePlans();
 
   const items = useMemo(() => {
     const list: Item[] = [];
@@ -49,6 +51,21 @@ export default function Activity() {
       }
     }
 
+    // Plans: invitations to you, and friends joining plans you made.
+    for (const plan of plans) {
+      const ex = exhibitionById[plan.exhibitionId];
+      if (!ex) continue;
+      const when = planDayLabel(plan.date);
+      if (plan.hostId !== me && plan.invited.includes(me) && !plan.going.includes(me)) {
+        list.push({ id: `pi_${plan.id}`, createdAt: plan.createdAt, user: userOf(plan.hostId), text: `invited you to see ${ex.title} (${when})`, artworkId: ex.artworkIds[0], href: `/exhibition/${ex.id}` });
+      }
+      if (plan.hostId === me) {
+        for (const uid of plan.going.filter((u) => u !== me)) {
+          list.push({ id: `pj_${plan.id}_${uid}`, createdAt: plan.createdAt, user: userOf(uid), text: `is joining your visit to ${ex.title} (${when})`, artworkId: ex.artworkIds[0], href: `/exhibition/${ex.id}` });
+        }
+      }
+    }
+
     // A nudge for saved shows that are about to close.
     for (const id of wantToSee) {
       const ex = exhibitionById[id];
@@ -57,7 +74,7 @@ export default function Activity() {
     }
 
     return list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  }, [posts, wantToSee, follows, me]);
+  }, [posts, wantToSee, follows, me, plans]);
 
   const [dayAgo] = useState(() => Date.now() - 24 * 3600_000);
   const groups = [

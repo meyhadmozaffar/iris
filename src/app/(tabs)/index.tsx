@@ -9,6 +9,8 @@ import { ArtImage } from '../../components/ArtImage';
 import { ClosingSoonBadge, goldFrame } from '../../components/ClosingSoon';
 import { ReasonChips } from '../../components/ReasonChips';
 import { InviteButton } from '../../components/InviteButton';
+import { PlanCard } from '../../components/Plans';
+import { usePlans } from '../../plans';
 import { Avatar } from '../../components/ui';
 import { ourPicks } from '../../data/seed';
 import { Post, REACTIONS, VERDICTS } from '../../data/types';
@@ -182,6 +184,9 @@ function FeaturedTile({ item }: { item: FeaturedItem }) {
 export default function Home() {
   const insets = useSafeAreaInsets();
   const { posts, friendPage, me, catalog } = useStore();
+  const { plans } = usePlans();
+  // Plans you're going to or invited to, soonest first.
+  const myPlans = plans.filter((p) => p.going.includes(me) || p.invited.includes(me));
   const { location, request } = useUserLocation();
   const featured = useMemo(() => buildFeatured(catalog, posts, location, TILES_PER_ROW, me), [posts, location, catalog, me]);
 
@@ -199,6 +204,21 @@ export default function Home() {
           </Text>
         </View>
       </View>
+
+      {myPlans.length > 0 && (
+        <View style={styles.section}>
+          <View style={styles.sectionHead}>
+            <Text style={styles.sectionTitle}>Your plans</Text>
+          </View>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+            {myPlans.map((p) => (
+              <View key={p.id} style={{ width: 280 }}>
+                <PlanCard plan={p} showTitle />
+              </View>
+            ))}
+          </ScrollView>
+        </View>
+      )}
 
       <Section title="From friends" href="/feed/friends">
         {friendPosts.slice(0, TILES_PER_ROW).map((p) => (

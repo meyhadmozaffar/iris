@@ -97,6 +97,26 @@ await expect('Alice uploads a photo to her folder', true, () => uploadBytes(ref(
 await expect('Bob uploads into Alice’s folder', false, () => uploadBytes(ref(b.storage, `users/${A}/posts/x/2.jpg`), jpeg, { contentType: 'image/jpeg' }));
 await expect('Alice uploads a non-image file', false, () => uploadBytes(ref(a.storage, `users/${A}/evil.html`), new TextEncoder().encode('<script>'), { contentType: 'text/html' }));
 
+// Shared visit plans.
+const plan = `pl_${run}`;
+const planDoc = { hostId: A, exhibitionId: 'e_krasner_pollock', date: '2027-01-09', note: 'Front steps at 2', invited: [B], going: [A], createdAt: new Date().toISOString() };
+await expect('Alice makes a plan and invites Bob', true, () => setDoc(doc(a.db, 'plans', plan), planDoc));
+await expect('Bob makes a plan in Alice’s name', false, () => setDoc(doc(b.db, 'plans', `x${plan}`), planDoc));
+await expect('Alice makes a plan with Bob already going', false, () => setDoc(doc(a.db, 'plans', `y${plan}`), { ...planDoc, going: [A, B] }));
+await expect('Alice makes a plan with a bad date', false, () => setDoc(doc(a.db, 'plans', `z${plan}`), { ...planDoc, date: 'soon' }));
+await expect('Bob reads the plan', true, () => getDoc(doc(b.db, 'plans', plan)));
+await expect('Bob joins', true, () => updateDoc(doc(b.db, 'plans', plan), { going: [A, B] }));
+await expect('Carol signs Bob up twice', false, () => updateDoc(doc(c.db, 'plans', plan), { going: [A, B, B] }));
+await expect('Carol removes Bob', false, () => updateDoc(doc(c.db, 'plans', plan), { going: [A] }));
+await expect('Bob changes the day', false, () => updateDoc(doc(b.db, 'plans', plan), { date: '2027-01-10' }));
+await expect('Bob removes Alice, the host', false, () => updateDoc(doc(b.db, 'plans', plan), { going: [B] }));
+await expect('Bob leaves', true, () => updateDoc(doc(b.db, 'plans', plan), { going: [A] }));
+await expect('Bob drops his invitation', true, () => updateDoc(doc(b.db, 'plans', plan), { invited: [] }));
+await expect('Alice changes the day and note', true, () => updateDoc(doc(a.db, 'plans', plan), { date: '2027-01-10', note: 'Changed' }));
+await expect('Alice adds Bob to going herself', false, () => updateDoc(doc(a.db, 'plans', plan), { going: [A, B] }));
+await expect('Bob cancels Alice’s plan', false, () => deleteDoc(doc(b.db, 'plans', plan)));
+await expect('Alice cancels her plan', true, () => deleteDoc(doc(a.db, 'plans', plan)));
+
 await Promise.all(apps.map((x) => deleteApp(x)));
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

@@ -55,6 +55,19 @@ export async function deleteMemberData(db: Firestore, uid: string) {
     if (changed) await batch.commit();
   });
 
+  // Plans: delete the ones they host, and take them off everyone else's.
+  const hosted = owned('plans', 'hostId');
+  const joined = query(collection(db, 'plans'), where('going', 'array-contains', uid));
+  const invitedTo = query(collection(db, 'plans'), where('invited', 'array-contains', uid));
+  await scan(hosted, remove);
+  for (const [source, field] of [[joined, 'going'], [invitedTo, 'invited']] as const) {
+    await scan(source, async (rows) => {
+      const batch = writeBatch(db);
+      for (const row of rows) batch.update(row.ref, { [field]: arrayRemove(uid) });
+      await batch.commit();
+    });
+  }
+
   const tagged = query(posts, where('withUserIds', 'array-contains', uid));
   await scan(tagged, async (rows) => {
     const batch = writeBatch(db);
@@ -76,7 +89,7 @@ export async function deleteMemberData(db: Firestore, uid: string) {
   await scan(comments, async (rows) => {
     if (rows.some(related)) incomplete();
   });
-  for (const source of [...follows, photos, tagged]) {
+  for (const source of [...follows, photos, tagged, hosted, joined, invitedTo]) {
     if (!(await getDocsFromServer(query(source, limit(1)))).empty) incomplete();
   }
 

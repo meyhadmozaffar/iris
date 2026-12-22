@@ -102,6 +102,31 @@ service cloud.firestore {
       allow delete: if signedIn() && resource.data.owner == uid();
     }
 
+    // Shared visit plans. The host sets the day, note and invites; anyone signed in may join or leave
+    // (only themselves); an invited member may drop their own invitation.
+    match /plans/{planId} {
+      function validPlan(d) {
+        return d.keys().hasOnly(['hostId', 'exhibitionId', 'date', 'note', 'invited', 'going', 'createdAt'])
+          && d.hostId is string && d.exhibitionId is string
+          && d.date is string && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && d.note is string && d.note.size() <= 200
+          && d.invited is list && d.invited.size() <= 50
+          && d.going is list && d.going.size() <= 100 && d.hostId in d.going
+          && d.createdAt is string;
+      }
+      allow read: if signedIn();
+      allow create: if signedIn() && activeMember(uid()) && validPlan(request.resource.data)
+        && request.resource.data.hostId == uid() && request.resource.data.going == [uid()];
+      allow update: if signedIn() && validPlan(request.resource.data) && (
+        (resource.data.hostId == uid() && !changed().hasAny(['hostId', 'exhibitionId', 'createdAt', 'going']))
+        || (changed().hasOnly(['going']) && uid() != resource.data.hostId && (
+              (notDeleting() && !(uid() in resource.data.going) && request.resource.data.going == resource.data.going.concat([uid()]))
+              || request.resource.data.going == resource.data.going.removeAll([uid()])))
+        || (changed().hasOnly(['invited']) && request.resource.data.invited == resource.data.invited.removeAll([uid()]))
+      );
+      allow delete: if signedIn() && resource.data.hostId == uid();
+    }
+
     // Shows members added because they weren't listed yet.
     match /shows/{showId} {
       allow read: if signedIn();
