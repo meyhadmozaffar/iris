@@ -251,7 +251,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       onSnapshot(
         collection(db, 'users'),
         (snap) => {
-          const list = snap.docs.map((d) => ({ ...(d.data() as Omit<User, 'id'>), id: d.id }));
+          // createdAt defaults to '' so sorting never trips over a half-written profile.
+          const list = snap.docs.map((d) => { const u = d.data() as Omit<User, 'id'>; return { ...u, createdAt: u.createdAt ?? '', id: d.id }; });
           for (const k of Object.keys(userById)) delete userById[k];
           for (const u of list) userById[u.id] = u;
           setUsers(list);

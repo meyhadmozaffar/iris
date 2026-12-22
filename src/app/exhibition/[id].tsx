@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ArtImage } from '../../components/ArtImage';
 import { ClosingSoonBadge } from '../../components/ClosingSoon';
@@ -43,6 +43,12 @@ export default function ExhibitionDetail() {
           {venue.name}, {venue.city}
         </Text>
         <Text style={styles.blurb}>{exhibition.blurb}</Text>
+        {exhibition.source && (
+          <Pressable onPress={() => Linking.openURL(exhibition.source!)} style={styles.source} accessibilityRole="link">
+            <Ionicons name="open-outline" size={14} color={colors.iris700} />
+            <Text style={styles.sourceText}>Details on Artforum Artguide</Text>
+          </Pressable>
+        )}
         <View style={styles.tags}>
           {exhibition.tags.map((t) => (
             <Chip key={t} label={`#${t}`} onPress={() => router.push({ pathname: '/search', params: { q: t } })} />
@@ -76,6 +82,8 @@ const styles = StyleSheet.create({
   closed: { marginTop: 8, color: colors.muted, fontWeight: '600' },
   title: { fontFamily: fonts.serif, fontSize: 28, fontWeight: '700', color: colors.ink, marginTop: 6 },
   venue: { color: colors.muted, marginTop: 4, fontSize: 15 },
+  source: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 10, alignSelf: 'flex-start' },
+  sourceText: { color: colors.iris700, fontWeight: '700', fontSize: 14 },
   blurb: { color: colors.ink, marginTop: 12, fontSize: 15, lineHeight: 22 },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 14 },
   actions: { flexDirection: 'row', gap: 10, marginTop: 18 },

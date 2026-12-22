@@ -1,3 +1,4 @@
+import { afArtworks, afExhibitions, afVenues } from './artforum';
 import { Artwork, Exhibition, Venue } from './types';
 
 // The built-in show catalog. Most artworks are public-domain paintings with images bundled in
@@ -116,3 +117,9 @@ export const ourPicks: { exhibitionId: string; label: string; note: string }[] =
 
 /** Shown first on Log a visit, in this order. Closed shows stay up for a week as "Just closed". */
 export const logHighlights = ['e_munch_love', 'e_munch_life', 'e_louvre_paintings', 'e_louvre_french', 'e_louvre_sculpture', 'e_krasner_pollock', 'e_bacon_dekooning'];
+
+// Current New York, Los Angeles and San Francisco gallery and museum shows from Artforum's Artguide
+// (refresh with `python3 tools/artforum_pull.py`).
+venues.push(...afVenues);
+artworks.push(...afArtworks);
+exhibitions.push(...afExhibitions);

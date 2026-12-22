@@ -71,6 +71,8 @@ export interface Exhibition {
   userAdded?: boolean;
   /** A temporary show whose run dates haven't been entered yet (not a permanent collection). */
   datesPending?: boolean;
+  /** Where the listing came from (e.g. its Artforum Artguide page). */
+  source?: string;
 }
 
 /** A photo the user took or picked, shown instead of the collection image. */
