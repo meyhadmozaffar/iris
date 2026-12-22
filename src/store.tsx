@@ -25,6 +25,7 @@ import { usePostSources } from './hooks/usePostSources';
 import type { PostScope } from './firebase/postQueries';
 import { PHOTO_STORE, PHOTO_UPLOADS } from './config';
 import { artworks, exhibitions, venues } from './data/seed';
+import { isReactionKey } from './data/reactions';
 import { Artwork, Comment, Exhibition, Post, PostPhoto, ReactionKey, REACTIONS, User, UserPhoto, Venue, Verdict } from './data/types';
 import { auth, db } from './firebase';
 import { deletePhoto, deletePhotos, isLocalPhoto, uploadPhoto } from './firebase/photos';
@@ -162,11 +163,11 @@ const UNDO_WINDOW_MS = 8000;
 export const HANDLE_PATTERN = /^[a-z0-9._]{3,20}$/;
 export const normalizeHandle = (h: string) => h.trim().replace(/^@/, '').toLowerCase();
 
-const emptyCounts = (): Record<ReactionKey, number> => Object.fromEntries(REACTIONS.map((r) => [r.key, 0])) as Record<ReactionKey, number>;
+const emptyCounts = (): Record<string, number> => Object.fromEntries(REACTIONS.map((r) => [r.key, 0]));
 
 function fromDoc(id: string, d: PostDoc, me: string, comments: Comment[]): Post {
   const reactions = emptyCounts();
-  for (const r of Object.values(d.reactions ?? {})) if (r?.key in reactions) reactions[r.key] += 1;
+  for (const r of Object.values(d.reactions ?? {})) if (isReactionKey(r?.key)) reactions[r.key] = (reactions[r.key] ?? 0) + 1;
   return { ...d, id, comments, tags: d.tags ?? [], reactions, myReaction: d.reactions?.[me]?.key, reactedBy: d.reactions ?? {} };
 }
 

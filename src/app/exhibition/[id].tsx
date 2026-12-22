@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { CityStamp } from '../../components/ArtEmoji';
 import { ArtImage } from '../../components/ArtImage';
 import { ClosingSoonBadge } from '../../components/ClosingSoon';
 import { PostCard } from '../../components/PostCard';
@@ -39,9 +40,12 @@ export default function ExhibitionDetail() {
         <ClosingSoonBadge exhibition={exhibition} style={{ marginTop: 8 }} />
         {isClosed(exhibition) && <Text style={styles.closed}>This show has closed. You can still log a visit.</Text>}
         <Text style={styles.title}>{exhibition.title}</Text>
-        <Text style={styles.venue}>
-          {venue.name}, {venue.city}
-        </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <CityStamp city={venue.city} size={22} />
+          <Text style={[styles.venue, { flexShrink: 1 }]}>
+            {venue.name}, {venue.city}
+          </Text>
+        </View>
         <Text style={styles.blurb}>{exhibition.blurb}</Text>
         <View style={styles.tags}>
           {exhibition.tags.map((t) => (

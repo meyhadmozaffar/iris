@@ -4,6 +4,7 @@ import { useHeaderHeight } from 'expo-router/react-navigation';
 import { ComponentRef, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { CityStamp, cityStampFor } from '../../components/ArtEmoji';
 import { ArtImage, postAspect } from '../../components/ArtImage';
 import { ReactionBar } from '../../components/PostCard';
 import { useToast } from '../../components/Toast';
@@ -105,7 +106,7 @@ export default function PostDetail() {
             {work.year ? `, ${work.year}` : ''}
           </Text>
           <Pressable onPress={() => router.push(`/exhibition/${exhibition.id}`)} style={styles.exRow}>
-            <Ionicons name="location-outline" size={16} color={colors.iris700} />
+            {cityStampFor(venue.city) && !post.venueName ? <CityStamp city={venue.city} size={18} /> : <Ionicons name="location-outline" size={16} color={colors.iris700} />}
             <Text style={styles.exText}>
               {postShowTitle(post)} · {post.venueName ? post.venueName : `${venue.name}, ${venue.city}`}
             </Text>

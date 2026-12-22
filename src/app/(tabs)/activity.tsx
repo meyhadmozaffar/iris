@@ -6,7 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ArtImage } from '../../components/ArtImage';
 import { Avatar } from '../../components/ui';
-import { REACTIONS, User } from '../../data/types';
+import { reactionText } from '../../data/reactions';
+import { User } from '../../data/types';
 import { closingLabel } from '../../components/ClosingSoon';
 import { artworkById, exhibitionById, isClosingSoon, postShowTitle, postWork, timeAgo, userOf, useStore, venueById } from '../../store';
 import { colors, fonts, radius } from '../../theme';
@@ -28,7 +29,6 @@ export default function Activity() {
   const items = useMemo(() => {
     const list: Item[] = [];
     const mine = posts.filter((p) => p.userId === me);
-    const emoji = Object.fromEntries(REACTIONS.map((r) => [r.key, r.emoji]));
 
     for (const f of follows.filter((f) => f.followee === me)) {
       list.push({ id: `f_${f.follower}`, createdAt: f.createdAt, user: userOf(f.follower), text: 'started following you', href: `/user/${f.follower}` });
@@ -45,7 +45,7 @@ export default function Activity() {
       }
       for (const [uid, r] of Object.entries(post.reactedBy ?? {})) {
         if (uid === me) continue;
-        list.push({ id: `r_${post.id}_${uid}`, createdAt: r.at, user: userOf(uid), text: `reacted ${emoji[r.key] ?? ''} to ${work}`, artworkId: post.artworkId, href: `/post/${post.id}` });
+        list.push({ id: `r_${post.id}_${uid}`, createdAt: r.at, user: userOf(uid), text: r.key.startsWith('art:') ? `reacted with ${reactionText(r.key)} to ${work}` : `reacted ${reactionText(r.key)} to ${work}`, artworkId: post.artworkId, href: `/post/${post.id}` });
       }
     }
 
