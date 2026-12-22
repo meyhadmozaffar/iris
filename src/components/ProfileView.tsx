@@ -11,7 +11,6 @@ import { ArtImage } from './ArtImage';
 import { GalleryGrid, GalleryWall } from './GalleryWall';
 import { ProfileBanner } from './ProfileBanner';
 import { useToast } from './Toast';
-import { InviteButton } from './InviteButton';
 import { Avatar, Segmented } from './ui';
 
 type View_ = 'wall' | 'grid' | 'want';
@@ -72,7 +71,9 @@ export function ProfileView({ userId, onBack }: { userId: string; onBack?: () =>
             <Pressable onPress={() => router.push('/edit-profile')} style={styles.editProfile} accessibilityRole="button">
               <Text style={styles.editProfileText}>Edit profile</Text>
             </Pressable>
-            <InviteButton compact />
+            <Pressable onPress={() => router.push('/friends')} style={styles.editProfile} accessibilityRole="button" accessibilityLabel="Find friends">
+              <Text style={styles.editProfileText}><Ionicons name="person-add-outline" size={14} /> Find friends</Text>
+            </Pressable>
           </View>
         )}
         {!isMe && (
@@ -159,16 +160,23 @@ export function ProfileView({ userId, onBack }: { userId: string; onBack?: () =>
             [cities, cities === 1 ? 'city' : 'cities'],
           ],
           [
-            [followers.toLocaleString(), followers === 1 ? 'follower' : 'followers'],
-            [followingCount, 'following'],
+            [followers.toLocaleString(), followers === 1 ? 'follower' : 'followers', 'followers'],
+            [followingCount, 'following', 'following'],
           ],
         ].map((line, li) => (
           <Text key={li} style={styles.statsLine}>
-            {line.map(([n, label], i) => (
+            {line.map(([n, label, tab], i) => (
               <Text key={String(label)}>
                 {i > 0 && <Text style={styles.statSep}>{'  ·  '}</Text>}
-                <Text style={styles.statN}>{n}</Text>
-                {`\u00a0${label}`}
+                {/* Followers and following open the list of people, like Instagram. */}
+                <Text
+                  onPress={tab ? () => router.push({ pathname: '/connections/[id]', params: { id: userId, tab: String(tab) } }) : undefined}
+                  accessibilityRole={tab ? 'link' : undefined}
+                  style={tab ? styles.statLink : undefined}
+                >
+                  <Text style={styles.statN}>{n}</Text>
+                  {`\u00a0${label}`}
+                </Text>
               </Text>
             ))}
           </Text>
@@ -200,6 +208,7 @@ const styles = StyleSheet.create({
   badgeHint: { fontSize: 11, color: colors.muted, marginTop: 2 },
   statsBlock: { marginTop: 20, paddingHorizontal: 16, gap: 2 },
   statsLine: { color: colors.muted, fontSize: 14, lineHeight: 22, textAlign: 'center' },
+  statLink: { textDecorationLine: 'underline', textDecorationColor: colors.iris300 },
   statN: { color: colors.ink, fontWeight: '800' },
   statSep: { color: colors.iris300 },
   wantRow: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.white, padding: 10, borderRadius: radius.md, marginBottom: 10, borderWidth: 1, borderColor: colors.line },

@@ -6,6 +6,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AccountForm } from '../components/AccountForm';
+import { BackButton } from '../components/BackButton';
 import { auth } from '../firebase';
 import { ToastProvider, useToast } from '../components/Toast';
 import { StoreProvider, useStore } from '../store';
@@ -96,15 +97,19 @@ export default function RootLayout() {
               headerShadowVisible: false,
               contentStyle: { backgroundColor: colors.iris50 },
               headerBackTitle: 'Back',
+              // One Back button, top left, on every page outside the main tabs.
+              headerLeft: () => <BackButton />,
             }}
           >
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-            <Stack.Screen name="onboarding" options={{ title: '', headerBackVisible: false, gestureEnabled: false }} />
+            <Stack.Screen name="onboarding" options={{ title: '', headerBackVisible: false, headerLeft: () => null, gestureEnabled: false }} />
             <Stack.Screen name="edit-profile" options={{ title: 'Edit profile', presentation: 'modal' }} />
             <Stack.Screen name="post/[id]" options={{ title: 'Post' }} />
             <Stack.Screen name="exhibition/[id]" options={{ title: 'Exhibition' }} />
             <Stack.Screen name="user/[id]" options={{ headerShown: false }} />
             <Stack.Screen name="feed/friends" options={{ title: 'From friends' }} />
+            <Stack.Screen name="friends" options={{ title: 'Find friends' }} />
+            <Stack.Screen name="connections/[id]" options={{ title: '' }} />
             <Stack.Screen name="browse/[row]" options={{ title: '' }} />
             <Stack.Screen name="edit/[id]" options={{ title: 'Edit visit', presentation: 'modal' }} />
             <Stack.Screen name="settings" options={{ title: 'Settings' }} />
