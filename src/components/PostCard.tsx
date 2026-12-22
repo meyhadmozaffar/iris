@@ -18,8 +18,8 @@ export function ReactionBar({ post, compact }: { post: Post; compact?: boolean }
       {REACTIONS.map(({ key, emoji }) => {
         const count = post.reactions[key];
         const mine = post.myReaction === key;
-        // The heart is always offered, so a brand-new post still has a one-tap reaction.
-        if (!expanded && !count && !mine && key !== 'heart') return null;
+        // Collapsed, show only reactions people actually left, so nothing looks picked that wasn't.
+        if (!expanded && !count && !mine) return null;
         return (
           <Pressable key={key} onPress={() => toggleReaction(post.id, key)} style={[styles.reaction, mine && styles.reactionMine]} accessibilityLabel={`React ${key}`} accessibilityState={{ selected: mine }}>
             <Text style={styles.reactionEmoji}>{emoji}</Text>
@@ -28,8 +28,9 @@ export function ReactionBar({ post, compact }: { post: Post; compact?: boolean }
         );
       })}
       {!expanded && hidden && (
-        <Pressable onPress={() => setExpanded(true)} style={styles.reaction} accessibilityLabel="More reactions">
-          <Ionicons name="add" size={16} color={colors.iris700} />
+        <Pressable onPress={() => setExpanded(true)} style={styles.reaction} accessibilityLabel={post.myReaction ? 'More reactions' : 'Add a reaction'}>
+          <Ionicons name="happy-outline" size={16} color={colors.iris700} />
+          <Ionicons name="add" size={12} color={colors.iris700} />
         </Pressable>
       )}
     </View>

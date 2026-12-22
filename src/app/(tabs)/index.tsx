@@ -11,7 +11,7 @@ import { ReasonChips } from '../../components/ReasonChips';
 import { InviteButton } from '../../components/InviteButton';
 import { Avatar } from '../../components/ui';
 import { ourPicks } from '../../data/seed';
-import { Post, VERDICTS } from '../../data/types';
+import { Post, REACTIONS, VERDICTS } from '../../data/types';
 import { db } from '../../firebase';
 import { buildFeatured, FeaturedItem, formatDistance } from '../../featured';
 import { useToggleWant } from '../../hooks/useActions';
@@ -49,6 +49,8 @@ function FriendTile({ post }: { post: Post }) {
   const work = postWork(post);
   const verdict = VERDICTS.find((v) => v.key === post.verdict);
   const reactions = Object.values(post.reactions).reduce((a, b) => a + b, 0);
+  // The emojis people actually picked, most used first.
+  const reactionEmojis = REACTIONS.filter(({ key }) => post.reactions[key] > 0).sort((a, b) => post.reactions[b.key] - post.reactions[a.key]).slice(0, 3).map(({ emoji }) => emoji).join('');
   const exhibition = exhibitionById[post.exhibitionId];
   const first = user.name.split(' ')[0];
   const action = post.status === 'want' ? 'wants to see' : 'saw';
@@ -81,7 +83,7 @@ function FriendTile({ post }: { post: Post }) {
         {post.status === 'want' ? (
           <Ionicons name="bookmark-outline" size={14} color={colors.iris800} />
         ) : verdict && <Text style={styles.friendStat}>{verdict.emoji}</Text>}
-        <Text style={styles.friendStat}><Ionicons name="happy-outline" size={13} /> {compactCount(reactions)}</Text>
+        <Text style={styles.friendStat}>{reactionEmojis || <Ionicons name="happy-outline" size={13} />} {compactCount(reactions)}</Text>
         <Text style={styles.friendStat}><Ionicons name="chatbubble-outline" size={13} /> {compactCount(post.comments.length)}</Text>
         <Text style={[styles.friendStat, styles.friendTime]}>{timeAgo(post.createdAt)}</Text>
       </View>
