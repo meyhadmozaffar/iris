@@ -1,14 +1,10 @@
-import { Link, router, useLocalSearchParams } from 'expo-router';
+import { Link, useLocalSearchParams } from 'expo-router';
 import { Text, View } from 'react-native';
 
+import { goBackOrHome } from '../../components/BackButton';
 import { ProfileView } from '../../components/ProfileView';
 import { userById, useStore } from '../../store';
 import { colors } from '../../theme';
-
-function leaveProfile() {
-  if (router.canGoBack()) router.back();
-  else router.replace('/');
-}
 
 export default function UserProfile() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -22,5 +18,5 @@ export default function UserProfile() {
       </View>
     );
   }
-  return <ProfileView userId={id} onBack={leaveProfile} />;
+  return <ProfileView userId={id} onBack={goBackOrHome} />;
 }

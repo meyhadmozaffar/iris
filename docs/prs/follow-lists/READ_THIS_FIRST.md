@@ -1,4 +1,4 @@
-# Followers, following and Find friends
+# Followers, following, Find friends and a Back button
 
 ## What changed
 
@@ -23,6 +23,11 @@ You can reach it from:
 - your profile: a new **Find friends** button next to Edit profile (it replaces the Invite button there; inviting is on the Find friends screen);
 - Search: **See all** next to the "Find friends" heading. Search now shows 3 suggestions instead of 8, to keep that page short.
 
+**3. A Back button in the top-left corner of every page except the main tabs.**
+Home, Search, Log a visit, Activity and Profile have no Back button. Every other page now has a **‹ Back** button in the top-left corner, including a post, a show, someone's profile, Settings, Find friends, the followers lists, and the Edit profile / Edit visit pop-ups.
+- It goes back to the page you came from.
+- If there's nowhere to go back to (for example, you opened a shared link or refreshed the page), it takes you Home instead of leaving you stuck. Before, those pages had no way back.
+
 ## Example
 
 Alice is followed by Ben and Cara, and follows Ben.
@@ -30,7 +35,7 @@ Alice is followed by Ben and Cara, and follows Ben.
 - She taps **Follow** next to Cara, and Cara is now a friend.
 - Dave follows Cara, then taps **Find friends** on Home. He sees Alice under **Friends of friends**, "Followed by Cara".
 
-Screenshots from the test: [followers list](followers.png) · [Find friends](find-friends.png)
+Screenshots from the test: [followers list](followers.png) · [Find friends](find-friends.png) · [Back button](back-button.png)
 
 ## How to try it
 
@@ -38,6 +43,7 @@ Screenshots from the test: [followers list](followers.png) · [Find friends](fin
 2. Switch to the **following** tab and back.
 3. Open a friend's profile and tap their counts.
 4. Tap **Find friends** on your profile and follow someone from the list.
+5. Tap **‹ Back** in the top-left corner. You should land on your profile again.
 
 ## What I checked
 
@@ -49,6 +55,10 @@ Screenshots from the test: [followers list](followers.png) · [Find friends](fin
   - the Friends of friends suggestion;
   - all three ways into Find friends.
   No errors.
+- The Back button test opens every page directly from a link:
+  - the five main tabs have no Back button;
+  - every other page (11 of them) has exactly one, and it goes Home;
+  - going Search → Find friends → Back returns to Search.
 - The earlier tests (sign-up, posting, typing) still pass.
 - No database or rules changes are needed: Iris already loads follows.
 
