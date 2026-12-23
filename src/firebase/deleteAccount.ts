@@ -55,6 +55,29 @@ export async function deleteMemberData(db: Firestore, uid: string) {
     if (changed) await batch.commit();
   });
 
+  // Plans: delete the ones they host, and take them off everyone else's (answers, votes, suggestions, invites).
+  const plans = collection(db, 'plans');
+  const hosted = owned('plans', 'hostId');
+  const answered = (['going', 'maybe', 'declined'] as const).map((f) => query(plans, where(f, 'array-contains', uid)));
+  const invitedTo = query(plans, where('invited', 'array-contains', uid));
+  await scan(hosted, remove);
+  // Votes and suggestions only come from people who are invited or answered, so these queries find them all.
+  for (const source of [...answered, invitedTo]) {
+    await scan(source, async (rows) => {
+      const batch = writeBatch(db);
+      for (const row of rows) {
+        batch.update(row.ref, 'going', arrayRemove(uid), 'maybe', arrayRemove(uid), 'declined', arrayRemove(uid),
+          new FieldPath('votes', uid), deleteField(), new FieldPath('suggestions', uid), deleteField());
+      }
+      await batch.commit();
+    });
+  }
+  await scan(invitedTo, async (rows) => {
+    const batch = writeBatch(db);
+    for (const row of rows) batch.update(row.ref, { invited: arrayRemove(uid) });
+    await batch.commit();
+  });
+
   const tagged = query(posts, where('withUserIds', 'array-contains', uid));
   await scan(tagged, async (rows) => {
     const batch = writeBatch(db);
@@ -76,7 +99,7 @@ export async function deleteMemberData(db: Firestore, uid: string) {
   await scan(comments, async (rows) => {
     if (rows.some(related)) incomplete();
   });
-  for (const source of [...follows, photos, tagged]) {
+  for (const source of [...follows, photos, tagged, hosted, ...answered, invitedTo]) {
     if (!(await getDocsFromServer(query(source, limit(1)))).empty) incomplete();
   }
 

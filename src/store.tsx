@@ -271,7 +271,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         (snap) => {
           snap.docs.forEach((d) => {
             const { exhibition, artwork, venue } = d.data() as { exhibition: Exhibition; artwork: Artwork; venue?: Venue };
-            registerShow({ exhibition, artwork, venue: venue ?? undefined });
+            // Skip a record that's missing its show or artwork rather than breaking the whole list.
+            if (exhibition?.id && artwork?.id) registerShow({ exhibition, artwork, venue: venue ?? undefined });
           });
           setCatalog([...exhibitions]);
         },

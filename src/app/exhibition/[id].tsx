@@ -1,12 +1,15 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ArtImage } from '../../components/ArtImage';
 import { ClosingSoonBadge } from '../../components/ClosingSoon';
+import { FriendsWhoWant, PlanCard, PlanSheet } from '../../components/Plans';
 import { PostCard } from '../../components/PostCard';
 import { Chip } from '../../components/ui';
 import { useToggleWant } from '../../hooks/useActions';
+import { usePlans } from '../../plans';
 import { artworkById, exhibitionById, exhibitionDates, isClosed, usePostScope, useStore, venueById } from '../../store';
 import { colors, fonts, radius } from '../../theme';
 
@@ -15,12 +18,15 @@ export default function ExhibitionDetail() {
   const { posts, users, wantToSee } = useStore();
   usePostScope('exhibition', id);
   const toggleWant = useToggleWant();
+  const { plans } = usePlans();
+  const [planning, setPlanning] = useState(false);
   const exhibition = exhibitionById[id];
   if (!exhibition) return <Text style={{ padding: 40 }}>Exhibition not found.</Text>;
 
   const venue = venueById[exhibition.venueId];
   const related = posts.filter((p) => p.exhibitionId === id);
   const saved = wantToSee.has(id);
+  const showPlans = plans.filter((p) => p.exhibitionId === id);
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.iris50 }} contentContainerStyle={{ paddingBottom: 30 }}>
@@ -66,6 +72,22 @@ export default function ExhibitionDetail() {
             <Text style={[styles.btnText, { color: colors.iris950 }]}>Log a visit</Text>
           </Pressable>
         </View>
+        <FriendsWhoWant exhibitionId={id} />
+
+        {!isClosed(exhibition) && (
+          <>
+            <View style={styles.sectionRow}>
+              <Text style={[styles.section, { marginTop: 0, marginBottom: 0 }]}>Plans</Text>
+              <Pressable onPress={() => setPlanning(true)} style={styles.planBtn} accessibilityRole="button">
+                <Ionicons name="calendar-outline" size={15} color={colors.iris700} />
+                <Text style={styles.planBtnText}>Plan a visit</Text>
+              </Pressable>
+            </View>
+            {showPlans.map((p) => <PlanCard key={p.id} plan={p} />)}
+            {showPlans.length === 0 && <Text style={styles.empty}>No plans yet. Pick a day and invite friends who want to go.</Text>}
+            {planning && <PlanSheet exhibitionId={id} visible onClose={() => setPlanning(false)} />}
+          </>
+        )}
 
         <Text style={styles.section}>Visits ({related.length})</Text>
         {related.map((p) => (
@@ -90,5 +112,9 @@ const styles = StyleSheet.create({
   btn: { flex: 1, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', paddingVertical: 12, borderRadius: radius.pill, borderWidth: 1.5, borderColor: colors.iris700 },
   btnOn: { backgroundColor: colors.iris700 },
   btnText: { fontWeight: '800', color: colors.iris700 },
+  sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 28, marginBottom: 12 },
+  planBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, borderWidth: 1.5, borderColor: colors.iris700, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 6 },
+  planBtnText: { color: colors.iris700, fontWeight: '800', fontSize: 13 },
+  empty: { color: colors.muted, fontSize: 14 },
   section: { fontFamily: fonts.serif, fontSize: 20, fontWeight: '700', color: colors.ink, marginTop: 28, marginBottom: 12 },
 });
