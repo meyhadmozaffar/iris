@@ -49,6 +49,12 @@
         }
       ],
       [
+        "expo-calendar",
+        {
+          "calendarPermission": "Iris adds the visits you plan with friends to your calendar and keeps them up to date."
+        }
+      ],
+      [
         "expo-image-picker",
         {
           "microphonePermission": false,

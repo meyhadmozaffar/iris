@@ -106,9 +106,10 @@ service cloud.firestore {
     // (only themselves); an invited member may drop their own invitation.
     match /plans/{planId} {
       function validPlan(d) {
-        return d.keys().hasOnly(['hostId', 'exhibitionId', 'date', 'note', 'invited', 'going', 'createdAt'])
+        return d.keys().hasOnly(['hostId', 'exhibitionId', 'date', 'time', 'note', 'invited', 'going', 'createdAt'])
           && d.hostId is string && d.exhibitionId is string
           && d.date is string && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && (!('time' in d) || (d.time is string && d.time.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')))
           && d.note is string && d.note.size() <= 200
           && d.invited is list && d.invited.size() <= 50
           && d.going is list && d.going.size() <= 100 && d.hostId in d.going

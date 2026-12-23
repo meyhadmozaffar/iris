@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArtImage } from '../../components/ArtImage';
 import { Avatar } from '../../components/ui';
 import { REACTIONS, User } from '../../data/types';
-import { planDayLabel, usePlans } from '../../plans';
+import { planWhen, usePlans } from '../../plans';
 import { closingLabel } from '../../components/ClosingSoon';
 import { artworkById, exhibitionById, isClosingSoon, postShowTitle, postWork, timeAgo, userOf, useStore, venueById } from '../../store';
 import { colors, fonts, radius } from '../../theme';
@@ -55,7 +55,7 @@ export default function Activity() {
     for (const plan of plans) {
       const ex = exhibitionById[plan.exhibitionId];
       if (!ex) continue;
-      const when = planDayLabel(plan.date);
+      const when = planWhen(plan);
       if (plan.hostId !== me && plan.invited.includes(me) && !plan.going.includes(me)) {
         list.push({ id: `pi_${plan.id}`, createdAt: plan.createdAt, user: userOf(plan.hostId), text: `invited you to see ${ex.title} (${when})`, artworkId: ex.artworkIds[0], href: `/exhibition/${ex.id}` });
       }
