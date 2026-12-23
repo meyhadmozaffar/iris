@@ -41,6 +41,8 @@ interface Plans {
   plans: Plan[];
   /** Any plan by id, including ones you reached through a shared link. */
   planById: (id: string) => Plan | undefined;
+  /** Plans you went to (answered Going, time set) in the last week, newest first: for the "Log your visit" reminder. */
+  recent: Plan[];
   loaded: boolean;
   createPlan: (input: PlanInput & { exhibitionId: string }) => Promise<string>;
   /** The host changes the time (or options), note or who's invited. */
@@ -75,6 +77,7 @@ export function planDayLabel(date: string) {
   const diff = Math.round((new Date(y, m - 1, d).getTime() - new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime()) / 86400000);
   if (diff === 0) return 'Today';
   if (diff === 1) return 'Tomorrow';
+  if (diff === -1) return 'Yesterday';
   return day.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 }
 
@@ -150,6 +153,14 @@ export function PlansProvider({ children }: { children: ReactNode }) {
       .filter((p) => lastDay(p) >= today && (p.hostId === me || rsvpOf(p, me) || p.invited.includes(me) || following.has(p.hostId)))
       .sort((a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt));
   }, [all, me, following]);
+  const recent = useMemo(() => {
+    const today = dayKey();
+    const [y, m, d] = today.split('-').map(Number);
+    const weekAgo = dayKey(new Date(y, m - 1, d - 7));
+    return all
+      .filter((p) => !undecided(p) && rsvpOf(p, me) === 'going' && p.date <= today && p.date >= weekAgo)
+      .sort((a, b) => b.date.localeCompare(a.date));
+  }, [all, me]);
   const byId = useMemo(() => new Map(all.map((p) => [p.id, p])), [all]);
   const planById = useCallback((id: string) => byId.get(id), [byId]);
 
@@ -201,8 +212,8 @@ export function PlansProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ plans, planById, loaded, createPlan, updatePlan, choose, setRsvp, vote, suggest, cancelPlan }),
-    [plans, planById, loaded, createPlan, updatePlan, choose, setRsvp, vote, suggest, cancelPlan],
+    () => ({ plans, planById, recent, loaded, createPlan, updatePlan, choose, setRsvp, vote, suggest, cancelPlan }),
+    [plans, planById, recent, loaded, createPlan, updatePlan, choose, setRsvp, vote, suggest, cancelPlan],
   );
   return <PlansContext.Provider value={value}>{children}</PlansContext.Provider>;
 }

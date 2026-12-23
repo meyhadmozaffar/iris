@@ -10,7 +10,7 @@ import { PHOTO_UPLOADS } from '../config';
 import { haptics } from '../feedback';
 import { useLogDraft } from '../hooks/useLogDraft';
 import { useUndoableText } from '../hooks/useUndoableText';
-import { artworkById, exhibitionById, startOfDay, timeAgo, useStore, venueById } from '../store';
+import { artworkById, exhibitionById, startOfDay, timeAgo, userById, useStore, venueById } from '../store';
 import { colors, fonts, noWebOutline, radius } from '../theme';
 import { ArtImage } from './ArtImage';
 import { CompanionPicker } from './CompanionPicker';
@@ -28,7 +28,14 @@ export const REVIEW_LIMIT = 280;
  * posts when `editing` is set. Want to see is just the show, its photo, and tags; a visit adds
  * show title, location, photos, date, a heart, a review with undo / redo, and companions.
  */
-export function LogForm({ editing, initialExhibitionId }: { editing?: Post; initialExhibitionId?: string }) {
+/** "2026-12-24" → that day at local midnight. */
+const fromDayKey = (day: string) => {
+  const [y, m, d] = day.split('-').map(Number);
+  return new Date(y, m - 1, d);
+};
+const validDay = (day?: string) => !!day && /^\d{4}-\d{2}-\d{2}$/.test(day);
+
+export function LogForm({ editing, initialExhibitionId, initialVisitedOn, initialWith }: { editing?: Post; initialExhibitionId?: string; initialVisitedOn?: string; initialWith?: string }) {
   const insets = useSafeAreaInsets();
   const { posts, me, wantToSee, addPost, updatePost, removePost, setWant } = useStore();
   const toast = useToast();
@@ -45,8 +52,11 @@ export function LogForm({ editing, initialExhibitionId }: { editing?: Post; init
   // undefined = follow the chosen artwork; a string = what the user typed.
   const [artworkTitle, setArtworkTitle] = useState<string | undefined>(editing?.artworkTitle);
   const [artistName, setArtistName] = useState<string | undefined>(editing?.artistName);
-  const [visitedAt, setVisitedAt] = useState(() => startOfDay(new Date(editing?.visitedAt ?? editing?.createdAt ?? Date.now())));
-  const [withUserIds, setWithUserIds] = useState<string[]>(editing?.withUserIds ?? []);
+  // Coming from a plan's "Log your visit": the show, the day and who went are filled in.
+  const fromPlan = !editing && validDay(initialVisitedOn);
+  const planWith = (initialWith ?? '').split(',').filter((id) => id && userById[id] && id !== me);
+  const [visitedAt, setVisitedAt] = useState(() => (fromPlan ? fromDayKey(initialVisitedOn!) : startOfDay(new Date(editing?.visitedAt ?? editing?.createdAt ?? Date.now()))));
+  const [withUserIds, setWithUserIds] = useState<string[]>(editing?.withUserIds ?? (fromPlan ? planWith : []));
 
   // Picking a show fills in its title and venue. Anything typed over them stays when the show changes.
   const autoFilled = useRef({ title: '', venue: '' });
@@ -72,6 +82,8 @@ export function LogForm({ editing, initialExhibitionId }: { editing?: Post; init
   const [draftNotice, setDraftNotice] = useState<string | undefined>();
 
   const draft = useLogDraft(!editing, (d) => {
+    // A draft for another show doesn't replace a visit started from a plan.
+    if (fromPlan && d.exhibitionId !== initialExhibitionId) return;
     // A draft can outlive the show it points at (e.g. a user-added show that wasn't saved), so check it still exists.
     const showStillListed = !!d.exhibitionId && !!exhibitionById[d.exhibitionId];
     setStatus(d.status);
@@ -95,10 +107,16 @@ export function LogForm({ editing, initialExhibitionId }: { editing?: Post; init
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status, exhibitionId, artworkId, loved, review.value, tags, visitedAt, withUserIds, photos, showTitle, venueName, artworkTitle, artistName]);
 
-  const [lastInitialId, setLastInitialId] = useState(initialExhibitionId);
-  if (initialExhibitionId !== lastInitialId) {
-    setLastInitialId(initialExhibitionId);
+  const initialKey = [initialExhibitionId, initialVisitedOn, initialWith].join('|');
+  const [lastInitial, setLastInitial] = useState(initialKey);
+  if (initialKey !== lastInitial) {
+    setLastInitial(initialKey);
     if (initialExhibitionId && !editing) setExhibitionId(initialExhibitionId);
+    if (fromPlan) {
+      setStatus('seen');
+      setVisitedAt(fromDayKey(initialVisitedOn!));
+      setWithUserIds(planWith);
+    }
   }
 
   const exhibition = exhibitionId ? exhibitionById[exhibitionId] : undefined;
