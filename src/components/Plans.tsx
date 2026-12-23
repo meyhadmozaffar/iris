@@ -1,10 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { ReactNode, useMemo, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Linking, Modal, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { DAY_PARTS, DayPart, googleCalendarUrl, isDayPart, planIcs, planUrl, slotLabel, timeLabel } from '../calendar';
+import { DAY_PARTS, DayPart, googleCalendarUrl, isDayPart, planIcs, planTimes, planUrl, slotLabel, timeLabel } from '../calendar';
 import { addPlanToDevice, deviceCalendar, removePlanFromDevice, useSyncedPlanIds } from '../calendarDevice';
 import { haptics } from '../feedback';
 import { dayKey, Plan, planDayLabel, planWhen, Rsvp, rsvpOf, Slot, undecided, usePlans } from '../plans';
@@ -186,6 +187,87 @@ function answersLine(plan: Plan, me: string) {
 }
 
 /** One plan: when, host and note, options to vote on, answers, suggestions, and actions. */
+const DISMISSED_KEY = 'iris.logReminders.v1';
+
+/**
+ * Group visits that have ended (you were going, the time has passed, within the last week)
+ * and that you haven't logged or dismissed yet.
+ */
+export function usePlansToLog() {
+  const { me, posts } = useStore();
+  const { recent } = usePlans();
+  const [dismissed, setDismissed] = useState<string[] | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    AsyncStorage.getItem(DISMISSED_KEY)
+      .then((raw) => setDismissed(raw ? (JSON.parse(raw) as string[]) : []))
+      .catch(() => setDismissed([]));
+    // Re-check every minute so the reminder appears once the visit's time is over.
+    const timer = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
+  const toLog = useMemo(() => {
+    if (!dismissed) return [];
+    return recent.filter((plan) => {
+      const { start, end } = planTimes(plan);
+      if (end.getTime() > now || dismissed.includes(plan.id)) return false;
+      const dayStart = new Date(start.getFullYear(), start.getMonth(), start.getDate()).getTime();
+      // Already logged: a visit to this show dated on or after the plan's day.
+      return !posts.some((p) => p.userId === me && p.status === 'seen' && p.exhibitionId === plan.exhibitionId && new Date(p.visitedAt ?? p.createdAt).getTime() >= dayStart);
+    });
+  }, [recent, dismissed, now, posts, me]);
+  const dismiss = useCallback((id: string) => {
+    setDismissed((d) => {
+      const next = [...(d ?? []).filter((x) => x !== id), id].slice(-100);
+      AsyncStorage.setItem(DISMISSED_KEY, JSON.stringify(next)).catch(() => {});
+      return next;
+    });
+  }, []);
+  return { toLog, dismiss };
+}
+
+/** Home's nudge after a group visit: looks like a plan card, with "Log your visit" instead of answers. */
+export function LogReminderCard({ plan, onDismiss }: { plan: Plan; onDismiss: () => void }) {
+  const { me } = useStore();
+  const exhibition = exhibitionById[plan.exhibitionId];
+  const others = plan.going.filter((id) => id !== me && (userById[id] || id === plan.hostId));
+  if (!exhibition) return null;
+  const log = () => {
+    haptics.tap();
+    router.push({ pathname: '/log', params: { exhibitionId: exhibition.id, visitedOn: plan.date, with: others.join(',') } });
+  };
+  return (
+    <Pressable style={[styles.card, styles.reminder]} onPress={log} accessibilityRole="button" accessibilityLabel={`Log your visit to ${exhibition.title}`}>
+      <View style={styles.cardTop}>
+        <View style={[styles.day, styles.dayDone]}>
+          <Ionicons name="checkmark-circle" size={14} color={colors.goldInk} />
+          <Text style={[styles.dayText, { color: colors.goldInk }]}>{planWhen(plan)}</Text>
+        </View>
+        <Pressable onPress={onDismiss} hitSlop={10} accessibilityRole="button" accessibilityLabel="Dismiss reminder">
+          <Ionicons name="close" size={18} color={colors.muted} />
+        </Pressable>
+      </View>
+      <Text style={styles.cardTitle} numberOfLines={2}>
+        {exhibition.title}
+        <Text style={styles.cardVenue}> · {venueById[exhibition.venueId]?.name}</Text>
+      </Text>
+      <Text style={styles.host}>How was it? Log your visit while it’s fresh.</Text>
+      {others.length > 0 && (
+        <View style={styles.withRow}>
+          <Faces ids={others} size={24} />
+          <Text style={styles.small} numberOfLines={1}>
+            You went with {firstNames(others, me)}
+          </Text>
+        </View>
+      )}
+      <Pressable style={styles.logBtn} onPress={log} accessibilityRole="button" accessibilityLabel="Log your visit">
+        <Ionicons name="checkmark-circle" size={16} color={colors.ink} />
+        <Text style={styles.logBtnText}>Log your visit</Text>
+      </Pressable>
+    </Pressable>
+  );
+}
+
 export function PlanCard({ plan, showTitle }: { plan: Plan; showTitle?: boolean }) {
   const { me } = useStore();
   const { setRsvp, cancelPlan, vote, choose } = usePlans();
@@ -581,6 +663,11 @@ const styles = StyleSheet.create({
   cardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   day: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: colors.iris700, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4 },
   dayOpen: { backgroundColor: colors.iris100 },
+  dayDone: { backgroundColor: colors.beardSoft },
+  reminder: { borderColor: colors.beard, borderWidth: 1.5 },
+  withRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
+  logBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: colors.beard, borderRadius: radius.pill, minHeight: 38, marginTop: 10 },
+  logBtnText: { color: colors.ink, fontWeight: '800', fontSize: 14 },
   dayText: { color: colors.white, fontWeight: '800', fontSize: 13 },
   invited: { color: colors.iris700, fontWeight: '700', fontSize: 12 },
   cardTitle: { fontWeight: '800', color: colors.ink, fontSize: 15, marginTop: 8 },
