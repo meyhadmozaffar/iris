@@ -5,7 +5,7 @@ import { ReactNode, useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ArtImage, ShowImage } from '../../components/ArtImage';
+import { ArtImage } from '../../components/ArtImage';
 import { ClosingSoonBadge, goldFrame } from '../../components/ClosingSoon';
 import { ReasonChips } from '../../components/ReasonChips';
 import { InviteButton } from '../../components/InviteButton';
@@ -99,6 +99,7 @@ function PickTile({ exhibitionId, label, note }: { exhibitionId: string; label: 
   const toggleWant = useToggleWant();
   const exhibition = exhibitionById[exhibitionId];
   const venue = venueById[exhibition.venueId];
+  const artwork = artworkById[exhibition.artworkIds[0]];
   const saved = wantToSee.has(exhibitionId);
   const [logs, setLogs] = useState(0);
   const loadedCount = posts.filter((p) => p.exhibitionId === exhibitionId).length;
@@ -112,7 +113,7 @@ function PickTile({ exhibitionId, label, note }: { exhibitionId: string; label: 
 
   return (
     <Pressable style={[styles.pickTile, shadow, isClosingSoon(exhibition) && goldFrame]} onPress={() => router.push(`/exhibition/${exhibitionId}`)} accessibilityRole="button" accessibilityLabel={`${label}: ${exhibition.title}`}>
-      <ShowImage exhibition={exhibition} style={StyleSheet.absoluteFill} />
+      <ArtImage artwork={artwork} style={StyleSheet.absoluteFill} />
       <View style={styles.pickTop}>
         <View style={styles.label}>
           <Text style={styles.labelText}>{label}</Text>
@@ -154,11 +155,12 @@ function PickTile({ exhibitionId, label, note }: { exhibitionId: string; label: 
 function FeaturedTile({ item }: { item: FeaturedItem }) {
   const { exhibition, km } = item;
   const venue = venueById[exhibition.venueId];
+  const artwork = artworkById[exhibition.artworkIds[0]];
 
   return (
     <Pressable style={[styles.featTile, isClosingSoon(exhibition) && goldFrame]} onPress={() => router.push(`/exhibition/${exhibition.id}`)} accessibilityRole="button" accessibilityLabel={exhibition.title}>
       <View>
-        <ShowImage exhibition={exhibition} style={styles.featArt} />
+        <ArtImage artwork={artwork} style={styles.featArt} />
         <ClosingSoonBadge exhibition={exhibition} style={styles.featBadge} />
       </View>
       <View style={styles.featBody}>

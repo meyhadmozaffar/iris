@@ -1,36 +1,22 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import type { Exhibition } from '../data/types';
 import { logHighlights } from '../data/seed';
-import { NEARBY_KM } from '../featured';
 import { haptics } from '../feedback';
-import { useUserLocation } from '../hooks/useUserLocation';
 import { showHaystack } from '../search';
-import { artworkById, distanceKm, exhibitionById, exhibitionDates, isClosed, isJustClosed, shortArtist, useStore, venueById } from '../store';
+import { artworkById, exhibitionById, exhibitionDates, isClosed, isJustClosed, shortArtist, useStore, venueById } from '../store';
+
 import { colors, fonts, noWebOutline, radius } from '../theme';
 import { AddShowForm } from './AddShowForm';
-import { ShowImage } from './ArtImage';
+import { ArtImage } from './ArtImage';
 
-const NEARBY_SHOWS = 30;
-
-/**
- * Shows near you first (our highlighted shows, then the closest galleries), then highlighted shows elsewhere.
- * Shows that closed this week stay at the end. Capped so the row stays quick with hundreds of listings.
- */
-function loggableShows(exhibitions: Exhibition[], at: { lat: number; lng: number }) {
+/** Highlighted shows first, then everything on view; shows that closed this week stay at the end of their group. */
+function loggableShows(exhibitions: Exhibition[]) {
   const ok = exhibitions.filter((e) => !isClosed(e) || isJustClosed(e));
-  const km = (e: Exhibition) => {
-    const v = venueById[e.venueId];
-    return v.lat == null || v.lng == null ? Infinity : distanceKm(at, v);
-  };
   const rank = (id: string) => (logHighlights.includes(id) ? logHighlights.indexOf(id) : logHighlights.length);
-  const near = ok.filter((e) => km(e) <= NEARBY_KM && !isClosed(e)).sort((a, b) => rank(a.id) - rank(b.id) || km(a) - km(b));
-  const nearIds = new Set(near.map((e) => e.id));
-  const rest = ok.filter((e) => !nearIds.has(e.id)).map((e, i) => ({ e, i }))
-    .sort((a, b) => Number(isClosed(a.e)) - Number(isClosed(b.e)) || rank(a.e.id) - rank(b.e.id) || a.i - b.i).map(({ e }) => e);
-  return [...near, ...rest].slice(0, NEARBY_SHOWS);
+  return ok.map((e, i) => ({ e, i })).sort((a, b) => rank(a.e.id) - rank(b.e.id) || a.i - b.i).map(({ e }) => e);
 }
 
 const artistsOf = (id: string) => [...new Set(exhibitionById[id].artworkIds.map((a) => artworkById[a].artist))].join(', ');
@@ -41,8 +27,6 @@ const artistsOf = (id: string) => [...new Set(exhibitionById[id].artworkIds.map(
  */
 export function ShowPicker({ value, onChange, photoNote }: { value?: string; onChange: (id: string | undefined) => void; photoNote?: string }) {
   const { catalog: exhibitions } = useStore();
-  const { location } = useUserLocation();
-  const suggestions = useMemo(() => loggableShows(exhibitions, location), [exhibitions, location]);
   const [query, setQuery] = useState('');
   const [adding, setAdding] = useState(false);
   const q = query.trim().toLowerCase();
@@ -53,7 +37,7 @@ export function ShowPicker({ value, onChange, photoNote }: { value?: string; onC
     const venue = venueById[e.venueId];
     return (
       <View style={styles.selected}>
-        <ShowImage exhibition={e} style={styles.selectedArt} />
+        <ArtImage artwork={artworkById[e.artworkIds[0]]} style={styles.selectedArt} />
         <View style={styles.selectedBody}>
           <Text style={styles.selectedTitle}>{e.title}</Text>
           <Text style={styles.meta}>
@@ -127,7 +111,7 @@ export function ShowPicker({ value, onChange, photoNote }: { value?: string; onC
             const venue = venueById[e.venueId];
             return (
               <Pressable key={e.id} style={({ pressed }) => [styles.result, pressed && { backgroundColor: colors.iris50 }]} onPress={() => choose(e.id)} accessibilityRole="button">
-                <ShowImage exhibition={e} style={styles.resultArt} />
+                <ArtImage artwork={artworkById[e.artworkIds[0]]} style={styles.resultArt} />
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text style={styles.resultTitle} numberOfLines={1}>
                     {e.title}
@@ -148,10 +132,10 @@ export function ShowPicker({ value, onChange, photoNote }: { value?: string; onC
       ) : (
         <>
           <Text style={styles.suggestHead}>On view now</Text>
-          <FlatList horizontal data={suggestions} showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ gap: 10, paddingHorizontal: 16 }}
+          <FlatList horizontal data={loggableShows(exhibitions)} showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ gap: 10, paddingHorizontal: 16 }}
             renderItem={({ item: e }) => (
               <Pressable key={e.id} onPress={() => choose(e.id)} style={styles.card} accessibilityRole="button" accessibilityLabel={`${e.title} at ${venueById[e.venueId].name}`}>
-                <ShowImage exhibition={e} style={styles.cardArt} />
+                <ArtImage artwork={artworkById[e.artworkIds[0]]} style={styles.cardArt} />
                 <Text style={styles.cardTitle} numberOfLines={2}>
                   {e.title}
                 </Text>

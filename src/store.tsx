@@ -37,18 +37,6 @@ export const venueById = byId(venues);
 export const artworkById = byId(artworks);
 export const exhibitionById = byId(exhibitions);
 
-// Which show a work belongs to (for stand-in works, whose picture is the show's). Rebuilt when shows are added.
-let showOfArtwork = new Map<string, Exhibition>();
-let showOfArtworkFrom = -1;
-export function exhibitionForArtwork(artworkId: string): Exhibition | undefined {
-  const shows = Object.values(exhibitionById);
-  if (shows.length !== showOfArtworkFrom) {
-    showOfArtwork = new Map(shows.flatMap((e) => e.artworkIds.map((a) => [a, e] as const)));
-    showOfArtworkFrom = shows.length;
-  }
-  return showOfArtwork.get(artworkId);
-}
-
 export const engagement = (p: Post) => Object.values(p.reactions).reduce((a, b) => a + b, 0) + p.comments.length * 3;
 
 export interface NewPost {
@@ -263,7 +251,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       onSnapshot(
         collection(db, 'users'),
         (snap) => {
-          // createdAt defaults to '' so sorting never trips over a half-written profile.
           const list = snap.docs.map((d) => { const u = d.data() as Omit<User, 'id'>; return { ...u, createdAt: u.createdAt ?? '', id: d.id }; });
           for (const k of Object.keys(userById)) delete userById[k];
           for (const u of list) userById[u.id] = u;
