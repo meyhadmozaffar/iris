@@ -71,6 +71,12 @@ export interface Exhibition {
   userAdded?: boolean;
   /** A temporary show whose run dates haven't been entered yet (not a permanent collection). */
   datesPending?: boolean;
+  /** Where the listing came from (e.g. its Artforum Artguide page). */
+  source?: string;
+  /** The show's preview image as the gallery publishes it on its own site (loaded from there, credited). Beta only. */
+  image?: string;
+  /** The gallery's page for the show, where `image` came from. */
+  imageLink?: string;
 }
 
 /** A photo the user took or picked, shown instead of the collection image. */

@@ -2,10 +2,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { ArtImage } from '../../components/ArtImage';
+import { ShowImage } from '../../components/ArtImage';
 import { PlanCard } from '../../components/Plans';
 import { usePlans } from '../../plans';
-import { artworkById, exhibitionById, userOf, venueById } from '../../store';
+import { exhibitionById, userOf, venueById } from '../../store';
 import { colors, fonts, radius } from '../../theme';
 
 /** Where a shared plan link lands: the show, who's going, and Going / Maybe / Can't go. */
@@ -36,7 +36,7 @@ export default function PlanScreen() {
   return (
     <ScrollView contentContainerStyle={styles.page}>
       <Pressable onPress={() => router.push(`/exhibition/${show.id}`)} style={styles.show} accessibilityRole="button" accessibilityLabel={`${show.title} at ${venue.name}`}>
-        <ArtImage artwork={artworkById[show.artworkIds[0]]} style={styles.art} />
+        <ShowImage exhibition={show} style={styles.art} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={styles.kicker}>{userOf(plan.hostId).name.split(' ')[0]} invited you to see</Text>
           <Text style={styles.title}>{show.title}</Text>
