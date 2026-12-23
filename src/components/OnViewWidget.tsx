@@ -7,9 +7,9 @@ import { formatDistance } from '../featured';
 import { UserLocation } from '../hooks/useUserLocation';
 import { buildRegions } from '../mapRegions';
 import { dayKey, rsvpOf, usePlans } from '../plans';
-import { artworkById, CLOSING_SOON_DAYS, distanceKm, exhibitionDates, isOnViewDuring, sameDay, startOfDay, useStore, venueById } from '../store';
+import { CLOSING_SOON_DAYS, distanceKm, exhibitionDates, isOnViewDuring, sameDay, startOfDay, useStore, venueById } from '../store';
 import { colors, fonts, radius, shadow } from '../theme';
-import { ArtImage } from './ArtImage';
+import { ShowImage } from './ArtImage';
 import { MonthCalendar } from './MonthCalendar';
 import { PlanCard } from './Plans';
 import { Chip, Segmented } from './ui';
@@ -205,7 +205,7 @@ export function OnViewWidget({ location }: { location: UserLocation }) {
         const closing = closingOn(e, day);
         return (
           <Pressable key={e.id} style={styles.row} onPress={() => router.push(`/exhibition/${e.id}`)} accessibilityRole="button">
-            <ArtImage artwork={artworkById[e.artworkIds[0]]} style={styles.thumb} />
+            <ShowImage exhibition={e} style={styles.thumb} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={styles.rowTitle} numberOfLines={1}>
                 {e.title}
