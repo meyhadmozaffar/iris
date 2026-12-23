@@ -11,7 +11,7 @@ import { showHaystack } from '../search';
 import { artworkById, distanceKm, exhibitionById, exhibitionDates, isClosed, isJustClosed, shortArtist, useStore, venueById } from '../store';
 import { colors, fonts, noWebOutline, radius } from '../theme';
 import { AddShowForm } from './AddShowForm';
-import { ArtImage } from './ArtImage';
+import { ShowImage } from './ArtImage';
 
 const NEARBY_SHOWS = 30;
 
@@ -53,7 +53,7 @@ export function ShowPicker({ value, onChange, photoNote }: { value?: string; onC
     const venue = venueById[e.venueId];
     return (
       <View style={styles.selected}>
-        <ArtImage artwork={artworkById[e.artworkIds[0]]} style={styles.selectedArt} />
+        <ShowImage exhibition={e} style={styles.selectedArt} />
         <View style={styles.selectedBody}>
           <Text style={styles.selectedTitle}>{e.title}</Text>
           <Text style={styles.meta}>
@@ -127,7 +127,7 @@ export function ShowPicker({ value, onChange, photoNote }: { value?: string; onC
             const venue = venueById[e.venueId];
             return (
               <Pressable key={e.id} style={({ pressed }) => [styles.result, pressed && { backgroundColor: colors.iris50 }]} onPress={() => choose(e.id)} accessibilityRole="button">
-                <ArtImage artwork={artworkById[e.artworkIds[0]]} style={styles.resultArt} />
+                <ShowImage exhibition={e} style={styles.resultArt} />
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text style={styles.resultTitle} numberOfLines={1}>
                     {e.title}
@@ -151,7 +151,7 @@ export function ShowPicker({ value, onChange, photoNote }: { value?: string; onC
           <FlatList horizontal data={suggestions} showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ gap: 10, paddingHorizontal: 16 }}
             renderItem={({ item: e }) => (
               <Pressable key={e.id} onPress={() => choose(e.id)} style={styles.card} accessibilityRole="button" accessibilityLabel={`${e.title} at ${venueById[e.venueId].name}`}>
-                <ArtImage artwork={artworkById[e.artworkIds[0]]} style={styles.cardArt} />
+                <ShowImage exhibition={e} style={styles.cardArt} />
                 <Text style={styles.cardTitle} numberOfLines={2}>
                   {e.title}
                 </Text>

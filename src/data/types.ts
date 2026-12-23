@@ -73,6 +73,10 @@ export interface Exhibition {
   datesPending?: boolean;
   /** Where the listing came from (e.g. its Artforum Artguide page). */
   source?: string;
+  /** The show's preview image as the gallery publishes it on its own site (loaded from there, credited). Beta only. */
+  image?: string;
+  /** The gallery's page for the show, where `image` came from. */
+  imageLink?: string;
 }
 
 /** A photo the user took or picked, shown instead of the collection image. */

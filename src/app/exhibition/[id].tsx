@@ -3,7 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { ArtImage } from '../../components/ArtImage';
+import { ArtImage, showPhotos } from '../../components/ArtImage';
 import { ClosingSoonBadge } from '../../components/ClosingSoon';
 import { FriendsWhoWant, PlanCard, PlanSheet } from '../../components/Plans';
 import { PostCard } from '../../components/PostCard';
@@ -27,16 +27,37 @@ export default function ExhibitionDetail() {
   const related = posts.filter((p) => p.exhibitionId === id);
   const saved = wantToSee.has(id);
   const showPlans = plans.filter((p) => p.exhibitionId === id);
+  const standIns = exhibition.artworkIds.every((aid) => artworkById[aid]?.standIn);
+  const visitorPhotos = showPhotos(posts, id, true).slice(0, 8);
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.iris50 }} contentContainerStyle={{ paddingBottom: 30 }}>
       <View style={styles.hero}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingHorizontal: 16 }}>
-          {exhibition.artworkIds.map((aid) => {
+          {/* Listed shows (no public-domain works): the gallery's image if there is one, else a poster per artist. */}
+          {(exhibition.image && standIns ? exhibition.artworkIds.slice(0, 1) : exhibition.artworkIds).map((aid) => {
             const a = artworkById[aid];
-            return <ArtImage key={aid} artwork={a} style={{ height: 200, aspectRatio: a.aspect, borderRadius: 6 }} />;
+            const aspect = exhibition.image && standIns ? 4 / 3 : a.aspect;
+            return <ArtImage key={aid} artwork={a} style={{ height: 200, aspectRatio: aspect, borderRadius: 6 }} />;
           })}
+          {/* Then what visitors photographed, newest first. */}
+          {visitorPhotos.map((photo) => (
+            <ArtImage key={photo.uri} artwork={artworkById[exhibition.artworkIds[0]]} photo={photo} style={{ height: 200, aspectRatio: Math.min(Math.max(photo.width / photo.height, 0.6), 1.8), borderRadius: 6 }} />
+          ))}
         </ScrollView>
+        {exhibition.image && standIns && (
+          <Pressable
+            onPress={exhibition.imageLink ? () => Linking.openURL(exhibition.imageLink!) : undefined}
+            disabled={!exhibition.imageLink}
+            style={styles.credit}
+            accessibilityRole={exhibition.imageLink ? 'link' : undefined}
+          >
+            <Text style={styles.creditText}>
+              Image courtesy {venue.name}
+              {exhibition.imageLink ? <Text style={styles.creditLink}> · View on their site</Text> : null}
+            </Text>
+          </Pressable>
+        )}
       </View>
       <View style={{ padding: 16 }}>
         <Text style={styles.kicker}>
@@ -99,6 +120,9 @@ export default function ExhibitionDetail() {
 }
 
 const styles = StyleSheet.create({
+  credit: { paddingHorizontal: 16, paddingTop: 8 },
+  creditText: { color: colors.muted, fontSize: 12 },
+  creditLink: { color: colors.iris700, fontWeight: '700' },
   hero: { paddingVertical: 24 },
   kicker: { color: colors.iris600, fontWeight: '800', fontSize: 13 },
   closed: { marginTop: 8, color: colors.muted, fontWeight: '600' },

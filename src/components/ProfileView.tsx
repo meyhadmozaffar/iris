@@ -7,7 +7,7 @@ import { Post } from '../data/types';
 import { useToggleFollow } from '../hooks/useActions';
 import { artworkById, exhibitionById, exhibitionDates, userOf, usePostScope, useStore, venueById } from '../store';
 import { colors, fonts, radius } from '../theme';
-import { ArtImage } from './ArtImage';
+import { ShowImage } from './ArtImage';
 import { GalleryGrid, GalleryWall } from './GalleryWall';
 import { ProfileBanner } from './ProfileBanner';
 import { useToast } from './Toast';
@@ -122,7 +122,7 @@ export function ProfileView({ userId, onBack }: { userId: string; onBack?: () =>
                 const venue = venueById[ex.venueId];
                 return (
                   <Pressable key={id} style={styles.wantRow} onPress={() => router.push(`/exhibition/${id}`)}>
-                    <ArtImage artwork={artworkById[ex.artworkIds[0]]} style={styles.wantThumb} />
+                    <ShowImage exhibition={ex} style={styles.wantThumb} />
                     <View style={{ flex: 1 }}>
                       <Text style={styles.wantTitle}>{ex.title}</Text>
                       <Text style={styles.wantMeta}>

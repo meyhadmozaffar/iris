@@ -4,7 +4,7 @@ import { ComponentRef, useMemo, useRef, useState } from 'react';
 import { Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ArtImage } from '../../components/ArtImage';
+import { ShowImage } from '../../components/ArtImage';
 import { OnViewWidget } from '../../components/OnViewWidget';
 import { SearchDropdown } from '../../components/SearchDropdown';
 import { InviteButton } from '../../components/InviteButton';
@@ -12,7 +12,7 @@ import { PersonRow } from '../../components/PersonRow';
 import { useRecentSearches } from '../../hooks/useRecentSearches';
 import { useUserLocation } from '../../hooks/useUserLocation';
 import { forYou, SearchTarget, showHaystack } from '../../search';
-import { artworkById, exhibitionDates, useStore, venueById } from '../../store';
+import { exhibitionDates, useStore, venueById } from '../../store';
 import { colors, fonts, noWebOutline, radius } from '../../theme';
 
 export default function Search() {
@@ -141,7 +141,7 @@ export default function Search() {
             const venue = venueById[e.venueId];
             return (
               <Pressable key={e.id} style={styles.row} onPress={() => router.push(`/exhibition/${e.id}`)}>
-                <ArtImage artwork={artworkById[e.artworkIds[0]]} style={styles.thumb} />
+                <ShowImage exhibition={e} style={styles.thumb} />
                 <View style={{ flex: 1 }}>
                   <Text style={styles.rowTitle}>{e.title}</Text>
                   <Text style={styles.rowMeta}>
