@@ -102,6 +102,65 @@ service cloud.firestore {
       allow delete: if signedIn() && resource.data.owner == uid();
     }
 
+    // Shared visit plans. The host sets the day, note and invites; anyone signed in may join or leave
+    // (only themselves); an invited member may drop their own invitation.
+    match /plans/{planId} {
+      function validTime(t) {
+        return t is string && t.matches('^(([01][0-9]|2[0-3]):[0-5][0-9]|morning|afternoon|evening)$');
+      }
+      function validPlan(d) {
+        return d.keys().hasOnly(['hostId', 'exhibitionId', 'date', 'time', 'options', 'note', 'invited', 'going', 'maybe', 'declined', 'votes', 'suggestions', 'createdAt'])
+          && d.hostId is string && d.exhibitionId is string
+          && d.date is string && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && (!('time' in d) || validTime(d.time))
+          && (!('options' in d) || (d.options is list && d.options.size() >= 2 && d.options.size() <= 3))
+          && d.note is string && d.note.size() <= 200
+          && d.invited is list && d.invited.size() <= 50
+          && d.going is list && d.going.size() <= 100 && d.hostId in d.going
+          && d.get('maybe', []) is list && d.get('maybe', []).size() <= 100
+          && d.get('declined', []) is list && d.get('declined', []).size() <= 100
+          && d.get('votes', {}) is map && d.get('suggestions', {}) is map
+          && d.createdAt is string;
+      }
+      // An answer list where the only change is me being added (not while deleting my account) or removed.
+      function selfOnly(f) {
+        let before = resource.data.get(f, []);
+        let after = request.resource.data.get(f, []);
+        return after == before
+          || (notDeleting() && !(uid() in before) && after == before.concat([uid()]))
+          || after == before.removeAll([uid()]);
+      }
+      // A map keyed by person (votes, suggestions) where only my own entry changes.
+      function ownEntry(f) {
+        return request.resource.data.get(f, {}).diff(resource.data.get(f, {})).affectedKeys().hasOnly([uid()]);
+      }
+      // Only people who are invited or have answered may vote or suggest (so account deletion can find them).
+      function member() {
+        let d = request.resource.data;
+        return uid() in d.invited || uid() in d.going || uid() in d.get('maybe', []) || uid() in d.get('declined', []);
+      }
+      function noEntries() {
+        return !(uid() in request.resource.data.get('votes', {})) && !(uid() in request.resource.data.get('suggestions', {}));
+      }
+      allow read: if signedIn();
+      allow create: if signedIn() && activeMember(uid()) && validPlan(request.resource.data)
+        && request.resource.data.hostId == uid() && request.resource.data.going == [uid()]
+        && request.resource.data.get('maybe', []).size() == 0 && request.resource.data.get('declined', []).size() == 0
+        && !('votes' in request.resource.data) && !('suggestions' in request.resource.data);
+      // The host edits the time, options, note and invites (and may clear votes and suggestions);
+      // everyone else may only answer, vote and suggest for themselves, or drop their own invite.
+      allow update: if signedIn() && validPlan(request.resource.data) && (
+        (resource.data.hostId == uid() && !changed().hasAny(['hostId', 'exhibitionId', 'createdAt', 'going', 'maybe', 'declined'])
+          && (!('votes' in request.resource.data) || request.resource.data.votes == resource.data.get('votes', {}))
+          && (!('suggestions' in request.resource.data) || request.resource.data.suggestions == resource.data.get('suggestions', {})))
+        || (uid() != resource.data.hostId && changed().hasOnly(['going', 'maybe', 'declined', 'votes', 'suggestions'])
+          && selfOnly('going') && selfOnly('maybe') && selfOnly('declined') && ownEntry('votes') && ownEntry('suggestions')
+          && (member() || noEntries()))
+        || (changed().hasOnly(['invited']) && request.resource.data.invited == resource.data.invited.removeAll([uid()]))
+      );
+      allow delete: if signedIn() && resource.data.hostId == uid();
+    }
+
     // Shows members added because they weren't listed yet.
     match /shows/{showId} {
       allow read: if signedIn();

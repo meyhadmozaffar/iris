@@ -251,7 +251,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       onSnapshot(
         collection(db, 'users'),
         (snap) => {
-          const list = snap.docs.map((d) => ({ ...(d.data() as Omit<User, 'id'>), id: d.id }));
+          const list = snap.docs.map((d) => { const u = d.data() as Omit<User, 'id'>; return { ...u, createdAt: u.createdAt ?? '', id: d.id }; });
           for (const k of Object.keys(userById)) delete userById[k];
           for (const u of list) userById[u.id] = u;
           setUsers(list);
@@ -270,7 +270,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         (snap) => {
           snap.docs.forEach((d) => {
             const { exhibition, artwork, venue } = d.data() as { exhibition: Exhibition; artwork: Artwork; venue?: Venue };
-            registerShow({ exhibition, artwork, venue: venue ?? undefined });
+            // Skip a record that's missing its show or artwork rather than breaking the whole list.
+            if (exhibition?.id && artwork?.id) registerShow({ exhibition, artwork, venue: venue ?? undefined });
           });
           setCatalog([...exhibitions]);
         },

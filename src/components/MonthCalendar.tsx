@@ -9,9 +9,11 @@ const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 export interface DayMarks {
   opens: number;
   closes: number;
+  /** Your plans that day (going or invited). */
+  plans?: number;
 }
 
-/** Month grid. Green dots mark openings, gold dots mark closings. Shows a shaded band for a date range. */
+/** Month grid. Green dots mark openings, gold dots closings, purple dots your plans. Shows a shaded band for a date range. */
 export function MonthCalendar({
   month,
   selected,
@@ -76,7 +78,7 @@ export function MonthCalendar({
                 onPress={() => onSelect(day)}
                 accessibilityRole="button"
                 accessibilityState={{ selected: isSel }}
-                accessibilityLabel={`${day.toDateString()}${m.opens ? `, ${m.opens} opening` : ''}${m.closes ? `, ${m.closes} closing` : ''}`}
+                accessibilityLabel={`${day.toDateString()}${m.opens ? `, ${m.opens} opening` : ''}${m.closes ? `, ${m.closes} closing` : ''}${m.plans ? `, ${m.plans} ${m.plans === 1 ? 'plan' : 'plans'}` : ''}`}
               >
                 {inRange && (
                   <View
@@ -95,6 +97,7 @@ export function MonthCalendar({
                 <View style={styles.dots}>
                   {m.opens > 0 && <View style={[styles.dot, { backgroundColor: colors.stem }]} />}
                   {m.closes > 0 && <View style={[styles.dot, { backgroundColor: colors.gold }]} />}
+                  {!!m.plans && <View style={[styles.dot, { backgroundColor: colors.iris700 }]} />}
                 </View>
               </Pressable>
             );
@@ -107,6 +110,8 @@ export function MonthCalendar({
           <Text style={styles.legendText}>Opens</Text>
           <View style={[styles.dot, { backgroundColor: colors.gold, marginLeft: 12 }]} />
           <Text style={styles.legendText}>Closes</Text>
+          <View style={[styles.dot, { backgroundColor: colors.iris700, marginLeft: 12 }]} />
+          <Text style={styles.legendText}>Your plans</Text>
         </View>
       )}
     </View>
