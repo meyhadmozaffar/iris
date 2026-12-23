@@ -54,49 +54,57 @@ export const showArtists = (show: Exhibition) => {
   return names.length > 3 ? `${names.slice(0, 3).join(', ')} and others` : names.join(', ');
 };
 
-/** "Gottlieb/Rothko: The Surrealist Years" → "The Surrealist Years" when the artists are already shown above it. */
-const posterTitle = (title: string, artists: string) => {
-  const m = title.match(/^(.{2,60}?):\s+(.{3,})$/);
-  const first = artists.split(/[ ,]/).filter(Boolean).pop() ?? '';
-  return m && first && m[1].toLowerCase().includes(first.toLowerCase()) ? m[2] : title;
-};
+/** Largest font size at which `text` wraps into the box without splitting a word (null if even `min` doesn't fit). */
+export function fitText(text: string, width: number, height: number, max: number, min = 10, charWidth = 0.56, leading = 1.14) {
+  const words = text.split(/\s+/).filter(Boolean);
+  for (let size = Math.floor(max); size >= min; size--) {
+    const perLine = Math.floor(width / (size * charWidth));
+    if (perLine < 1 || words.some((w) => w.length > perLine)) continue;
+    let lines = 1;
+    let used = 0;
+    for (const w of words) {
+      const need = used ? used + 1 + w.length : w.length;
+      if (need > perLine) {
+        lines++;
+        used = w.length;
+      } else used = need;
+    }
+    if (lines * size * leading <= height) return { size, lineHeight: Math.ceil(size * leading) };
+  }
+  return null;
+}
 
-/** An exhibition-poster stand-in: artists, title and gallery set in the work's colours, scaled to the space. */
+/**
+ * A plain cover for shows without a picture: one colour, with the whole show title set as large as it fits,
+ * the artists above it and the gallery below. Replaced by a visitor's photo once someone posts one.
+ */
 function Poster({ artwork, show }: { artwork: Artwork; show?: Exhibition }) {
-  const [w, setW] = useState(0);
-  const onLayout = (e: LayoutChangeEvent) => setW(Math.round(e.nativeEvent.layout.width));
-  const [bg, mid, soft, light] = artwork.palette;
+  const [box, setBox] = useState({ w: 0, h: 0 });
+  const onLayout = (e: LayoutChangeEvent) => setBox({ w: Math.round(e.nativeEvent.layout.width), h: Math.round(e.nativeEvent.layout.height) });
+  const { w, h } = box;
+  const [bg, , soft, light] = artwork.palette;
+  const title = show?.title ?? artwork.title;
   const artists = show ? showArtists(show) : artwork.artist;
-  const title = show ? posterTitle(show.title, artists) : artwork.title;
   const venue = show ? venueById[show.venueId]?.name : undefined;
-  const surname = (artists || title).split(/,| and |&|\//)[0].trim().split(' ').pop();
-  const tiny = w > 0 && w < 100;
+  const small = w > 0 && w < 120;
+  const pad = Math.max(6, Math.round(w * 0.08));
+  const artistSize = Math.max(9, Math.min(w * 0.045, 13));
+  const venueSize = Math.max(9, Math.min(w * 0.042, 14));
+  // Small tiles: the title alone. Larger ones also get the artists and gallery, room permitting.
+  const extras = small ? 0 : artistSize * 1.5 + (venue ? venueSize * 1.6 : 0) + 8;
+  const fit = w > 0 ? fitText(title, w - pad * 2, h - pad * 2 - extras, Math.min(34, w * (small ? 0.2 : 0.11)), small ? 6 : 10) : null;
   return (
-    <View style={[StyleSheet.absoluteFill, { backgroundColor: bg, padding: Math.max(6, w * 0.08), justifyContent: 'space-between' }]} onLayout={onLayout}>
-      {/* Two soft shapes, like works hung on a wall. */}
-      <View style={{ position: 'absolute', right: -w * 0.2, top: -w * 0.2, width: w * 0.66, height: w * 0.66, borderRadius: w, backgroundColor: mid, opacity: 0.5 }} />
-      <View style={{ position: 'absolute', right: w * 0.12, top: w * 0.26, width: w * 0.18, height: w * 0.18, borderRadius: w, backgroundColor: soft, opacity: 0.75 }} />
-      {tiny && (
-        <Text style={{ color: light, fontFamily: fonts.serif, fontWeight: '700', fontSize: Math.max(10, w * 0.19), marginTop: 'auto' }} numberOfLines={2}>
-          {surname}
+    <View style={[StyleSheet.absoluteFill, { backgroundColor: bg, padding: pad, justifyContent: 'flex-end' }]} onLayout={onLayout}>
+      {!small && !!artists && !!fit && (
+        <Text style={{ color: soft, fontWeight: '800', fontSize: artistSize, letterSpacing: 1, textTransform: 'uppercase', marginBottom: 4 }} numberOfLines={1}>
+          {artists}
         </Text>
       )}
-      {w > 0 && !tiny && (
-        <>
-          <Text style={{ color: soft, fontWeight: '800', fontSize: Math.max(9, Math.min(w * 0.05, 13)), letterSpacing: 1, textTransform: 'uppercase', maxWidth: '68%' }} numberOfLines={2}>
-            {artists}
-          </Text>
-          <View>
-            <Text style={{ color: light, fontFamily: fonts.serif, fontWeight: '700', fontSize: Math.max(13, Math.min(w * 0.1, 30)), lineHeight: Math.max(16, Math.min(w * 0.118, 35)) }} numberOfLines={4}>
-              {title}
-            </Text>
-            {venue && (
-              <Text style={{ color: soft, fontSize: Math.max(9, Math.min(w * 0.045, 14)), marginTop: Math.max(3, w * 0.025) }} numberOfLines={1}>
-                {venue}
-              </Text>
-            )}
-          </View>
-        </>
+      {fit && <Text style={{ color: light, fontFamily: fonts.serif, fontWeight: '700', fontSize: fit.size, lineHeight: fit.lineHeight }}>{title}</Text>}
+      {!small && venue && !!fit && (
+        <Text style={{ color: soft, fontSize: venueSize, marginTop: 4 }} numberOfLines={1}>
+          {venue}
+        </Text>
       )}
     </View>
   );

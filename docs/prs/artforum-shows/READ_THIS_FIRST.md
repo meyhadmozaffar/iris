@@ -23,7 +23,7 @@ Each show gets a picture in this order:
 
 1. **The gallery's own image (beta only).** For **97 shows** so far, we found the show's page on the gallery's own website and use the preview image the gallery publishes there, the same one iMessage or Slack show for a link. The image loads straight from the gallery's site: we don't copy or store it. The show page credits it: "Image courtesy *gallery* · View on their site". We skip sites whose robots.txt says no. If a gallery's image won't load, the poster shows instead.
 2. **Visitors' photos.** When someone logs a visit with a photo, it becomes that show's picture everywhere (Home, Search, the map list, Log a visit, plans). On the show page, visitors' photos line up after the show's own images ([screenshot](visitor-photo.png)).
-3. **A poster.** Otherwise the show gets a designed poster: artists on top, the title in large type, and the gallery at the bottom, in that show's colours ([Home](home-los-angeles.png), [a show page](show-page.png)).
+3. **A plain cover.** Otherwise the show gets a single-colour cover with the **whole show title**, never cut off: the type shrinks until every word fits, even on the smallest thumbnails. Bigger covers also show the artists above the title and the gallery below it ([Search](covers-search.png), [Log a visit](covers-log.png), [a show page](show-page.png)). We tried painting backgrounds in each show's style and decided plain covers look better.
 
 **Before the public launch:** turn off option 1 and ask galleries for permission instead. It's a one-line change, and we can write the email to galleries then. Artforum's own text and photos aren't used anywhere. We only kept facts (title, gallery, neighbourhood, map position, dates, artists).
 
@@ -41,16 +41,16 @@ Nothing to do on your side. To run it any time, go to GitHub → **Actions** →
 
 ## Screenshots
 
-[Home in Los Angeles, with posters](home-los-angeles.png) · [A show page with a poster](show-page.png) · [A visitor's photo on a show page](visitor-photo.png) · [The map in Los Angeles](map-los-angeles.png)
+[Plain covers in Search](covers-search.png) · [Plain covers in Log a visit](covers-log.png) · [A show page with a plain cover](show-page.png) · [A visitor's photo on a show page](visitor-photo.png) · [The map in Los Angeles](map-los-angeles.png)
 
 ## What I checked
 
 - Typecheck, lint, unit tests and the iPhone build all pass.
 - **Pictures, in the browser:**
-  - posters on Home, Search and show pages;
+  - plain covers, with full titles, on Home, Search, Log a visit and show pages;
   - a visitor's photo showing on the show page after a visit was logged with it;
   - a sample gallery image with its credit line;
-  - a broken gallery image falling back to the poster.
+  - a broken gallery image falling back to the plain cover.
 - **The weekly job ran on GitHub for real:** it pulled 374 shows and found images for 103. I checked every match against its show and removed 6 weak ones (a news post, an artist page, and pages matched twice).
 - **Two-person browser test**, with one person in New York (Chelsea) and one in Los Angeles:
   - each sees their own city's shows first in Log a visit;
