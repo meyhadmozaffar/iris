@@ -31,7 +31,7 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Pull shows and gallery images
-        run: python3 tools/artforum_pull.py
+        run: python3 -u tools/artforum_pull.py
       - name: Typecheck the new list
         run: npm run typecheck
       - name: Save the update

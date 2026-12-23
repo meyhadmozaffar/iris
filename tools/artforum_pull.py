@@ -12,7 +12,7 @@ link-preview image the gallery publishes there (og:image). Iris loads it from th
 the gallery. Nothing is downloaded or stored. Results are cached in tools/gallery_images.json so weekly runs
 only look up new shows. Sites whose robots.txt disallows us are skipped.
 """
-import hashlib, html, json, os, re, sys, time, urllib.parse, urllib.request, urllib.robotparser
+import hashlib, html, json, os, re, socket, sys, time, urllib.parse, urllib.request, urllib.robotparser
 from concurrent.futures import ThreadPoolExecutor
 
 UA = 'Mozilla/5.0 (compatible; IrisBeta/1.0)'
@@ -144,6 +144,7 @@ STOP = set('the and with from for new works work show exhibition paintings paint
 
 
 def fetch_text(url, limit=600_000):
+    socket.setdefaulttimeout(20)
     req = urllib.request.Request(url, headers={'User-Agent': UA, 'Accept': 'text/html'})
     with urllib.request.urlopen(req, timeout=20) as r:
         if 'html' not in (r.headers.get('Content-Type') or ''): return '', r.geturl()
@@ -171,17 +172,28 @@ def venue_images(site, wanted):
     root = site if site.startswith('http') else 'https://' + site
     root = root.rstrip('/') + '/'
     host = urllib.parse.urlparse(root).netloc
-    robots = urllib.robotparser.RobotFileParser(urllib.parse.urljoin(root, '/robots.txt'))
-    try: robots.read()
-    except Exception: pass
-    # No robots.txt (or unreadable) means allowed; a blocked robots.txt means no.
+    # robots.txt, read with a time limit (the standard reader can hang). Missing or unreadable means allowed.
+    robots = urllib.robotparser.RobotFileParser()
+    try:
+        req = urllib.request.Request(urllib.parse.urljoin(root, '/robots.txt'), headers={'User-Agent': UA})
+        with urllib.request.urlopen(req, timeout=10) as res:
+            robots.parse(res.read(200_000).decode('utf-8', 'replace').splitlines())
+    except urllib.error.HTTPError as e:
+        robots.disallow_all = e.code in (401, 403)
+    except Exception:
+        pass
     allowed = lambda u: robots.can_fetch(UA, u) if (robots.last_checked or robots.disallow_all) else True
-    anchors, home_image = {}, None
+    anchors, home_image, misses = {}, None, 0
     for path in LISTING_PATHS:
+        # Stop once a couple of pages are missing (the site uses other paths) or all shows are linked.
+        if misses >= 3 or (anchors and all(set(words(t)) & set().union(*anchors.values()) for t, _ in wanted.values())): break
         url = urllib.parse.urljoin(root, path)
         if not allowed(url): continue
         try: page, final = fetch_text(url)
-        except Exception: continue
+        except Exception:
+            misses += 1
+            if path == '': return {}  # The site itself is down or blocks us.
+            continue
         if path == '': home_image = og_image(page, final)
         for href, text in re.findall(r'<a[^>]+href=["\']([^"\'#]+)["\'][^>]*>(.*?)</a>', page, re.I | re.S):
             u = urllib.parse.urljoin(final, html.unescape(href))
@@ -224,9 +236,17 @@ def add_images(venues, artworks, shows, websites):
         if hit and (hit.get('image') or hit.get('checked', '') > time.strftime('%Y-%m-%d', time.gmtime(time.time() - 14 * 86400))): continue
         artists = [art[a]['artist'] for a in s['artworkIds'] if art.get(a) and art[a]['artist'] != 'Group exhibition']
         todo.setdefault(s['venueId'], {})[s['id']] = (s['title'], artists)
+    print(flush=True)
     print(f'looking up gallery images for {sum(map(len, todo.values()))} shows at {len(todo)} venues')
-    with ThreadPoolExecutor(8) as pool:
-        results = dict(zip(todo, pool.map(lambda vid: venue_images(websites.get(vid), todo[vid]), todo)))
+    done = [0]
+    def one(vid):
+        try: found = venue_images(websites.get(vid), todo[vid])
+        except Exception as e: found = {}; print(f'  {vid}: {e}', flush=True)
+        done[0] += 1
+        if done[0] % 25 == 0: print(f'  {done[0]}/{len(todo)} venues checked', flush=True)
+        return found
+    with ThreadPoolExecutor(12) as pool:
+        results = dict(zip(todo, pool.map(one, todo)))
     for vid, wanted in todo.items():
         for sid in wanted:
             cache[sid] = {**results[vid][sid], 'checked': today} if sid in results[vid] else {'checked': today}
