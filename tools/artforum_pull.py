@@ -200,7 +200,9 @@ def venue_images(site, wanted):
             if urllib.parse.urlparse(u).netloc.replace('www.', '') != host.replace('www.', ''): continue
             anchors.setdefault(u, set()).update(words(re.sub('<[^>]+>', ' ', text)) + words(urllib.parse.urlparse(u).path))
         time.sleep(1)
-    found = {}
+    # Only show pages: not news posts or artist profiles, which picture something else.
+    anchors = {u: ws for u, ws in anchors.items() if not re.search(r'/(news|press|artists?|blog|journal|shop|store)/', urllib.parse.urlparse(u).path, re.I)}
+    found, used = {}, set()
     for sid, (title, artists) in wanted.items():
         tw = set(words(title))
         names = [words(a) for a in artists if a]
@@ -212,7 +214,9 @@ def venue_images(site, wanted):
             need = min(len(tw), 3)
             score = (title_hits >= need and need > 0) * 2 + (artist_hit and title_hits >= 1) * 2 + artist_hit + title_hits * 0.1
             if score >= 2 and score > best_score: best, best_score = u, score
-        if not best or not allowed(best): continue
+        # Two shows matching the same page means neither match is certain.
+        if not best or best in used or not allowed(best): continue
+        used.add(best)
         try:
             page, final = fetch_text(best)
             img = og_image(page, final)
