@@ -77,6 +77,12 @@ try {
   }
   await setDoc(doc(db, 'shows', a), { addedBy: a, title: 'shared' });
   await setDoc(doc(db, 'photos', a), { owner: a, path: 'users/' + a + '/pic', data: 'abc', width: 1, height: 1 });
+  const plan = (host, invited) => ({ hostId: host, exhibitionId: 'e1', date: '2027-01-09', note: '', invited, going: [host], createdAt: 'now' });
+  await setDoc(doc(db, 'plans', 'pa' + run), plan(a, [b]));
+  await setDoc(doc(other, 'plans', 'pb' + run), plan(b, [a]));
+  await updateDoc(doc(db, 'plans', 'pb' + run), { going: [b, a] });
+  await setDoc(doc(other, 'plans', 'pc' + run), { ...plan(b, [a]), options: [{ date: '2027-01-09' }, { date: '2027-01-10' }] });
+  await updateDoc(doc(db, 'plans', 'pc' + run), { maybe: [a], ['votes.' + a]: { picks: [0], at: 'now' }, ['suggestions.' + a]: { date: '2027-01-12', at: 'now' } });
   await updateDoc(doc(db, 'users', a), { deleting: true });
   await denied(setDoc(doc(other, 'posts', a, 'comments', 'late'), { postId: a, userId: b, text: 'late', createdAt: 'now' }));
   await denied(updateDoc(doc(db, 'posts', b), { withUserIds: [] }));
@@ -93,6 +99,11 @@ try {
   assert.deepEqual((await read('posts', b)).withUserIds, [b]);
   assert.deepEqual(await read('shows', a), { title: 'shared' });
   for (const id of [a + '_' + b, b + '_' + a]) assert.equal(await read('follows', id), undefined);
+  assert.equal(await read('plans', 'pa' + run), undefined);
+  assert.deepEqual((await read('plans', 'pb' + run)).going, [b]);
+  assert.deepEqual((await read('plans', 'pb' + run)).invited, []);
+  const pc = await read('plans', 'pc' + run);
+  assert.deepEqual([pc.maybe, pc.invited, pc.votes, pc.suggestions], [[], [], {}, {}]);
   console.log('✓ Account cleanup verified from a cold client, including retry and shared data');
 } finally {
   await Promise.all(apps.map(deleteApp));
