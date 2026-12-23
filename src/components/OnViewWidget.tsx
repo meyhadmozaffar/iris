@@ -6,7 +6,7 @@ import { Exhibition } from '../data/types';
 import { formatDistance } from '../featured';
 import { UserLocation } from '../hooks/useUserLocation';
 import { buildRegions } from '../mapRegions';
-import { dayKey, usePlans } from '../plans';
+import { dayKey, rsvpOf, usePlans } from '../plans';
 import { artworkById, CLOSING_SOON_DAYS, distanceKm, exhibitionDates, isOnViewDuring, sameDay, startOfDay, useStore, venueById } from '../store';
 import { colors, fonts, radius, shadow } from '../theme';
 import { ArtImage } from './ArtImage';
@@ -45,7 +45,7 @@ export function OnViewWidget({ location }: { location: UserLocation }) {
   const { catalog: exhibitions, me } = useStore();
   const { plans } = usePlans();
   /** Plans you're going to or invited to; these show on the calendar. */
-  const myPlans = useMemo(() => plans.filter((p) => p.going.includes(me) || p.invited.includes(me)), [plans, me]);
+  const myPlans = useMemo(() => plans.filter((p) => (rsvpOf(p, me) ?? (p.invited.includes(me) ? 'invited' : null)) && rsvpOf(p, me) !== 'no'), [plans, me]);
   const onView = useMemo(() => exhibitions.filter((e) => isOnViewDuring(e, day, last)), [day, last, exhibitions]);
   const byVenue = useMemo(() => {
     const groups = new Map<string, Exhibition[]>();
@@ -82,10 +82,11 @@ export function OnViewWidget({ location }: { location: UserLocation }) {
       }
     }
     const planCounts = new Map<string, number>();
-    for (const p of myPlans) planCounts.set(p.date, (planCounts.get(p.date) ?? 0) + 1);
+    // A plan still picking a time marks each of its option days.
+    for (const p of myPlans) for (const d of new Set(p.options?.map((o) => o.date) ?? [p.date])) planCounts.set(d, (planCounts.get(d) ?? 0) + 1);
     return (day: Date) => ({ ...(counts.get(day.toDateString()) ?? { opens: 0, closes: 0 }), plans: planCounts.get(dayKey(day)) ?? 0 });
   }, [exhibitions, myPlans]);
-  const plansInView = myPlans.filter((p) => p.date >= dayKey(day) && p.date <= dayKey(last));
+  const plansInView = myPlans.filter((p) => (p.options?.map((o) => o.date) ?? [p.date]).some((d) => d >= dayKey(day) && d <= dayKey(last)));
 
   // The calendar is about run dates, so it leaves out permanent collections.
   const list = (mode === 'map' ? onView.filter((e) => (venueId ? e.venueId === venueId : region?.venueIds.includes(e.venueId))) : onView.filter((e) => e.closes))

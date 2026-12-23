@@ -79,7 +79,7 @@ export default function ExhibitionDetail() {
             </View>
             {showPlans.map((p) => <PlanCard key={p.id} plan={p} />)}
             {showPlans.length === 0 && <Text style={styles.empty}>No plans yet. Pick a day and invite friends who want to go.</Text>}
-            <PlanSheet exhibitionId={id} visible={planning} onClose={() => setPlanning(false)} />
+            {planning && <PlanSheet exhibitionId={id} visible onClose={() => setPlanning(false)} />}
           </>
         )}
 

@@ -7,7 +7,7 @@ import { Platform } from 'react-native';
 import { useSyncExternalStore } from 'react';
 
 import { planEvent, planSignature } from './calendar';
-import type { Plan } from './plans';
+import { undecided, type Plan } from './plans';
 
 export const deviceCalendar = true;
 
@@ -99,7 +99,7 @@ export async function syncDeviceCalendar(all: Plan[], me: string) {
   const byId = new Map(all.map((p) => [p.id, p]));
   for (const [planId, entry] of Object.entries(synced)) {
     const plan = byId.get(planId);
-    if (!plan || !plan.going.includes(me)) {
+    if (!plan || !plan.going.includes(me) || undecided(plan)) {
       await removePlanFromDevice(planId);
     } else if (entry.sig !== planSignature(plan)) {
       await addPlanToDevice(plan, me);

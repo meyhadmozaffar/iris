@@ -2,81 +2,85 @@
 
 ## What changed
 
-Iris now helps friends go to shows together.
+Iris now helps friends go to shows together, from "who else wants to see this?" all the way to "it's in my calendar."
 
-**1. See which friends want to see a show.** On a show's page, under the buttons, you'll see e.g. "**Maya and Ben** want to see this too", with their profile pictures. This uses the "Want to see" lists people already keep.
+**1. See which friends want to see a show.** A show's page says, for example, "**Maya and Ben** want to see this too."
 
-**2. Plan a visit.** Each show page has a **Plans** section with a **Plan a visit** button. It opens a sheet where you:
-- pick a day (today through the next two weeks);
-- pick a time: **Any time**, or every half hour from 10 AM to 8 PM;
-- add an optional note, like "Meet at the front steps";
-- invite friends. People you follow who want to see the show are ticked already.
+**2. Plan a visit.** Tap **Plan a visit** on a show page ([screenshot](options-sheet.png)), then:
+- **Pick a day:** today through the next two weeks.
+- **Pick a time:** **Any time**, **Morning**, **Afternoon** or **Evening**. Tap **Exact time…** for a specific half hour from 10 AM to 8 PM.
+- **Not sure when?** Tap **Not sure? Offer 2–3 options** and add up to three day-and-time options. Friends then vote.
+- **Add a note**, and **invite friends**. People who want to see the show are ticked already.
 
-**3. Friends join with one tap.** Invited friends:
-- see the plan on Home under **Your plans** (marked "You're invited");
-- get a line in **Activity**: "Alice invited you to see Krasner and Pollock (Tomorrow)".
+**3. Friends answer** ([screenshot](vote-and-suggest.png)). Invited friends see the plan on Home and in Activity, and on the plan itself they can:
+- answer **Going**, **Maybe** or **Can't go**;
+- **tick the options that work** for them, when the plan has options;
+- tap **Suggest another time** to propose their own day and time.
 
-They tap **I'm in** to join, and **Going ✓** again to leave. When someone joins, the person who made the plan gets "Ben is joining your visit to …" in Activity. The person who made the plan can **Edit** it (day, time, note, invites) or **Cancel** it.
+**4. The person who made the plan decides** ([screenshot](host-picks.png)).
+- **Votes:** each option shows who can make it. Tap **Pick** on one, or **Use** on a friend's suggestion. That sets the time for everyone.
+- **Edit:** change the day, time, note or invites at any time.
+- **Cancel:** called off.
+- **Activity** tells them who's going, who might come, who can't, who voted for what and who suggested another time.
 
-**4. Add to calendar, for everyone going.** The person who made the plan and every friend who taps **I'm in** gets an **Add to calendar** button on the plan card.
-- **On iPhone and Android:** the plan goes straight into the phone's calendar. The first time, the phone asks permission. After that, the card says **In your calendar**, and the event **stays in sync**:
-  - if the day, time or note changes, the event updates;
-  - if the plan is cancelled or you leave it, the event is removed.
-- **On the website:** the button offers **Google Calendar** (opens it with everything filled in) or **Apple Calendar or Outlook**, which downloads a calendar file. Websites aren't allowed to change your calendar later, so these copies don't update by themselves.
-- **Every calendar event has** the show and gallery as the title, the gallery as the location, who's going, your note, and a link back to the show on Iris. A plan with a time is two hours long; one without a time is all day.
+**5. Invite people who aren't on Iris** ([screenshot](share.png)). **Share** opens iPhone's share menu (iMessage, WhatsApp and so on) with a message like:
 
-**5. Plans on Iris's own calendar (Search tab).** Under **On view → Calendar**, days you have a plan get a **purple dot** ("Your plans" in the key). Tap the day and your plan cards appear above the shows that are open that day.
+> Want to see Krasner and Pollock at The Met with me? Fri, Dec 25 · 6:30 PM. Join the plan on Iris: https://meyhadmozaffar.github.io/iris/plan/…
 
-**Who sees a plan:** the person who made it, people invited or going, and people who follow its maker. Plans disappear after their day has passed.
+On the website it copies that message instead. Someone new who opens the link makes a quick profile and then lands **right on the plan**, where they can answer ([screenshot](shared-link.png)).
+
+**6. Add to calendar** ([screenshot](add-to-calendar.png)). Once a time is set, everyone going gets **Add to calendar**.
+- **On iPhone/Android:** it goes straight into the phone's calendar and **stays in sync**. If the time changes, the event moves. If the plan is cancelled or you stop going, it's removed.
+- **On the website:** **Google Calendar**, or a file for **Apple Calendar or Outlook**. These copies don't update by themselves.
+- **How long the event lasts:** Morning is 10–12, Afternoon 1–4, Evening 5–8, an exact time two hours, and "Any time" all day.
+
+**7. Plans on Iris's own calendar** ([screenshot](search-calendar.png)). In Search → On view → Calendar, days with your plans get a **purple dot**. Tap the day to see them.
 
 ## Example
 
-Ben saves *Krasner and Pollock* to Want to see. Alice opens the show and sees "Ben wants to see this too". She taps **Plan a visit**, picks **Tomorrow** and **2:00 PM**, and writes "Front steps". Ben is already ticked, so she taps **Make plan · invite 1**. Ben sees "Tomorrow · 2:00 PM" on his Home and taps **I'm in**, then **Add to calendar**, and it's in his phone's calendar for 2–4 PM. Alice's Activity says "Ben is joining your visit". If Alice changes the time, Ben's calendar moves with it.
+1. **Alice offers two options:** Ben wants to see *Krasner and Pollock*, so Alice offers "Tomorrow · Afternoon" and "Fri · 6:30 PM".
+2. **Ben answers:** he ticks Friday, suggests "Tomorrow · Morning", and says **Maybe**.
+3. **Alice picks:** her Activity shows all of that, and she taps **Pick** on Friday.
+4. **Carol joins from a link:** Alice taps **Share** and texts the link to Carol, who isn't on Iris. Carol opens it, makes a profile, lands on the plan and taps **Can't go**.
+5. **Ben confirms:** he taps **Going** and **Add to calendar**.
+6. **Alice sees the result:** "You and Ben are going · 1 can't."
 
-Screenshots: [making a plan, with the time](plan-sheet.png) · [the plan on the show page](show-page.png) · [Your plans on Home](home.png) · [Add to calendar on the website](add-to-calendar.png) · [plans on the Search calendar](search-calendar.png)
+## ⚠️ Before merging
 
-## ⚠️ Before merging: publish the new Firebase rules
-
-Plans are stored in a new part of the database, so Firebase needs updated rules first. Without them, making a plan fails with "Couldn't make the plan". Claude will give you the full rules text to paste into Firebase → Firestore → Rules → **Publish**, the same way as before. No new index is needed.
-
-## ⚠️ This one needs a new TestFlight build
-
-Adding to the phone's calendar uses a new built-in part of the app, so the current TestFlight build can't do it. Ask Ranjini for a new build (bump the build number, as before). Until then, the website version works fully, and phones on the old build just won't show plans.
-
-## How to try it (after merging)
-
-1. Open a show you and a friend both saved to Want to see.
-2. Tap **Plan a visit**, pick a day and tap **Make plan**.
-3. On your friend's phone, open Home and tap **I'm in** on the plan.
+1. **Publish the new Firebase rules.** Plans are stored in a new part of the database. Without the rules, making a plan fails with "Couldn't make the plan". Claude will give you the text to paste into Firebase → Firestore → Rules → **Publish**. No new index is needed.
+2. **A new TestFlight build is needed** (ask Ranjini; bump the build number). The phone-calendar feature uses a new built-in part of the app. Until then, the website version works fully.
 
 ## What I checked
 
-- **New in this round:**
-  - the time picker and "Tomorrow · 2:00 PM" labels;
-  - Add to calendar for both the maker and a friend who joined;
-  - the Google Calendar link (correct title, 2–4 PM, "With Alice");
-  - the .ics file (correct start and end, title and place);
-  - the purple dot and plan card on the Search calendar;
-  - editing a plan (Alice moves it to 3:30 PM and Ben sees the new time);
-  - 4 new security checks for the time (66 in total).
-- **Not yet tried on a real phone:** adding to the phone's calendar and keeping it in sync. I can't run an iPhone here; the iPhone build compiles and has the permission message. Please try it on the next TestFlight build.
-
-- Typecheck, lint and unit tests pass.
-- **Security rules:** 16 new checks (62 in total), all passing. Only the person who made a plan can change its day or cancel it. Others can only add or remove themselves. No one can sign someone else up.
-- **Deleting an account:** it removes the plans that person made and takes them off friends' plans. The deletion test checks this.
-- **Two-person browser test:**
-  - want-to-see friends are pre-ticked;
-  - making a plan;
-  - Home and Activity invites;
-  - joining;
-  - the maker's Activity;
+- Typecheck, lint, unit tests and the iPhone build all pass.
+- **Security rules:** 82 checks, all passing. Among them:
+  - Only the person who made a plan can change its time or options, or pick one.
+  - Everyone else can only set their **own** answer, vote and suggestion. Nobody can vote, answer or suggest for someone else.
+  - Someone who arrives by a shared link becomes "Maybe" when they vote or suggest.
+- **Deleting an account** removes the plans that person made, and takes their answers, votes, suggestions and invites off everyone else's plans. The deletion test checks this.
+- **Three-person browser test** (Alice, Ben, and Carol arriving by link), covering:
+  - offering options;
+  - the invite in Activity, which opens the plan;
+  - voting and suggesting, and the "Maybe" answer;
+  - Alice's Activity;
+  - picking an option, which clears the votes;
+  - the Share message and link;
+  - Carol signing up from the link and landing on the plan;
+  - "Can't go", "Going", and Add to calendar.
+  No page errors.
+- **Two-person calendar test:**
+  - the Google Calendar link and the calendar file (title, place, 2–4 PM);
+  - the purple dot on the Search calendar;
+  - editing the time, which the friend sees;
   - cancelling.
-  No errors.
 - The earlier sign-up, sign-in, typing and delete-account tests still pass.
 
-## Limits
+## What still needs checking
 
-- There are no phone notifications yet. Invites show in Activity and on Home.
-- Only the person who made a plan can edit it (**Edit** on the plan card: day, time, note and invites).
-- Calendar copies added from the website don't update themselves; phone copies do.
-- The people going can be changed only by each person themselves.
+- **On a real iPhone** (next TestFlight):
+  - the share menu (iMessage, WhatsApp);
+  - adding to the phone's calendar;
+  - the event moving when the time changes.
+
+  I can't run an iPhone here.
+- There are no phone push notifications yet. Invites and replies show in Activity and on Home.

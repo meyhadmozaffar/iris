@@ -108,6 +108,7 @@ export default function RootLayout() {
             <Stack.Screen name="edit-profile" options={{ title: 'Edit profile', presentation: 'modal' }} />
             <Stack.Screen name="post/[id]" options={{ title: 'Post' }} />
             <Stack.Screen name="exhibition/[id]" options={{ title: 'Exhibition' }} />
+            <Stack.Screen name="plan/[id]" options={{ title: 'Plan' }} />
             <Stack.Screen name="user/[id]" options={{ headerShown: false }} />
             <Stack.Screen name="feed/friends" options={{ title: 'From friends' }} />
             <Stack.Screen name="friends" options={{ title: 'Find friends' }} />

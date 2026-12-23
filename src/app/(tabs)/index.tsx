@@ -10,7 +10,7 @@ import { ClosingSoonBadge, goldFrame } from '../../components/ClosingSoon';
 import { ReasonChips } from '../../components/ReasonChips';
 import { InviteButton } from '../../components/InviteButton';
 import { PlanCard } from '../../components/Plans';
-import { usePlans } from '../../plans';
+import { rsvpOf, usePlans } from '../../plans';
 import { Avatar } from '../../components/ui';
 import { ourPicks } from '../../data/seed';
 import { Post, REACTIONS, VERDICTS } from '../../data/types';
@@ -186,7 +186,8 @@ export default function Home() {
   const { posts, friendPage, me, catalog } = useStore();
   const { plans } = usePlans();
   // Plans you're going to or invited to, soonest first.
-  const myPlans = plans.filter((p) => p.going.includes(me) || p.invited.includes(me));
+  // Plans you're going to, might go to, or haven't answered yet (not ones you said no to).
+  const myPlans = plans.filter((p) => (rsvpOf(p, me) ?? (p.invited.includes(me) ? 'invited' : null)) && rsvpOf(p, me) !== 'no');
   const { location, request } = useUserLocation();
   const featured = useMemo(() => buildFeatured(catalog, posts, location, TILES_PER_ROW, me), [posts, location, catalog, me]);
 

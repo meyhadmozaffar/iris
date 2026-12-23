@@ -7,7 +7,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArtImage } from '../../components/ArtImage';
 import { Avatar } from '../../components/ui';
 import { REACTIONS, User } from '../../data/types';
-import { planWhen, usePlans } from '../../plans';
+import { slotLabel } from '../../calendar';
+import { planWhen, rsvpOf, undecided, usePlans } from '../../plans';
 import { closingLabel } from '../../components/ClosingSoon';
 import { artworkById, exhibitionById, isClosingSoon, postShowTitle, postWork, timeAgo, userOf, useStore, venueById } from '../../store';
 import { colors, fonts, radius } from '../../theme';
@@ -56,12 +57,30 @@ export default function Activity() {
       const ex = exhibitionById[plan.exhibitionId];
       if (!ex) continue;
       const when = planWhen(plan);
-      if (plan.hostId !== me && plan.invited.includes(me) && !plan.going.includes(me)) {
-        list.push({ id: `pi_${plan.id}`, createdAt: plan.createdAt, user: userOf(plan.hostId), text: `invited you to see ${ex.title} (${when})`, artworkId: ex.artworkIds[0], href: `/exhibition/${ex.id}` });
+      const href = `/plan/${plan.id}`;
+      const art = ex.artworkIds[0];
+      if (plan.hostId !== me && plan.invited.includes(me) && !rsvpOf(plan, me)) {
+        const text = undecided(plan) ? `invited you to see ${ex.title}. Pick the times that work (${when})` : `invited you to see ${ex.title} (${when})`;
+        list.push({ id: `pi_${plan.id}`, createdAt: plan.createdAt, user: userOf(plan.hostId), text, artworkId: art, href });
       }
       if (plan.hostId === me) {
         for (const uid of plan.going.filter((u) => u !== me)) {
-          list.push({ id: `pj_${plan.id}_${uid}`, createdAt: plan.createdAt, user: userOf(uid), text: `is joining your visit to ${ex.title} (${when})`, artworkId: ex.artworkIds[0], href: `/exhibition/${ex.id}` });
+          list.push({ id: `pj_${plan.id}_${uid}`, createdAt: plan.createdAt, user: userOf(uid), text: `is joining your visit to ${ex.title} (${when})`, artworkId: art, href });
+        }
+        for (const uid of plan.maybe) {
+          list.push({ id: `pm_${plan.id}_${uid}`, createdAt: plan.createdAt, user: userOf(uid), text: `might join your visit to ${ex.title}`, artworkId: art, href });
+        }
+        for (const uid of plan.declined) {
+          list.push({ id: `pd_${plan.id}_${uid}`, createdAt: plan.createdAt, user: userOf(uid), text: `can’t make your visit to ${ex.title}`, artworkId: art, href });
+        }
+        for (const [uid, v] of Object.entries(plan.votes)) {
+          if (uid === me || !undecided(plan)) continue;
+          const picks = v.picks.map((i) => plan.options![i]).filter(Boolean).map(slotLabel).join(', ');
+          list.push({ id: `pv_${plan.id}_${uid}`, createdAt: v.at, user: userOf(uid), text: `can do ${picks} for ${ex.title}`, artworkId: art, href });
+        }
+        for (const [uid, s] of Object.entries(plan.suggestions)) {
+          if (uid === me) continue;
+          list.push({ id: `ps_${plan.id}_${uid}`, createdAt: s.at, user: userOf(uid), text: `suggested ${slotLabel(s)} for ${ex.title}`, artworkId: art, href });
         }
       }
     }
