@@ -4,12 +4,15 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { PHOTO_UPLOADS } from '../config';
+import { avatarImageFor } from '../data/reactions';
 import { User, UserPhoto } from '../data/types';
 import { usePhotoUri } from '../firebase/photos';
 import { haptics } from '../feedback';
 import { avatarColorFor, HANDLE_PATTERN, normalizeHandle, useStore } from '../store';
 import { colors, noWebOutline, radius } from '../theme';
+import { ArtEmojiPicker } from './ArtEmoji';
 import { useToast } from './Toast';
+import { AvatarArt } from './ui';
 
 const BIO_LIMIT = 160;
 
@@ -31,6 +34,9 @@ export function ProfileForm({ existing, submitLabel, onSaved, onBack }: { existi
   const handle = typedHandle ?? handleFromName(name);
   const [bio, setBio] = useState(existing?.bio ?? '');
   const [photo, setPhoto] = useState<UserPhoto | undefined>(existing?.photo ?? undefined);
+  const [avatarArt, setAvatarArt] = useState<string | undefined>(existing?.avatarArt ?? undefined);
+  const [picking, setPicking] = useState(false);
+  const art = photo ? undefined : avatarImageFor(avatarArt);
   const photoUri = usePhotoUri(photo?.uri);
   const [checked, setChecked] = useState<{ handle: string; state: HandleState }>();
   const [saving, setSaving] = useState(false);
@@ -61,6 +67,7 @@ export function ProfileForm({ existing, submitLabel, onSaved, onBack }: { existi
       if (r.canceled || !r.assets[0]) return;
       const a = r.assets[0];
       setPhoto({ uri: a.uri, width: a.width || 400, height: a.height || 400 });
+      setAvatarArt(undefined);
     } catch {
       toast({ message: 'Couldn’t open your photos. Try again.', icon: 'alert-circle-outline' });
     }
@@ -73,7 +80,7 @@ export function ProfileForm({ existing, submitLabel, onSaved, onBack }: { existi
     if (!canSave) return;
     setSaving(true);
     try {
-      await saveProfile({ name, handle: h, bio, photo });
+      await saveProfile({ name, handle: h, bio, photo, avatarArt });
       haptics.success();
       onSaved();
     } catch (e) {
@@ -111,7 +118,7 @@ export function ProfileForm({ existing, submitLabel, onSaved, onBack }: { existi
         )}
         <Pressable onPress={PHOTO_UPLOADS ? pickPhoto : undefined} disabled={!PHOTO_UPLOADS} style={styles.photoWrap} accessibilityRole={PHOTO_UPLOADS ? 'button' : 'image'} accessibilityLabel={PHOTO_UPLOADS ? (photo ? 'Change profile photo' : 'Add a profile photo') : 'Your initials'}>
           <View style={[styles.photo, { backgroundColor: avatarColorFor(me || 'new') }]}>
-            {photo && photoUri ? <Image source={{ uri: photoUri }} style={{ width: '100%', height: '100%' }} /> : <Text style={styles.initials}>{initials}</Text>}
+            {photo && photoUri ? <Image source={{ uri: photoUri }} style={{ width: '100%', height: '100%' }} /> : art ? <AvatarArt image={art} /> : <Text style={styles.initials}>{initials}</Text>}
           </View>
           {PHOTO_UPLOADS && (
             <View style={styles.photoBadge}>
@@ -119,11 +126,33 @@ export function ProfileForm({ existing, submitLabel, onSaved, onBack }: { existi
             </View>
           )}
         </Pressable>
-        {PHOTO_UPLOADS && photo && (
-          <Pressable onPress={() => setPhoto(undefined)} hitSlop={8} accessibilityRole="button">
-            <Text style={styles.removePhoto}>Remove photo</Text>
+        <View style={styles.photoLinks}>
+          <Pressable onPress={() => setPicking(true)} hitSlop={8} accessibilityRole="button">
+            <Text style={styles.photoLink}>{art ? 'Change artwork' : 'Choose an artwork'}</Text>
           </Pressable>
-        )}
+          {(photo || art) && (
+            <Pressable
+              onPress={() => {
+                setPhoto(undefined);
+                setAvatarArt(undefined);
+              }}
+              hitSlop={8}
+              accessibilityRole="button">
+              <Text style={styles.photoLink}>{photo ? 'Remove photo' : 'Remove artwork'}</Text>
+            </Pressable>
+          )}
+        </View>
+        <ArtEmojiPicker
+          avatar
+          visible={picking}
+          selected={art ? avatarArt : undefined}
+          onPick={(a) => {
+            setAvatarArt(a.id);
+            setPhoto(undefined);
+            setPicking(false);
+          }}
+          onClose={() => setPicking(false)}
+        />
 
         <Text style={styles.label}>Name</Text>
         <TextInput defaultValue={existing?.name ?? ''} onChangeText={setName} placeholder="e.g. Maya Chen" placeholderTextColor={colors.muted} style={styles.input} maxLength={50} autoComplete="name" textContentType="name" accessibilityLabel="Name" />
@@ -172,7 +201,8 @@ const styles = StyleSheet.create({
   photo: { width: 104, height: 104, borderRadius: 52, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: colors.iris200 },
   initials: { color: colors.white, fontSize: 38, fontWeight: '700' },
   photoBadge: { position: 'absolute', right: 2, bottom: 2, width: 30, height: 30, borderRadius: 15, backgroundColor: colors.iris700, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.white },
-  removePhoto: { color: colors.iris700, fontWeight: '700', textAlign: 'center', marginTop: 8 },
+  photoLinks: { flexDirection: 'row', justifyContent: 'center', gap: 20, marginTop: 10 },
+  photoLink: { color: colors.iris700, fontWeight: '700' },
   label: { fontWeight: '800', color: colors.iris800, fontSize: 12, marginTop: 20, marginBottom: 8 },
   input: { backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16, color: colors.ink, ...noWebOutline },
   handleRow: { flexDirection: 'row', alignItems: 'center' },

@@ -49,7 +49,7 @@ export function ReactionBar({ post, compact }: { post: Post; compact?: boolean }
       )}
       <ArtEmojiPicker
         visible={picking}
-        selected={post.myReaction}
+        selected={post.myReaction ? artFor(post.myReaction)?.id : undefined}
         onClose={() => setPicking(false)}
         onPick={(a) => {
           setPicking(false);

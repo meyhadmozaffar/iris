@@ -4,6 +4,11 @@ import { REACTIONS, ReactionKey } from './types';
 export const artEmojiById: Record<string, ArtEmoji> = Object.fromEntries(ART_EMOJI.map((a) => [a.id, a]));
 const basicEmoji: Record<string, string> = Object.fromEntries(REACTIONS.map((r) => [r.key, r.emoji]));
 
+/** The framed artwork behind a profile picture, if this version of Iris has it. */
+export function avatarImageFor(id: string | null | undefined): number | undefined {
+  return id ? artEmojiById[id]?.avatar : undefined;
+}
+
 /** The art emoji behind an `art:<id>` reaction, if it is one. */
 export function artFor(key: string): ArtEmoji | undefined {
   return key.startsWith('art:') ? artEmojiById[key.slice(4)] : undefined;

@@ -85,6 +85,8 @@ export interface ProfileInput {
   bio: string;
   /** A newly picked photo (uploaded on save), the current one, or undefined for initials. */
   photo?: UserPhoto;
+  /** A framed artwork (ART_EMOJI id) to use instead of a photo. */
+  avatarArt?: string;
 }
 
 export interface Follow {
@@ -355,9 +357,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const old = current.exists() ? (current.data() as User).handle : undefined;
         if (old && old !== handle) tx.delete(doc(db, 'handles', old));
         if (!taken.exists()) tx.set(handleRef, { uid: me });
-        const fields = { name: input.name.trim(), handle, bio: input.bio.trim(), photo: photo ?? deleteField() };
+        const fields = { name: input.name.trim(), handle, bio: input.bio.trim(), photo: photo ?? deleteField(), avatarArt: (!photo && input.avatarArt) || deleteField() };
         if (current.exists()) tx.update(userRef, fields);
-        else tx.set(userRef, { ...fields, photo: photo ?? null, want: [], createdAt: new Date().toISOString() });
+        else tx.set(userRef, { ...fields, photo: photo ?? null, avatarArt: (!photo && input.avatarArt) || null, want: [], createdAt: new Date().toISOString() });
       });
       if (oldPhoto && oldPhoto.uri !== photo?.uri) deletePhoto(oldPhoto);
     },

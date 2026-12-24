@@ -1,64 +1,48 @@
-# Art emoji and city stamps
+# Art reactions, artwork profile pictures and city stamps
 
 ## What changed
 
-Iris has its own emoji set: **50 art emoji** of famous artworks and **19 city stamps** of famous landmarks. Every design is drawn from scratch for Iris.
+Iris has its own drawings of **50 famous artworks**, each in two styles, and **19 city stamps**. All are drawn from scratch for Iris.
 
-![All 50 art emoji and 19 city stamps](all-designs.png)
+**1. Art reactions (new angular style).** Under any visit, tap the **palette +** button to open "React with art". Pick one of the 50, or search ("scream", "Van Gogh"). It shows on the visit with a count, on the friend's Home tile, and in Activity ("Ben reacted with The Scream to …"). Each person has one reaction per visit.
 
-**Art emoji are reactions.** Under any visit there is a new **palette +** button next to the regular emoji. It opens a "React with art" sheet with all 50, plus a search box (type "scream" or "Van Gogh").
-- Pick one and it shows on the visit with a count, like the regular reactions.
-- It also shows on the friend's Home tile.
-- In Activity it reads "Ben reacted with The Scream to …".
-- Each person still has one reaction per visit, so picking an art emoji replaces a regular one.
+![New reactions 1–25](reactions-1.png)
+![New reactions 26–50](reactions-2.png)
 
-Some of them work as feelings, for example:
-- The Scream: shock
-- The Desperate Man: "omg"
-- Surprised! (the tiger): surprise
-- The Kiss: love
-- Praying Hands: please or thanks
-- the bored Cherubs: bored
-- Medusa: horror
+**2. Profile pictures (original gold-frame style).** People who don't want to upload a photo can tap **Choose an artwork** when they sign up or edit their profile. It shows everywhere their picture does. They can change it, remove it or switch to a photo at any time. If they choose nothing, they get their initials, as before.
 
-**City stamps are like a passport.**
-- Your profile gets a **Passport** row with a stamp for every city you've logged art in, e.g. the Empire State Building for New York or the Eiffel Tower for Paris.
-- Show pages and posts show the city's stamp next to the venue.
-- Neighbourhoods count too: "Chelsea, NYC" gets the New York stamp.
+[The chooser](avatar-picker.png) · [Once chosen](avatar-chosen.png) · [All 50 profile pictures and 19 stamps](all-designs.png)
 
-The cities are Paris, New York, London, Rome, Amsterdam, Florence, Madrid, Berlin, Oslo, Lisbon, Chicago, Los Angeles, San Francisco, Tokyo, Venice, Athens, Cairo, Sydney and Barcelona.
-
-## Why only these artworks
-
-Every emoji is based on a work that is out of copyright (public domain). That's why Picasso, Dalí, Frida Kahlo, Magritte, Hopper, Warhol, Pollock and Krasner aren't included: their works are still protected, and copying their look into an emoji could get Iris a takedown.
+**3. City stamps (unchanged design).** A profile gets a **Passport** row with a stamp for every city where that person has logged art. Show pages and posts show the stamp next to the venue. Neighbourhoods count too: "Chelsea, NYC" gets the New York stamp.
 
 ## Example
 
-Ben opens Alice's visit to *Krasner and Pollock* and taps **palette +**. He types "scream" and taps **The Scream**. Alice's visit now shows the Scream emoji with "1", and Alice's Activity says "Ben reacted with The Scream to …".
+Alma signs up, taps **Choose an artwork** and picks *Girl with a Pearl Earring*. Friends see it as her profile picture. Ben opens her visit, taps **palette +** and picks The Scream; her visit now shows it with "1".
 
-Screenshots: [the picker](picker.png) · [the reaction on a visit](reaction.png) · [the Passport row](passport.png)
+Screenshots: [the reaction picker](picker.png) · [a reaction on a visit](reaction.png) · [the Passport row](passport.png)
+
+## Why only these artworks
+
+Every drawing is based on a work that is out of copyright. Picasso, Dalí, Frida Kahlo, Magritte, Hopper, Warhol, Pollock and Krasner are still protected, so they aren't included.
 
 ## How to try it
 
-1. Open any visit and tap the **palette +** button.
-2. Pick an art emoji, then tap it again to remove it.
-3. Open your profile: if you've logged a visit, the **Passport** row shows your cities.
+1. Open Edit profile, tap **Choose an artwork**, pick one and save.
+2. Open any visit, tap **palette +** and pick a reaction. Tap it again to remove it.
+3. Open your profile: after you've logged a visit, the **Passport** row shows your cities.
 
 ## What I checked
 
-- Typecheck, lint and unit tests pass.
-- A two-person browser test checks that:
-  - the picker lists all 50;
-  - search finds The Scream;
-  - the reaction saves;
-  - Activity names the artwork;
-  - the profile shows the New York stamp.
-  No errors.
-- No Firebase rule changes are needed: reactions already allow any emoji name.
+- Typecheck, lint, unit tests, the 82 database rule tests, the account deletion test and the iPhone build all pass.
+- Two-person browser tests, with no errors:
+  - Profile picture: choosing one at sign-up, a friend seeing it, changing it, swapping to a photo and back, and removing it.
+  - Reactions: the picker shows all 50, search works, and the reaction shows on the visit, on Home and in Activity.
+  - Stamps: they show on the profile and the show page.
+- Not checked on a real iPhone yet.
 
 ## Limits and notes
 
-- **Older versions of the app:** people on an older build (including the current TestFlight) won't see art reactions on visits until they update. Nothing breaks for them.
-- **Cities without a stamp:** a city that isn't one of the 19 shows the usual pin icon. More stamps are easy to add.
-- **Editing the designs:** each design is a small drawing file in `assets/emoji`. Run `python3 tools/emoji_build.py` after changing one.
-- **Design notes:** the drawings are deliberately simple so they read at emoji size. Tell me which ones you'd like redrawn.
+- No Firebase rule changes are needed.
+- **Older versions of the app** (including the current TestFlight) don't show art reactions, and show initials for people who picked an artwork.
+- A city without a stamp shows the usual pin icon.
+- **Editing the drawings:** reactions are in `tools/emoji_facet.py`, profile pictures in `tools/emoji_art.py` and stamps in `tools/emoji_city.py`. Run `python3 tools/emoji_build.py` after a change.

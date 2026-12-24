@@ -25,6 +25,8 @@ export interface User {
   bio: string;
   /** Uploaded profile photo; without one, initials on a color picked from the id. */
   photo?: UserPhoto;
+  /** One of Iris's framed artworks (an ART_EMOJI id), used as the profile picture when there is no photo. */
+  avatarArt?: string;
   /** Favorite artwork shown as the profile banner until they upload their own. */
   bannerArtworkId?: string;
   /** Uploaded banner. */
