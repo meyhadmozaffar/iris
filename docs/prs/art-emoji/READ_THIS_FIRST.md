@@ -2,7 +2,7 @@
 
 ## What changed
 
-Iris has its own drawings of **50 famous artworks**, each in two styles, and **19 city stamps**. All are drawn from scratch for Iris.
+Iris has its own **50 art drawings**, each in two styles, and **19 city stamps**. 46 are of famous artworks and 4 are originals in the spirit of a style. All are drawn from scratch for Iris.
 
 **1. Art reactions (new angular style).** Under any visit, tap the **palette +** button to open "React with art". Pick one of the 50, or search ("scream", "Van Gogh"). It shows on the visit with a count, on the friend's Home tile, and in Activity ("Ben reacted with The Scream to …"). Each person has one reaction per visit.
 
@@ -21,9 +21,18 @@ Alma signs up, taps **Choose an artwork** and picks *Girl with a Pearl Earring*.
 
 Screenshots: [the reaction picker](picker.png) · [a reaction on a visit](reaction.png) · [the Passport row](passport.png)
 
-## Why only these artworks
+## Why some famous works aren't here
 
-Every drawing is based on a work that is out of copyright. Picasso, Dalí, Frida Kahlo, Magritte, Hopper, Warhol, Pollock and Krasner are still protected, so they aren't included.
+Every drawing of a real artwork is based on one that is out of copyright. Dalí, Warhol, Frida Kahlo, Pollock and Basquiat are still protected, and redrawing their paintings could get Iris a takedown. A *style* isn't protected, so numbers 40, 41, 44 and 45 are Iris's own pictures in the spirit of one:
+
+![The six newest drawings, in both styles](six-new.png)
+
+- **40 Melting Clock** (Surrealism)
+- **41 Pop Portrait** (Pop Art)
+- **42 The School of Athens**, Plato and Aristotle, drawn from Raphael's painting
+- **43 The Two Sisters**, Théodore Chassériau's 1843 double portrait in the Louvre, instead of Kahlo's *The Two Fridas*
+- **44 Drip Painting** (Abstract Expressionism)
+- **45 Street Mask** (Neo-Expressionism)
 
 ## How to try it
 

@@ -1,4 +1,4 @@
-"""Iris art emoji: original, simplified drawings of public-domain artworks.
+"""Iris art emoji: original, simplified drawings of public-domain artworks, plus a few Iris originals.
 
 Each entry is (id, title, artist, year, svg body drawn on a 64x64 tile).
 Run `python3 tools/emoji_build.py` to write the SVGs and PNGs into assets/emoji.
@@ -242,48 +242,34 @@ ART = [
   '<path d="M0 60 L24 22 Q32 16 40 22 L64 56 V64 H0Z" fill="#C2402A"/><path d="M24 22 Q32 16 40 22 L36 26 L33 23 L30 27 L27 24Z" fill="#F4F1EA"/>'
   '<path d="M28 24 L26 32 M34 24 L34 34 M38 26 L40 32" stroke="#7A2A1A" stroke-width="1.4"/>'
   '<path d="M0 54 Q12 48 20 54 T40 52 T64 54 V64 H0Z" fill="#2E5A3A"/>', '#8A6A3A')),
- ('desperate_man', 'The Desperate Man', 'Gustave Courbet', '1843–1845', tile('#5A3E2A',
-  '<path d="M10 64 Q12 50 32 48 Q52 50 54 64Z" fill="#F4F1EA"/><path d="M26 48 L32 56 L38 48" fill="#2A4CA8"/>'
-  '<ellipse cx="32" cy="32" rx="11" ry="13" fill="#E8C098"/>'
-  '<path d="M20 28 Q18 12 32 12 Q46 12 44 28 Q42 18 32 18 Q22 18 20 28Z" fill="#3A2416"/>'
-  '<path d="M14 40 Q14 26 22 16 L28 14 M50 40 Q50 26 42 16 L36 14" stroke="#E8C098" stroke-width="5" fill="none" stroke-linecap="round"/>'
-  '<circle cx="27" cy="30" r="3.2" fill="#fff"/><circle cx="37" cy="30" r="3.2" fill="#fff"/><circle cx="27" cy="30.6" r="1.6" fill="#3A2A1A"/><circle cx="37" cy="30.6" r="1.6" fill="#3A2A1A"/>'
-  '<ellipse cx="32" cy="40" rx="2" ry="2.6" fill="#7A3A2A"/>')),
- ('medusa', 'Medusa', 'Caravaggio', 'c. 1597', tile('#3A4A2E',
-  '<circle cx="32" cy="32" r="28" fill="#6A8A4A" stroke="#C9A24B" stroke-width="2"/>'
-  '<ellipse cx="32" cy="34" rx="12" ry="13" fill="#E0C098"/>'
-  + ''.join(f'<path d="M{x} {y} q{dx} {dy} {ex} {ey}" stroke="#4A6A2A" stroke-width="3.2" fill="none" stroke-linecap="round"/>' for x, y, dx, dy, ex, ey in [(22, 24, -6, -4, -8, -12), (28, 20, -2, -6, 2, -12), (36, 20, 4, -6, 2, -12), (42, 24, 8, -2, 10, -10), (20, 32, -8, 0, -10, 6), (44, 32, 8, 0, 10, 6)]) +
-  '<circle cx="27" cy="31" r="2.6" fill="#fff"/><circle cx="37" cy="31" r="2.6" fill="#fff"/><circle cx="27" cy="31.6" r="1.3" fill="#2A1A10"/><circle cx="37" cy="31.6" r="1.3" fill="#2A1A10"/>'
-  '<path d="M27 26 L23 24 M37 26 L41 24" stroke="#5A3A22" stroke-width="1.4"/><ellipse cx="32" cy="41" rx="4" ry="3.4" fill="#4A1A14"/><path d="M28 39.5 h8" stroke="#F4F1EA" stroke-width="1.2"/>'
-  '<path d="M26 46 Q28 54 30 58 M34 46 Q34 52 36 58" stroke="#B8241C" stroke-width="2" fill="none"/>', '#3A4A2E')),
- ('surprised', 'Surprised! (Tiger in a Tropical Storm)', 'Henri Rousseau', '1891', tile('#5E8A3A',
-  '<path d="M40 0 L34 14 L40 14 L32 30" stroke="#F4F1EA" stroke-width="1.6" fill="none"/>'
-  '<g fill="#3E6A2A"><path d="M0 20 Q10 8 20 20 Q10 18 0 26Z"/><path d="M64 14 Q50 6 44 20 Q54 16 64 22Z"/><path d="M0 50 Q12 40 22 52 Q12 50 0 58Z"/><path d="M64 46 Q52 38 44 50 Q54 48 64 56Z"/></g>'
-  '<g fill="#8EB46A"><path d="M8 36 Q16 28 24 36 Q16 34 8 40Z"/><path d="M54 30 Q48 24 42 32 Q48 30 54 36Z"/></g>'
-  '<path d="M16 64 Q14 48 22 40 L42 40 Q50 48 48 64Z" fill="#E8882E"/>'
-  '<path d="M18 40 Q18 26 32 26 Q46 26 46 40 Q46 52 32 52 Q18 52 18 40Z" fill="#E8882E"/><path d="M20 30 L18 22 L26 27 M44 30 L46 22 L38 27" fill="#E8882E"/>'
-  '<g stroke="#1A1A1A" stroke-width="1.8" stroke-linecap="round"><path d="M20 36 l5 1 M44 36 l-5 1 M28 28 l1 4 M36 28 l-1 4 M32 27 v4 M22 46 l4 -1 M42 46 l-4 -1"/></g>'
-  '<path d="M26 47 Q32 44 38 47 Q32 52 26 47Z" fill="#F4F1EA"/><circle cx="27" cy="38" r="2.6" fill="#F2D04A"/><circle cx="37" cy="38" r="2.6" fill="#F2D04A"/><circle cx="27" cy="38" r="1.2" fill="#141414"/><circle cx="37" cy="38" r="1.2" fill="#141414"/>'
-  '<path d="M30 43 h4 l-2 2z" fill="#D9342B"/><path d="M24 50 Q32 58 40 50" stroke="#B8241C" stroke-width="1.6" fill="#B8241C"/>')),
- ('vertumnus', 'Vertumnus', 'Giuseppe Arcimboldo', 'c. 1591', tile('#1E1E1A',
-  '<g fill="#6A3A7A"><circle cx="22" cy="12" r="4"/><circle cx="29" cy="9" r="4"/><circle cx="36" cy="9" r="4"/><circle cx="43" cy="12" r="4"/><circle cx="26" cy="16" r="3.4"/><circle cx="40" cy="16" r="3.4"/></g><g fill="#5E8A3A"><path d="M16 14 Q10 8 14 4 Q20 8 18 14Z"/><path d="M48 14 Q54 8 50 4 Q44 8 46 14Z"/></g>'
-  '<ellipse cx="32" cy="34" rx="14" ry="16" fill="#E8B83A"/>'
-  '<circle cx="23" cy="38" r="6" fill="#D9342B"/><circle cx="41" cy="38" r="6" fill="#E8582E"/>'
-  '<path d="M30 28 Q32 22 34 28 Q36 38 32 40 Q28 38 30 28Z" fill="#9AB83A"/>'
-  '<circle cx="26" cy="27" r="2.2" fill="#3A1E4A"/><circle cx="38" cy="27" r="2.2" fill="#3A1E4A"/>'
-  '<path d="M27 45 Q32 49 37 45" stroke="#B8241C" stroke-width="2.4" fill="none" stroke-linecap="round"/>'
-  '<path d="M18 30 L14 44 L18 46Z" fill="#F2D04A"/><path d="M14 64 Q16 50 32 50 Q48 50 50 64Z" fill="#3E7A3A"/><g fill="#F2A8B8"><circle cx="24" cy="56" r="2.4"/><circle cx="40" cy="58" r="2.4"/></g>')),
- ('cherubs', 'Cherubs from the Sistine Madonna', 'Raphael', '1512', tile('#7AA0C8',
-  '<rect y="46" width="64" height="18" fill="#6A5A48"/><path d="M0 46 H64" stroke="#4A3E32" stroke-width="1.5"/>'
-  + ''.join(f'<g transform="translate({x} 0)"><path d="M{-12} 36 Q-14 24 -6 22 Q-10 30 -6 36Z" fill="#E8E4F0"/><ellipse cx="0" cy="34" rx="8" ry="9" fill="#F2D4B8"/>'
-            f'<path d="M-8 30 Q-8 22 0 22 Q8 22 8 30 Q4 26 0 26 Q-4 26 -8 30Z" fill="#C9883A"/>'
-            f'<path d="M-3 32 h2 M2 32 h2" stroke="#4A3218" stroke-width="1.3" stroke-linecap="round"/><path d="M-2 37.5 Q0 37 2 37.5" stroke="#B86A5A" stroke-width="1" fill="none"/>'
-            f'<path d="M-10 46 Q-8 40 0 42 Q8 40 10 46Z" fill="#F2D4B8"/></g>' for x in (20, 44))
-  + '<path d="M44 42 L40 30" stroke="#F2D4B8" stroke-width="3.4" stroke-linecap="round"/>')),
- ('praying_hands', 'Praying Hands', 'Albrecht Dürer', '1508', tile('#3E5A8A',
-  '<path d="M18 64 L22 52 L42 52 L46 64Z" fill="#4A6A9A"/><path d="M22 52 Q20 46 26 44 L38 44 Q44 46 42 52Z" fill="#2E4A7A"/>'
-  '<path d="M26 46 Q22 30 26 14 Q28 8 31 10 L32 46Z" fill="#E8E4DA"/><path d="M38 46 Q42 30 38 14 Q36 8 33 10 L32 46Z" fill="#F4F1EA"/>'
-  '<g stroke="#9AA8BC" stroke-width="1" fill="none"><path d="M27 18 Q29 30 28 44 M37 18 Q35 30 36 44 M32 10 V46"/><path d="M26 30 h3 M35 30 h3 M27 36 h3 M34 36 h3"/></g>')),
+ # Iris originals in the spirit of a style whose famous examples are still in copyright; nothing here copies one.
+ ('melting_clock', 'Melting Clock', 'Iris original (Surrealism)', '2026', tile('#EFB58E',
+  '<path d="M0 34 Q16 24 32 32 T64 28 V46 H0Z" fill="#8A66A0"/><rect y="43" width="64" height="21" fill="#4C3A72"/><rect x="19" y="37" width="26" height="4" rx="1" fill="#F4F0E6"/><rect x="21" y="41" width="22" height="23" fill="#D8D0BE"/>'
+  '<path d="M11 28 Q12 14 32 13 Q53 14 54 30 Q55 42 52 52 Q49 58 47 51 Q46 38 43 37 H22 Q18 44 14 39 Q10 34 11 28Z" fill="#D9A43A"/><path d="M14 28 Q15 17 32 16 Q50 17 51 30 Q52 42 50 49 Q48 38 44 34 H21 Q15 36 14 28Z" fill="#FAF3E0"/>'
+  '<path d="M32 26 L25 20 M32 26 Q41 27 45 33" stroke="#3A2F4E" stroke-width="1.8" fill="none" stroke-linecap="round"/><circle cx="32" cy="26" r="1.6" fill="#C9452F"/><g stroke="#3A2F4E" stroke-width="1.2" stroke-linecap="round"><path d="M32 18 v2 M17 25 l2 .6 M47 24 l-2 .8 M22 32 l1-1.6"/></g>')),
+ ('pop_portrait', 'Pop Portrait', 'Iris original (Pop Art)', '2026', tile('#F2C230',
+  ''.join(f'<g transform="translate({x} {y})"><rect width="32" height="32" fill="{b}"/><path d="M6 25 Q3 6 16 4 Q29 6 26 25 Q16 29 6 25Z" fill="{h}"/><path d="M4 32 Q8 26 16 26 Q24 26 28 32Z" fill="{g}"/><ellipse cx="16" cy="17" rx="6.6" ry="8.2" fill="{f}"/><path d="M8.6 15 Q10 6 17 8 Q23 8 23.6 15 Q18 9 8.6 15Z" fill="{h}"/><circle cx="13" cy="16" r="2.9" fill="{g}"/><circle cx="19.4" cy="16" r="2.9" fill="{g}"/><path d="M13.4 21.6 Q16 23.8 18.8 21.6 Q16 20.4 13.4 21.6Z" fill="{m}"/></g>'
+          for x, y, b, f, h, g, m in [(0, 0, '#F2C230', '#F6A6BE', '#4B2A8C', '#1E9E9A', '#D8342B'), (32, 0, '#E8508A', '#F7E08A', '#1F6FB2', '#2A1F45', '#E2562B'), (0, 32, '#29A6A6', '#F9C9A0', '#E2562B', '#4B2A8C', '#D81E6A'), (32, 32, '#5B3BA8', '#B9E3D0', '#F2C230', '#E8508A', '#D8342B')]))),
+ ('school_of_athens', 'The School of Athens (Plato and Aristotle)', 'Raphael', '1509–1511', tile('#D8C9A8',
+  '<path d="M9 64 V26 Q10 6 32 5 Q54 6 55 26 V64Z" fill="#CFE0E6"/><path d="M9 64 V26 Q10 6 32 5 Q54 6 55 26 V64" fill="none" stroke="#A8966C" stroke-width="2"/>'
+  '<path d="M11 64 Q11 42 21 39 Q31 42 31 64Z" fill="#8E8396"/><path d="M12 64 Q18 56 23 40 Q31 43 31 64Z" fill="#D9603B"/><path d="M13 45 Q8 42 9.5 32" stroke="#8E8396" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M9.5 32 L9 24" stroke="#E3B594" stroke-width="2.4" stroke-linecap="round"/>'
+  '<circle cx="21" cy="27" r="7" fill="#A8A092"/><ellipse cx="22" cy="28" rx="5" ry="6" fill="#E3B594"/><path d="M17 30 Q22 28.5 27 30 Q28 39 22.5 43 Q17 39 17 30Z" fill="#EDE7DA"/><path d="M20 27 h1.6 M24 27 h1.6" stroke="#4A3218" stroke-width="1.2" stroke-linecap="round"/>'
+  '<path d="M33 64 Q33 42 43 39 Q54 42 54 64Z" fill="#6B4630"/><path d="M34 46 Q42 36 50 41 Q56 48 54 64 H48 Q46 52 34 50Z" fill="#7F9FC0"/><path d="M36 51 L29 49" stroke="#D9A077" stroke-width="3" stroke-linecap="round"/>'
+  '<circle cx="43" cy="26" r="7.4" fill="#4A2E22"/><ellipse cx="42" cy="28" rx="5" ry="6" fill="#D9A077"/><path d="M37 30 Q42 28.5 47.4 30 Q47 37 42 37 Q37.4 36 37 30Z" fill="#4A2E22"/><path d="M39 27 h1.6 M43 27 h1.6" stroke="#2A1A10" stroke-width="1.2" stroke-linecap="round"/><rect x="42" y="54" width="10" height="6" rx="1" fill="#8A3B28" transform="rotate(-10 47 57)"/>')),
+ ('two_sisters', 'The Two Sisters', 'Théodore Chassériau', '1843', tile('#3F5A4A',
+  ''.join(f'<g transform="translate({x} 0)"><path d="M6 64 Q5 42 17 39 Q29 42 28 64Z" fill="#D8BC83"/><path d="M10 43 Q17 38 24 43 Q17 47 10 43Z" fill="#F1ECE0"/><rect x="14.5" y="33" width="5" height="8" fill="#D9A98A"/><ellipse cx="17" cy="24" rx="8.6" ry="9.6" fill="#2A1B18"/><ellipse cx="17" cy="26.5" rx="6" ry="8" fill="#F0CBAE"/><path d="M10.4 25 Q11 17 17 17 Q23 17 23.6 25 Q22 19.6 17 18.6 Q12 19.6 10.4 25Z" fill="#2A1B18"/><path d="M13.4 26 h2 M18.8 26 h2" stroke="#3A2418" stroke-width="1.3" stroke-linecap="round"/><path d="M15.4 31 h3.2" stroke="#B5524A" stroke-width="1.3" stroke-linecap="round"/><circle cx="9.6" cy="21" r="2" fill="#C23B34"/></g>' for x in (0, 30))
+  + '<path d="M4 64 Q4 46 10 43 Q14 52 12 64Z" fill="#C23B34"/><path d="M60 64 Q60 46 54 43 Q50 52 52 64Z" fill="#C23B34"/><path d="M27 64 Q26 50 32 47 Q38 50 37 64Z" fill="#A92A30"/><path d="M20 55 Q32 50 43 55" stroke="#F0CBAE" stroke-width="3.4" fill="none" stroke-linecap="round"/>')),
+ ('drip_painting', 'Drip Painting', 'Iris original (Abstract Expressionism)', '2026', tile('#DCCBA8',
+  '<g fill="none" stroke-linecap="round"><g stroke="#A9896A" stroke-width="1.6"><path d="M2 14 Q20 2 30 22 T62 12 M4 50 Q22 64 34 44 T62 52"/></g>'
+  '<g stroke="#26211F" stroke-width="2"><path d="M0 26 Q12 6 24 28 T44 18 T64 30 M6 60 Q10 34 26 46 T46 34 T62 60 M14 2 Q30 24 18 36 T34 60 M50 2 Q34 16 48 32 T44 62"/></g>'
+  '<g stroke="#F8F3E8" stroke-width="1.6"><path d="M2 38 Q18 18 30 36 T62 22 M8 8 Q26 14 22 30 T44 48 T60 42 M4 54 Q24 38 36 56 T60 32 M36 4 Q26 24 40 30 T56 58"/></g>'
+  '<g stroke="#26211F" stroke-width="1"><path d="M4 18 Q26 32 40 10 T60 40 M10 44 Q28 26 44 42 T62 16 M22 4 Q12 28 30 40 T50 58"/></g><g stroke="#3F7F8C" stroke-width="1.4"><path d="M6 30 Q20 48 34 28 T60 48"/></g><path d="M12 56 Q24 42 38 22 T58 8" stroke="#B5502F" stroke-width="1.2"/></g>'
+  '<g fill="#26211F"><circle cx="13" cy="22" r="2"/><circle cx="46" cy="25" r="2.4"/><circle cx="28" cy="52" r="2"/><circle cx="54" cy="52" r="1.6"/></g><g fill="#F8F3E8"><circle cx="35" cy="14" r="1.8"/><circle cx="18" cy="46" r="1.6"/><circle cx="50" cy="38" r="1.6"/></g><circle cx="40" cy="50" r="1.6" fill="#B5502F"/>')),
+ ('street_mask', 'Street Mask', 'Iris original (Neo-Expressionism)', '2026', tile('#F0B92E',
+  '<path d="M0 0 H30 L22 18 L0 26Z" fill="#2E7FB0"/><path d="M64 38 L46 48 L42 64 H64Z" fill="#D8442F"/><g stroke="#1B1A1D" stroke-width="1.8" stroke-linecap="round" fill="none"><path d="M24 12 L20 5 M30 10 L29 4 M36 10 L38 4 M42 13 L47 6 M6 54 l5-4 l-1 6 l5-3"/></g>'
+  '<path d="M14 30 Q15 11 32 10 Q50 11 50 30 Q49 50 40 56 Q30 60 23 55 Q14 46 14 30Z" fill="#1B1A1D"/><path d="M17 30 Q18 14 32 13 V32 Q24 34 20 40 Q17 36 17 30Z" fill="#D8442F"/><path d="M32 13 Q46 14 47 30 Q47 36 44 40 Q38 33 32 32Z" fill="#F5F0E4"/><path d="M20 40 Q32 28 44 40 L41 46 H23Z" fill="#3BA08E"/>'
+  '<circle cx="25" cy="27" r="4.4" fill="#F5F0E4"/><circle cx="25" cy="27" r="1.8" fill="#1B1A1D"/><rect x="35" y="23" width="9" height="7.5" rx="1" fill="#F0B92E"/><circle cx="39.5" cy="27" r="2" fill="#D8442F"/><path d="M20 21 l9-1.4 M35 19.6 l9 1.6" stroke="#1B1A1D" stroke-width="1.8" stroke-linecap="round"/><path d="M31 30 L33.6 30 L35 36 H29.4Z" fill="#1B1A1D"/>'
+  '<rect x="22" y="42" width="20" height="9" rx="1.5" fill="#F5F0E4"/><path d="M22 46.5 h20 M26 42 v9 M30 42 v9 M34 42 v9 M38 42 v9" stroke="#1B1A1D" stroke-width="1.2"/><path d="M50 14 h8 M51 18 h5" stroke="#F5F0E4" stroke-width="1.8" stroke-linecap="round"/>')),
  ('young_hare', 'Young Hare', 'Albrecht Dürer', '1502', tile('#EFE6D0',
   '<path d="M14 58 Q10 40 22 32 Q30 28 36 30 L44 22 Q50 20 50 28 Q50 36 46 42 Q50 52 44 58Z" fill="#8A6440"/>'
   '<path d="M40 24 Q36 6 40 4 Q44 6 44 22Z" fill="#7A5434"/><path d="M45 24 Q46 8 52 6 Q54 10 48 26Z" fill="#6A4A2E"/>'
