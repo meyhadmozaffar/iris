@@ -7,7 +7,7 @@ import { Exhibition } from '../data/types';
 import { useToggleWant } from '../hooks/useActions';
 import { artworkById, exhibitionDates, isClosingSoon, useStore, venueById } from '../store';
 import { colors, fonts, radius, shadow } from '../theme';
-import { ArtImage } from './ArtImage';
+import { ShowImage } from './ArtImage';
 import { ClosingSoonBadge, goldFrame } from './ClosingSoon';
 
 /** Full-width card for the Our picks and Featured feeds, mirroring PostCard's layout. */
@@ -23,7 +23,7 @@ export function ExhibitionCard({ exhibition, chips, note, distance }: { exhibiti
     <View style={[styles.card, isClosingSoon(exhibition) && goldFrame]}>
       {chips && <View style={styles.chips}>{chips}</View>}
       <Pressable onPress={() => router.push(`/exhibition/${exhibition.id}`)} accessibilityRole="button" accessibilityLabel={`Open ${exhibition.title}`}>
-        <ArtImage artwork={artwork} style={[styles.image, { aspectRatio: Math.max(artwork.aspect, 0.9) }]} />
+        <ShowImage exhibition={exhibition} style={[styles.image, { aspectRatio: Math.max(artwork.aspect, 0.9) }]} />
         <ClosingSoonBadge exhibition={exhibition} style={styles.badge} />
         <View style={styles.venuePill}>
           <Ionicons name="location" size={12} color={colors.white} />

@@ -5,11 +5,11 @@ import { ReactNode, useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ArtImage } from '../../components/ArtImage';
+import { ArtImage, ShowImage } from '../../components/ArtImage';
 import { ClosingSoonBadge, goldFrame } from '../../components/ClosingSoon';
 import { ReasonChips } from '../../components/ReasonChips';
 import { InviteButton } from '../../components/InviteButton';
-import { PlanCard } from '../../components/Plans';
+import { LogReminderCard, PlanCard, usePlansToLog } from '../../components/Plans';
 import { rsvpOf, usePlans } from '../../plans';
 import { Avatar } from '../../components/ui';
 import { ourPicks } from '../../data/seed';
@@ -103,7 +103,6 @@ function PickTile({ exhibitionId, label, note }: { exhibitionId: string; label: 
   const toggleWant = useToggleWant();
   const exhibition = exhibitionById[exhibitionId];
   const venue = venueById[exhibition.venueId];
-  const artwork = artworkById[exhibition.artworkIds[0]];
   const saved = wantToSee.has(exhibitionId);
   const [logs, setLogs] = useState(0);
   const loadedCount = posts.filter((p) => p.exhibitionId === exhibitionId).length;
@@ -117,7 +116,7 @@ function PickTile({ exhibitionId, label, note }: { exhibitionId: string; label: 
 
   return (
     <Pressable style={[styles.pickTile, shadow, isClosingSoon(exhibition) && goldFrame]} onPress={() => router.push(`/exhibition/${exhibitionId}`)} accessibilityRole="button" accessibilityLabel={`${label}: ${exhibition.title}`}>
-      <ArtImage artwork={artwork} style={StyleSheet.absoluteFill} />
+      <ShowImage exhibition={exhibition} style={StyleSheet.absoluteFill} />
       <View style={styles.pickTop}>
         <View style={styles.label}>
           <Text style={styles.labelText}>{label}</Text>
@@ -159,12 +158,11 @@ function PickTile({ exhibitionId, label, note }: { exhibitionId: string; label: 
 function FeaturedTile({ item }: { item: FeaturedItem }) {
   const { exhibition, km } = item;
   const venue = venueById[exhibition.venueId];
-  const artwork = artworkById[exhibition.artworkIds[0]];
 
   return (
     <Pressable style={[styles.featTile, isClosingSoon(exhibition) && goldFrame]} onPress={() => router.push(`/exhibition/${exhibition.id}`)} accessibilityRole="button" accessibilityLabel={exhibition.title}>
       <View>
-        <ArtImage artwork={artwork} style={styles.featArt} />
+        <ShowImage exhibition={exhibition} style={styles.featArt} />
         <ClosingSoonBadge exhibition={exhibition} style={styles.featBadge} />
       </View>
       <View style={styles.featBody}>
@@ -189,8 +187,8 @@ export default function Home() {
   const insets = useSafeAreaInsets();
   const { posts, friendPage, me, catalog } = useStore();
   const { plans } = usePlans();
-  // Plans you're going to or invited to, soonest first.
   // Plans you're going to, might go to, or haven't answered yet (not ones you said no to).
+  const { toLog, dismiss } = usePlansToLog();
   const myPlans = plans.filter((p) => (rsvpOf(p, me) ?? (p.invited.includes(me) ? 'invited' : null)) && rsvpOf(p, me) !== 'no');
   const { location, request } = useUserLocation();
   const featured = useMemo(() => buildFeatured(catalog, posts, location, TILES_PER_ROW, me), [posts, location, catalog, me]);
@@ -210,12 +208,17 @@ export default function Home() {
         </View>
       </View>
 
-      {myPlans.length > 0 && (
+      {myPlans.length + toLog.length > 0 && (
         <View style={styles.section}>
           <View style={styles.sectionHead}>
             <Text style={styles.sectionTitle}>Your plans</Text>
           </View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+            {toLog.map((p) => (
+              <View key={`log-${p.id}`} style={{ width: 280 }}>
+                <LogReminderCard plan={p} onDismiss={() => dismiss(p.id)} />
+              </View>
+            ))}
             {myPlans.map((p) => (
               <View key={p.id} style={{ width: 280 }}>
                 <PlanCard plan={p} showTitle />

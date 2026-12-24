@@ -1,10 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { CityStamp } from '../../components/ArtEmoji';
-import { ArtImage } from '../../components/ArtImage';
+import { ArtImage, showPhotos } from '../../components/ArtImage';
 import { ClosingSoonBadge } from '../../components/ClosingSoon';
 import { FriendsWhoWant, PlanCard, PlanSheet } from '../../components/Plans';
 import { PostCard } from '../../components/PostCard';
@@ -28,16 +28,37 @@ export default function ExhibitionDetail() {
   const related = posts.filter((p) => p.exhibitionId === id);
   const saved = wantToSee.has(id);
   const showPlans = plans.filter((p) => p.exhibitionId === id);
+  const standIns = exhibition.artworkIds.every((aid) => artworkById[aid]?.standIn);
+  const visitorPhotos = showPhotos(posts, id, true).slice(0, 8);
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.iris50 }} contentContainerStyle={{ paddingBottom: 30 }}>
       <View style={styles.hero}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingHorizontal: 16 }}>
-          {exhibition.artworkIds.map((aid) => {
+          {/* Listed shows (no public-domain works): the gallery's image if there is one, else a poster per artist. */}
+          {(exhibition.image && standIns ? exhibition.artworkIds.slice(0, 1) : exhibition.artworkIds).map((aid) => {
             const a = artworkById[aid];
-            return <ArtImage key={aid} artwork={a} style={{ height: 200, aspectRatio: a.aspect, borderRadius: 6 }} />;
+            const aspect = exhibition.image && standIns ? 4 / 3 : a.aspect;
+            return <ArtImage key={aid} artwork={a} style={{ height: 200, aspectRatio: aspect, borderRadius: 6 }} />;
           })}
+          {/* Then what visitors photographed, newest first. */}
+          {visitorPhotos.map((photo) => (
+            <ArtImage key={photo.uri} artwork={artworkById[exhibition.artworkIds[0]]} photo={photo} style={{ height: 200, aspectRatio: Math.min(Math.max(photo.width / photo.height, 0.6), 1.8), borderRadius: 6 }} />
+          ))}
         </ScrollView>
+        {exhibition.image && standIns && (
+          <Pressable
+            onPress={exhibition.imageLink ? () => Linking.openURL(exhibition.imageLink!) : undefined}
+            disabled={!exhibition.imageLink}
+            style={styles.credit}
+            accessibilityRole={exhibition.imageLink ? 'link' : undefined}
+          >
+            <Text style={styles.creditText}>
+              Image courtesy {venue.name}
+              {exhibition.imageLink ? <Text style={styles.creditLink}> · View on their site</Text> : null}
+            </Text>
+          </Pressable>
+        )}
       </View>
       <View style={{ padding: 16 }}>
         <Text style={styles.kicker}>
@@ -53,6 +74,12 @@ export default function ExhibitionDetail() {
           </Text>
         </View>
         <Text style={styles.blurb}>{exhibition.blurb}</Text>
+        {exhibition.source && (
+          <Pressable onPress={() => Linking.openURL(exhibition.source!)} style={styles.source} accessibilityRole="link">
+            <Ionicons name="open-outline" size={14} color={colors.iris700} />
+            <Text style={styles.sourceText}>Details on Artforum Artguide</Text>
+          </Pressable>
+        )}
         <View style={styles.tags}>
           {exhibition.tags.map((t) => (
             <Chip key={t} label={`#${t}`} onPress={() => router.push({ pathname: '/search', params: { q: t } })} />
@@ -97,11 +124,16 @@ export default function ExhibitionDetail() {
 }
 
 const styles = StyleSheet.create({
+  credit: { paddingHorizontal: 16, paddingTop: 8 },
+  creditText: { color: colors.muted, fontSize: 12 },
+  creditLink: { color: colors.iris700, fontWeight: '700' },
   hero: { paddingVertical: 24 },
   kicker: { color: colors.iris600, fontWeight: '800', fontSize: 13 },
   closed: { marginTop: 8, color: colors.muted, fontWeight: '600' },
   title: { fontFamily: fonts.serif, fontSize: 28, fontWeight: '700', color: colors.ink, marginTop: 6 },
   venue: { color: colors.muted, marginTop: 4, fontSize: 15 },
+  source: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 10, alignSelf: 'flex-start' },
+  sourceText: { color: colors.iris700, fontWeight: '700', fontSize: 14 },
   blurb: { color: colors.ink, marginTop: 12, fontSize: 15, lineHeight: 22 },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 14 },
   actions: { flexDirection: 'row', gap: 10, marginTop: 18 },
