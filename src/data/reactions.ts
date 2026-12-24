@@ -1,8 +1,9 @@
 import { matchesCity } from './cityMatch';
-import { ART_EMOJI, ArtEmoji, CITY_EMOJI, CityEmoji } from './emoji';
+import { ART_EMOJI, ArtEmoji, CITY_EMOJI, CityEmoji, REACTION_ART, ReactionArt } from './emoji';
 import { REACTIONS, ReactionKey } from './types';
 
 export const artEmojiById: Record<string, ArtEmoji> = Object.fromEntries(ART_EMOJI.map((a) => [a.id, a]));
+const reactionArtById: Record<string, ReactionArt> = Object.fromEntries(REACTION_ART.map((a) => [a.id, a]));
 const basicEmoji: Record<string, string> = Object.fromEntries(REACTIONS.map((r) => [r.key, r.emoji]));
 
 /** The framed artwork behind a profile picture, if this version of Iris has it. */
@@ -11,8 +12,8 @@ export function avatarImageFor(id: string | null | undefined): number | undefine
 }
 
 /** The art emoji behind an `art:<id>` reaction, if it is one. */
-export function artFor(key: string): ArtEmoji | undefined {
-  return key.startsWith('art:') ? artEmojiById[key.slice(4)] : undefined;
+export function artFor(key: string): ReactionArt | undefined {
+  return key.startsWith('art:') ? reactionArtById[key.slice(4)] : undefined;
 }
 
 /** Whether a stored reaction is one this version of Iris can show. */

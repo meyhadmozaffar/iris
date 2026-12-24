@@ -2,14 +2,13 @@
 
 ## What changed
 
-Iris has its own **70 art drawings**, each in two styles, and **91 city stamps**. 56 are of real artworks and 14 are originals in the spirit of a style. All are drawn from scratch for Iris.
+Iris has **15 art reactions**, **70 artwork profile pictures** and **91 city stamps**, all drawn from scratch for Iris. The reactions are all famous paintings and prints. Of the profile pictures, 56 are of real artworks and 14 are originals in the spirit of a style.
 
-**1. Art reactions (new angular style).** Under any visit, tap the **palette +** button to open "React with art". Pick one of the 70, or search ("scream", "Van Gogh"). It shows on the visit with a count, on the friend's Home tile, and in Activity ("Ben reacted with The Scream to …"). Each person has one reaction per visit.
+**1. Art reactions (new angular style).** Under any visit, tap the **palette +** button to open "React with art". Pick one of the 15: Mona Lisa, The Scream, The Starry Night, Girl with a Pearl Earring, The Great Wave, The Kiss, The Birth of Venus, The Creation of Adam, American Gothic, Water Lilies, The School of Athens, Las Meninas, Judith Slaying Holofernes, The Banjo Lesson and The Swan. It shows on the visit with a count, on the friend's Home tile, and in Activity ("Ben reacted with The Scream to …"). Each person has one reaction per visit.
 
-![Reactions 1–35](reactions-1.png)
-![Reactions 36–70](reactions-2.png)
+![The 15 reactions](reactions.png)
 
-**2. Profile pictures (original gold-frame style).** People who don't want to upload a photo can tap **Choose an artwork** when they sign up or edit their profile. It shows everywhere their picture does. They can change it, remove it or switch to a photo at any time. If they choose nothing, they get their initials, as before.
+**2. Profile pictures (original gold-frame style).** People who don't want to upload a photo can tap **Choose an artwork**, and search all 70, when they sign up or edit their profile. It shows everywhere their picture does. They can change it, remove it or switch to a photo at any time. If they choose nothing, they get their initials, as before.
 
 [The chooser](avatar-picker.png) · [Once chosen](avatar-chosen.png) · [All 70 profile pictures and 91 stamps](all-designs.png)
 
@@ -25,19 +24,18 @@ Alma signs up, taps **Choose an artwork** and picks *Girl with a Pearl Earring*.
 
 Screenshots: [the reaction picker](picker.png) · [a reaction on a visit](reaction.png) · [the Passport row](passport.png)
 
-## Why some famous works aren't here
+## About the 70 profile pictures
+
+The numbers below match [this sheet](all-designs.png).
+
+### Why some famous works aren't here
 
 Every drawing of a real artwork is based on one that is out of copyright. Dalí, Warhol, Frida Kahlo, Pollock, Basquiat, Faith Ringgold, Kehinde Wiley, Kerry James Marshall, Julie Mehretu, Glenn Ligon, Takashi Murakami, Georgia O'Keeffe and Yayoi Kusama are still protected, at least in some countries, and redrawing their paintings could get Iris a takedown. A *style* isn't protected, so numbers 9, 11, 25, 26, 31, 35, 47, 56, 57, 58, 61, 62, 63 and 64 are Iris's own pictures in the spirit of one:
-
-![Giant Bloom, Dotted Pumpkin, The Swan and Judith, in both styles](four-new.png)
 
 - **25 Giant Bloom**, a flower filling the frame, instead of an O'Keeffe
 - **26 Dotted Pumpkin**, an orange pumpkin as a nod to Yayoi Kusama, not a copy of her yellow and black ones
 - **36 The Swan, No. 9**, drawn from Hilma af Klint's 1915 painting
 - **53 Judith Slaying Holofernes**, drawn from Artemisia Gentileschi's painting
-
-![Six more, in both styles](six-new.png)
-
 
 - **56 Melting Clock** (Surrealism)
 - **57 Pop Portrait** (Pop Art)
@@ -46,11 +44,9 @@ Every drawing of a real artwork is based on one that is out of copyright. Dalí,
 - **62 Drip Painting** (Abstract Expressionism)
 - **63 Street Mask** (Neo-Expressionism)
 
-## More women artists
+### More women artists
 
 Nine of the 70 are now by women. Besides Hilma af Klint and Artemisia Gentileschi above, these six replaced five Van Goghs and one Hokusai:
-
-![Six works by women, in both styles](women-new.png)
 
 - **4 Self-Portrait in a Straw Hat**, Élisabeth Vigée Le Brun
 - **27 Vase with Flowers**, Rachel Ruysch
@@ -61,11 +57,9 @@ Nine of the 70 are now by women. Besides Hilma af Klint and Artemisia Gentilesch
 
 The Ruysch and Anguissola were drawn from memory because their reference pictures wouldn't load.
 
-## More Black and brown artists
+### More Black and brown artists
 
 These eight were added on top, so nothing was removed:
-
-![The eight newest drawings, in both styles](eight-new.png)
 
 - **7 The Banjo Lesson**, Henry Ossawa Tanner
 - **44 The Death of Cleopatra**, Edmonia Lewis, who was Black and Ojibwe
@@ -77,8 +71,6 @@ These eight were added on top, so nothing was removed:
 - **61 Jazz Night**, an Iris original in the spirit of the Harlem Renaissance
 
 Then nine more:
-
-![Three African sculptures and six Iris originals, in both styles](nine-new.png)
 
 Three African sculptures, drawn from the Met's free-to-use photographs:
 
@@ -97,9 +89,7 @@ Six Iris originals. Each nods to how an artist works, without copying a real pie
 
 The Lewis and the Duncanson were drawn from memory because their reference pictures wouldn't load.
 
-## Asian works and a nod to Murakami
-
-![Night-Shining White, Smile Parade and the Korean still life, in both styles](three-new.png)
+### Asian works and a nod to Murakami
 
 None of these are religious:
 
@@ -117,8 +107,8 @@ None of these are religious:
 
 - Typecheck, lint, unit tests, the 82 database rule tests, the account deletion test and the iPhone build all pass.
 - Two-person browser tests, with no errors:
-  - Profile picture: choosing one at sign-up, a friend seeing it, changing it, swapping to a photo and back, and removing it.
-  - Reactions: the picker shows all 70, search works, and the reaction shows on the visit, on Home and in Activity.
+  - Profile picture: all 70 are offered, search works, choosing one at sign-up, a friend seeing it, changing it, swapping to a photo and back, and removing it.
+  - Reactions: the picker shows the 15 paintings, and the reaction shows on the visit, on Home and in Activity.
   - Stamps: they show on the profile and the show page.
 - Not checked on a real iPhone yet.
 
@@ -127,4 +117,4 @@ None of these are religious:
 - No Firebase rule changes are needed.
 - **Older versions of the app** (including the current TestFlight) don't show art reactions, and show initials for people who picked an artwork.
 - A city without a stamp shows the usual pin icon.
-- **Editing the drawings:** reactions are in `tools/emoji_facet.py`, profile pictures in `tools/emoji_art.py` and stamps in `tools/emoji_city.py`. Run `python3 tools/emoji_build.py` after a change.
+- **Editing the drawings:** reactions are in `tools/emoji_facet.py`, profile pictures in `tools/emoji_art.py` and stamps in `tools/emoji_city.py`. Run `python3 tools/emoji_build.py` after a change. To change which paintings are reactions, edit the `REACTIONS` list in `tools/emoji_art.py`: angular drawings of all 70 are kept in the tools, but only the 15 ship in the app.

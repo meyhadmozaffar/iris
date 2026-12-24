@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ART_EMOJI, ArtEmoji, CityEmoji } from '../data/emoji';
+import { ART_EMOJI, ArtEmoji, CityEmoji, REACTION_ART } from '../data/emoji';
 import { artFor, cityEmojiFor } from '../data/reactions';
 import { REACTIONS } from '../data/types';
 import { colors, fonts, noWebOutline, radius } from '../theme';
@@ -31,14 +31,14 @@ export function cityStampFor(city: string | undefined): CityEmoji | undefined {
 }
 
 /**
- * A sheet of all the artworks, with a search by title or artist.
- * For reactions it shows the angular drawings; for profile pictures (`avatar`), the framed ones.
+ * A sheet of artworks to pick from: a short set of famous paintings for reactions,
+ * or every framed artwork, with a search by title or artist, for profile pictures (`avatar`).
  */
 export function ArtEmojiPicker({ visible, selected, avatar, onPick, onClose }: { visible: boolean; /** The chosen artwork's id. */ selected?: string; avatar?: boolean; onPick: (a: ArtEmoji) => void; onClose: () => void }) {
   const insets = useSafeAreaInsets();
   const [query, setQuery] = useState('');
   const q = query.trim().toLowerCase();
-  const shown = q ? ART_EMOJI.filter((a) => a.title.toLowerCase().includes(q) || a.artist.toLowerCase().includes(q)) : ART_EMOJI;
+  const shown = !avatar ? REACTION_ART : q ? ART_EMOJI.filter((a) => a.title.toLowerCase().includes(q) || a.artist.toLowerCase().includes(q)) : ART_EMOJI;
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <Pressable style={styles.scrim} onPress={onClose} accessibilityLabel={avatar ? 'Close profile pictures' : 'Close art reactions'} />
@@ -49,10 +49,10 @@ export function ArtEmojiPicker({ visible, selected, avatar, onPick, onClose }: {
             <Ionicons name="close" size={24} color={colors.iris700} />
           </Pressable>
         </View>
-        <View style={styles.search}>
+        {avatar && <View style={styles.search}>
           <Ionicons name="search" size={16} color={colors.iris500} />
-          <TextInput onChangeText={setQuery} placeholder="Mona Lisa, Van Gogh…" placeholderTextColor={colors.muted} style={[styles.input, noWebOutline]} autoCorrect={false} accessibilityLabel={avatar ? 'Search profile pictures' : 'Search art reactions'} />
-        </View>
+          <TextInput onChangeText={setQuery} placeholder="Mona Lisa, Van Gogh…" placeholderTextColor={colors.muted} style={[styles.input, noWebOutline]} autoCorrect={false} accessibilityLabel="Search profile pictures" />
+        </View>}
         <FlatList
           data={shown}
           keyExtractor={(a) => a.id}
@@ -68,7 +68,7 @@ export function ArtEmojiPicker({ visible, selected, avatar, onPick, onClose }: {
                     <AvatarArt image={item.avatar} />
                   </View>
                 ) : (
-                  <Image source={item.image} style={styles.img} />
+                  <Image source={artFor(`art:${item.id}`)?.image} style={styles.img} />
                 )}
                 <Text style={styles.label} numberOfLines={2}>{item.title}</Text>
               </Pressable>

@@ -314,3 +314,10 @@ ART = [
 
 # Ids people pick as reactions show a short label in the picker.
 assert len(ART) == len({a[0] for a in ART}), 'duplicate ids'
+
+# The famous paintings offered as reactions, in this order. Every drawing above is still a profile picture.
+# To add one, put its id here: its angular drawing is already in emoji_facet.py.
+REACTIONS = [
+ 'mona_lisa', 'scream', 'starry_night', 'pearl_earring', 'great_wave', 'the_kiss', 'birth_of_venus', 'creation_of_adam',
+ 'american_gothic', 'water_lilies', 'school_of_athens', 'las_meninas', 'judith', 'banjo_lesson', 'swan',
+]
