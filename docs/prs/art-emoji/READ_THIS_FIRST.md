@@ -2,7 +2,7 @@
 
 ## What changed
 
-Iris has its own **70 art drawings**, each in two styles, and **21 city stamps**. 57 are of real artworks and 13 are originals in the spirit of a style. All are drawn from scratch for Iris.
+Iris has its own **70 art drawings**, each in two styles, and **21 city stamps**. 56 are of real artworks and 14 are originals in the spirit of a style. All are drawn from scratch for Iris.
 
 **1. Art reactions (new angular style).** Under any visit, tap the **palette +** button to open "React with art". Pick one of the 70, or search ("scream", "Van Gogh"). It shows on the visit with a count, on the friend's Home tile, and in Activity ("Ben reacted with The Scream to …"). Each person has one reaction per visit.
 
@@ -23,7 +23,7 @@ Screenshots: [the reaction picker](picker.png) · [a reaction on a visit](reacti
 
 ## Why some famous works aren't here
 
-Every drawing of a real artwork is based on one that is out of copyright. Dalí, Warhol, Frida Kahlo, Pollock, Basquiat, Faith Ringgold, Kehinde Wiley, Kerry James Marshall, Julie Mehretu, Glenn Ligon, Georgia O'Keeffe and Yayoi Kusama are still protected, at least in some countries, and redrawing their paintings could get Iris a takedown. A *style* isn't protected, so numbers 11, 25, 26, 31, 35, 47, 56, 57, 58, 61, 62, 63 and 64 are Iris's own pictures in the spirit of one:
+Every drawing of a real artwork is based on one that is out of copyright. Dalí, Warhol, Frida Kahlo, Pollock, Basquiat, Faith Ringgold, Kehinde Wiley, Kerry James Marshall, Julie Mehretu, Glenn Ligon, Takashi Murakami, Georgia O'Keeffe and Yayoi Kusama are still protected, at least in some countries, and redrawing their paintings could get Iris a takedown. A *style* isn't protected, so numbers 9, 11, 25, 26, 31, 35, 47, 56, 57, 58, 61, 62, 63 and 64 are Iris's own pictures in the spirit of one:
 
 ![Giant Bloom, Dotted Pear, The Swan and Judith, in both styles](four-new.png)
 
@@ -85,7 +85,7 @@ Three African sculptures, drawn from the Met's free-to-use photographs:
 Six Iris originals. Each nods to how an artist works, without copying a real piece or using their name in the app:
 
 - **11 In Full Bloom**, a nod to Kehinde Wiley
-- **31 Porch Sunday**, a nod to Kerry James Marshall
+- **31 Picnic by the Lake**, a nod to Kerry James Marshall
 - **64 Loud Radio**, a nod to Jean-Michel Basquiat
 - **35 City in Motion**, a nod to Julie Mehretu
 - **58 Look Again**, a nod to Glenn Ligon
@@ -93,15 +93,15 @@ Six Iris originals. Each nods to how an artist works, without copying a real pie
 
 The Lewis and the Duncanson were drawn from memory because their reference pictures wouldn't load.
 
-## Asian works
+## Asian works and a nod to Murakami
 
-![Three Asian works, in both styles](three-new.png)
+![Night-Shining White, Smile Parade and the Korean still life, in both styles](three-new.png)
 
-Three more, none of them religious:
+None of these are religious:
 
 - **24 Night-Shining White**, Han Gan's portrait of an emperor's horse, China
-- **9 A Young Woman Reading a Letter**, Kitagawa Utamaro, Japan
 - **51 Books and Scholars' Possessions**, a still life by an unidentified Korean artist
+- **9 Smile Parade**, an Iris original: smiling shapes as a nod to Takashi Murakami, without his flowers
 
 ## How to try it
 
