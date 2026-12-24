@@ -3,36 +3,59 @@ import { Link, router } from 'expo-router';
 import { memo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Post, REACTIONS, User, VERDICTS } from '../data/types';
+import { artFor } from '../data/reactions';
+import { Post, ReactionKey, REACTIONS, User, VERDICTS } from '../data/types';
 import { artworkById, coverPhoto, exhibitionById, postShowTitle, postWork, timeAgo, userOf, useReactionAction, venueById, visitedLabel, withNames } from '../store';
 import { colors, fonts, radius, shadow } from '../theme';
+import { ArtEmojiPicker, ReactionGlyph } from './ArtEmoji';
 import { ArtImage, postAspect } from './ArtImage';
 import { Avatar, Chip } from './ui';
 
 export function ReactionBar({ post, compact }: { post: Post; compact?: boolean }) {
   const toggleReaction = useReactionAction();
   const [expanded, setExpanded] = useState(!compact);
+  const [picking, setPicking] = useState(false);
   const hidden = REACTIONS.some(({ key }) => !post.reactions[key] && post.myReaction !== key);
+  // Art emoji people picked, most used first (yours included even before the count catches up).
+  const artKeys = Object.keys(post.reactions).filter((k) => k.startsWith('art:') && (post.reactions[k] > 0 || post.myReaction === k));
+  if (post.myReaction?.startsWith('art:') && !artKeys.includes(post.myReaction)) artKeys.push(post.myReaction);
+  artKeys.sort((a, b) => (post.reactions[b] ?? 0) - (post.reactions[a] ?? 0));
+  const chip = (key: ReactionKey) => {
+    const count = post.reactions[key] ?? 0;
+    const mine = post.myReaction === key;
+    return (
+      <Pressable key={key} onPress={() => toggleReaction(post.id, key)} style={[styles.reaction, mine && styles.reactionMine]} accessibilityLabel={`React ${artFor(key)?.title ?? key}`} accessibilityState={{ selected: mine }}>
+        <ReactionGlyph rkey={key} />
+        {count > 0 && <Text style={[styles.reactionCount, mine && { color: colors.white }]}>{count}</Text>}
+      </Pressable>
+    );
+  };
   return (
     <View style={styles.reactions}>
-      {REACTIONS.map(({ key, emoji }) => {
-        const count = post.reactions[key];
-        const mine = post.myReaction === key;
-        // Collapsed, show only reactions people actually left, so nothing looks picked that wasn't.
-        if (!expanded && !count && !mine) return null;
-        return (
-          <Pressable key={key} onPress={() => toggleReaction(post.id, key)} style={[styles.reaction, mine && styles.reactionMine]} accessibilityLabel={`React ${key}`} accessibilityState={{ selected: mine }}>
-            <Text style={styles.reactionEmoji}>{emoji}</Text>
-            {count > 0 && <Text style={[styles.reactionCount, mine && { color: colors.white }]}>{count}</Text>}
-          </Pressable>
-        );
-      })}
+      {/* Collapsed, show only reactions people actually left, so nothing looks picked that wasn't. */}
+      {REACTIONS.filter(({ key }) => expanded || post.reactions[key] || post.myReaction === key).map(({ key }) => chip(key))}
+      {artKeys.map((k) => chip(k as ReactionKey))}
       {!expanded && hidden && (
         <Pressable onPress={() => setExpanded(true)} style={styles.reaction} accessibilityLabel={post.myReaction ? 'More reactions' : 'Add a reaction'}>
           <Ionicons name="happy-outline" size={16} color={colors.iris700} />
           <Ionicons name="add" size={12} color={colors.iris700} />
         </Pressable>
       )}
+      {(expanded || !hidden) && (
+        <Pressable onPress={() => setPicking(true)} style={styles.reaction} accessibilityLabel="React with art">
+          <Ionicons name="color-palette-outline" size={16} color={colors.iris700} />
+          <Ionicons name="add" size={12} color={colors.iris700} />
+        </Pressable>
+      )}
+      <ArtEmojiPicker
+        visible={picking}
+        selected={post.myReaction ? artFor(post.myReaction)?.id : undefined}
+        onClose={() => setPicking(false)}
+        onPick={(a) => {
+          setPicking(false);
+          toggleReaction(post.id, `art:${a.id}`);
+        }}
+      />
     </View>
   );
 }

@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { CityStamp } from '../../components/ArtEmoji';
 import { ArtImage, showPhotos } from '../../components/ArtImage';
 import { ClosingSoonBadge } from '../../components/ClosingSoon';
 import { FriendsWhoWant, PlanCard, PlanSheet } from '../../components/Plans';
@@ -66,9 +67,12 @@ export default function ExhibitionDetail() {
         <ClosingSoonBadge exhibition={exhibition} style={{ marginTop: 8 }} />
         {isClosed(exhibition) && <Text style={styles.closed}>This show has closed. You can still log a visit.</Text>}
         <Text style={styles.title}>{exhibition.title}</Text>
-        <Text style={styles.venue}>
-          {venue.name}, {venue.city}
-        </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <CityStamp city={venue.city} size={22} />
+          <Text style={[styles.venue, { flexShrink: 1 }]}>
+            {venue.name}, {venue.city}
+          </Text>
+        </View>
         <Text style={styles.blurb}>{exhibition.blurb}</Text>
         {exhibition.source && (
           <Pressable onPress={() => Linking.openURL(exhibition.source!)} style={styles.source} accessibilityRole="link">

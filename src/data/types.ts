@@ -1,6 +1,8 @@
-export type ReactionKey = 'heart' | 'love' | 'mind' | 'sad' | 'laugh' | 'gross';
+export type BasicReactionKey = 'heart' | 'love' | 'mind' | 'sad' | 'laugh' | 'gross';
+/** A regular emoji, or one of Iris's art emoji as `art:<id>` (see data/emoji.ts). */
+export type ReactionKey = BasicReactionKey | `art:${string}`;
 
-export const REACTIONS: { key: ReactionKey; emoji: string }[] = [
+export const REACTIONS: { key: BasicReactionKey; emoji: string }[] = [
   { key: 'heart', emoji: '❤️' },
   { key: 'love', emoji: '😍' },
   { key: 'mind', emoji: '🤯' },
@@ -23,6 +25,8 @@ export interface User {
   bio: string;
   /** Uploaded profile photo; without one, initials on a color picked from the id. */
   photo?: UserPhoto;
+  /** One of Iris's framed artworks (an ART_EMOJI id), used as the profile picture when there is no photo. */
+  avatarArt?: string;
   /** Favorite artwork shown as the profile banner until they upload their own. */
   bannerArtworkId?: string;
   /** Uploaded banner. */
@@ -109,7 +113,8 @@ export interface Post {
   verdict?: Verdict;
   caption: string;
   tags: string[];
-  reactions: Record<ReactionKey, number>;
+  /** Count per reaction; regular emoji are always present, art emoji only once someone picks them. */
+  reactions: Record<string, number>;
   myReaction?: ReactionKey;
   /** Who reacted, with what and when (for Activity). */
   reactedBy?: Record<string, { key: ReactionKey; at: string }>;

@@ -45,7 +45,7 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "lint": "expo lint",
-    "test": "node --test tests/storage.test.mjs tests/wallLabel.test.mjs",
+    "test": "node --test tests/storage.test.mjs tests/wallLabel.test.mjs tests/cityMatch.test.mjs",
     "emulators": "firebase emulators:start --project demo-iris",
     "rules:deploy": "firebase deploy --only firestore:rules",
     "test:rules": "node tests/rules.test.mjs && node tests/visits.test.mjs"

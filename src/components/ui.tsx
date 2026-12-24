@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { avatarImageFor } from '../data/reactions';
 import { User } from '../data/types';
 import { usePhotoUri } from '../firebase/photos';
 import { avatarColorFor } from '../store';
@@ -9,6 +10,7 @@ import { colors, radius } from '../theme';
 
 export function Avatar({ user, size = 36 }: { user: User; size?: number }) {
   const photoUri = usePhotoUri(user.photo?.uri);
+  const art = user.photo ? undefined : avatarImageFor(user.avatarArt);
   const initials = (user.name || '?')
     .split(' ')
     .map((w) => w[0])
@@ -30,11 +32,18 @@ export function Avatar({ user, size = 36 }: { user: User; size?: number }) {
     >
       {user.photo && photoUri ? (
         <Image source={{ uri: photoUri }} style={{ width: '100%', height: '100%' }} accessibilityLabel={user.name} />
+      ) : art ? (
+        <AvatarArt image={art} label={user.name} />
       ) : (
         <Text style={{ color: colors.white, fontWeight: '700', fontSize: size * 0.38 }}>{initials}</Text>
       )}
     </View>
   );
+}
+
+/** A framed artwork filling a round profile picture: enlarged a little so its square frame falls outside the circle. */
+export function AvatarArt({ image, label }: { image: number; label?: string }) {
+  return <Image source={image} style={{ width: '112%', height: '112%' }} accessibilityLabel={label} />;
 }
 
 type IconName = ComponentProps<typeof Ionicons>['name'];

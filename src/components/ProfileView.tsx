@@ -1,8 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { cityEmojiFor } from '../data/reactions';
 import { Post } from '../data/types';
 import { useToggleFollow } from '../hooks/useActions';
 import { artworkById, exhibitionById, exhibitionDates, userOf, usePostScope, useStore, venueById } from '../store';
@@ -27,7 +29,9 @@ function badgesFor(seen: Post[]) {
     { icon: 'water-outline', label: 'Wave rider', earned: artists.includes('Katsushika Hokusai'), hint: 'See a Hokusai' },
     { icon: 'shapes-outline', label: 'Vitruvian', earned: artists.includes('Leonardo da Vinci'), hint: 'See a da Vinci' },
   ];
-  return { badges, venues: venues.size, cities: cities.size };
+  // Landmark stamps for the cities they've seen art in, A to Z.
+  const stamps = [...new Map(seen.map((p) => cityEmojiFor(venueById[exhibitionById[p.exhibitionId].venueId].city)).filter((c) => !!c).map((c) => [c!.id, c!])).values()].sort((a, b) => a.city.localeCompare(b.city));
+  return { badges, venues: venues.size, cities: cities.size, stamps };
 }
 
 export function ProfileView({ userId, onBack }: { userId: string; onBack?: () => void }) {
@@ -39,7 +43,7 @@ export function ProfileView({ userId, onBack }: { userId: string; onBack?: () =>
   const user = userOf(userId);
   const isMe = userId === me;
 
-  const { seen, wantIds, badges, venues, cities } = useMemo(() => {
+  const { seen, wantIds, badges, venues, cities, stamps } = useMemo(() => {
     const own = posts.filter((p) => p.userId === userId);
     // Visits someone else logged and tagged this person in also hang on their wall,
     // unless they logged that show themselves.
@@ -151,6 +155,20 @@ export function ProfileView({ userId, onBack }: { userId: string; onBack?: () =>
         ))}
       </ScrollView>
 
+      {stamps.length > 0 && (
+        <>
+          <Text style={styles.section}>Passport</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 12 }}>
+            {stamps.map((c) => (
+              <View key={c.id} style={styles.stamp} accessibilityLabel={`${c.city}: ${c.landmark}`}>
+                <Image source={c.image} style={{ width: 56, height: 56 }} />
+                <Text style={styles.stampLabel}>{c.city}</Text>
+              </View>
+            ))}
+          </ScrollView>
+        </>
+      )}
+
       {/* Plain text under the badges: what they've seen, then their people. */}
       <View style={styles.statsBlock}>
         {[
@@ -203,6 +221,8 @@ const styles = StyleSheet.create({
   following: { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: colors.iris700 },
   followText: { fontWeight: '800', color: colors.iris950 },
   section: { fontFamily: fonts.serif, fontSize: 20, color: colors.ink, fontWeight: '700', marginLeft: 16, marginTop: 22, marginBottom: 10 },
+  stamp: { alignItems: 'center', width: 64 },
+  stampLabel: { fontSize: 11, fontWeight: '600', color: colors.ink, marginTop: 4, textAlign: 'center' },
   badge: { width: 104, backgroundColor: colors.white, borderRadius: radius.md, padding: 10, alignItems: 'center', borderWidth: 1, borderColor: colors.line },
   badgeLabel: { fontWeight: '700', fontSize: 12, color: colors.ink, marginTop: 4, textAlign: 'center' },
   badgeHint: { fontSize: 11, color: colors.muted, marginTop: 2 },
