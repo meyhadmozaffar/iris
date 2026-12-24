@@ -29,8 +29,8 @@ function badgesFor(seen: Post[]) {
     { icon: 'water-outline', label: 'Wave rider', earned: artists.includes('Katsushika Hokusai'), hint: 'See a Hokusai' },
     { icon: 'shapes-outline', label: 'Vitruvian', earned: artists.includes('Leonardo da Vinci'), hint: 'See a da Vinci' },
   ];
-  // Landmark stamps for the cities they've seen art in, most recent first.
-  const stamps = [...new Map(seen.map((p) => cityEmojiFor(venueById[exhibitionById[p.exhibitionId].venueId].city)).filter((c) => !!c).map((c) => [c!.id, c!])).values()];
+  // Landmark stamps for the cities they've seen art in, A to Z.
+  const stamps = [...new Map(seen.map((p) => cityEmojiFor(venueById[exhibitionById[p.exhibitionId].venueId].city)).filter((c) => !!c).map((c) => [c!.id, c!])).values()].sort((a, b) => a.city.localeCompare(b.city));
   return { badges, venues: venues.size, cities: cities.size, stamps };
 }
 

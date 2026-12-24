@@ -2,7 +2,7 @@
 
 ## What changed
 
-Iris has **15 art reactions**, **70 artwork profile pictures** and **129 city stamps**, all drawn from scratch for Iris. The reactions are all famous paintings and prints. Of the profile pictures, 56 are of real artworks and 14 are originals in the spirit of a style.
+Iris has **15 art reactions**, **70 artwork profile pictures** and **142 city stamps**, all drawn from scratch for Iris. The reactions are all famous paintings and prints. Of the profile pictures, 56 are of real artworks and 14 are originals in the spirit of a style.
 
 **1. Art reactions (new angular style).** Under any visit, tap the **palette +** button to open "React with art". Pick one of the 15: Mona Lisa, The Scream, The Starry Night, Girl with a Pearl Earring, The Great Wave, The Kiss, The Birth of Venus, The Creation of Adam, American Gothic, Water Lilies, The School of Athens, Las Meninas, Judith Slaying Holofernes, The Banjo Lesson and The Swan. It shows on the visit with a count, on the friend's Home tile, and in Activity ("Ben reacted with The Scream to …"). Each person has one reaction per visit.
 
@@ -10,13 +10,13 @@ Iris has **15 art reactions**, **70 artwork profile pictures** and **129 city st
 
 **2. Profile pictures (original gold-frame style).** People who don't want to upload a photo can tap **Choose an artwork**, and search all 70, when they sign up or edit their profile. It shows everywhere their picture does. They can change it, remove it or switch to a photo at any time. If they choose nothing, they get their initials, as before.
 
-[The chooser](avatar-picker.png) · [Once chosen](avatar-chosen.png) · [All 70 profile pictures and 129 stamps](all-designs.png)
+[The chooser](avatar-picker.png) · [Once chosen](avatar-chosen.png) · [All 70 profile pictures and 142 stamps](all-designs.png)
 
 **3. City stamps.** A profile gets a **Passport** row with a stamp for every city where that person has logged art. Show pages and posts show the stamp next to the venue. Neighbourhoods count too: "Chelsea, NYC" gets the New York stamp.
 
-![All 129 city stamps](city-stamps.png)
+![All 142 city stamps](city-stamps.png)
 
-The first 19 are unchanged and 110 are new: cities with a major art museum or a vibrant art scene in the Americas, Europe, the Middle East, Africa, Asia and Oceania. Other spellings work too, such as "Köln" for Cologne or "CDMX" for Mexico City.
+Stamps are in A–Z order, in the Passport row too. The first 19 designs are unchanged and 123 are new: cities with a major art museum or a vibrant art scene in the Americas, Europe, the Middle East, Africa, Asia and Oceania. Other spellings work too, such as "Köln" for Cologne or "CDMX" for Mexico City.
 
 ## Example
 
