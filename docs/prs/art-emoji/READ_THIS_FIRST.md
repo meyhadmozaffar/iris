@@ -2,7 +2,7 @@
 
 ## What changed
 
-Iris has its own **70 art drawings**, each in two styles, and **21 city stamps**. 56 are of real artworks and 14 are originals in the spirit of a style. All are drawn from scratch for Iris.
+Iris has its own **70 art drawings**, each in two styles, and **91 city stamps**. 56 are of real artworks and 14 are originals in the spirit of a style. All are drawn from scratch for Iris.
 
 **1. Art reactions (new angular style).** Under any visit, tap the **palette +** button to open "React with art". Pick one of the 70, or search ("scream", "Van Gogh"). It shows on the visit with a count, on the friend's Home tile, and in Activity ("Ben reacted with The Scream to …"). Each person has one reaction per visit.
 
@@ -11,9 +11,13 @@ Iris has its own **70 art drawings**, each in two styles, and **21 city stamps**
 
 **2. Profile pictures (original gold-frame style).** People who don't want to upload a photo can tap **Choose an artwork** when they sign up or edit their profile. It shows everywhere their picture does. They can change it, remove it or switch to a photo at any time. If they choose nothing, they get their initials, as before.
 
-[The chooser](avatar-picker.png) · [Once chosen](avatar-chosen.png) · [All 70 profile pictures and 19 stamps](all-designs.png)
+[The chooser](avatar-picker.png) · [Once chosen](avatar-chosen.png) · [All 70 profile pictures and 91 stamps](all-designs.png)
 
-**3. City stamps (unchanged design).** A profile gets a **Passport** row with a stamp for every city where that person has logged art. Show pages and posts show the stamp next to the venue. Neighbourhoods count too: "Chelsea, NYC" gets the New York stamp.
+**3. City stamps.** A profile gets a **Passport** row with a stamp for every city where that person has logged art. Show pages and posts show the stamp next to the venue. Neighbourhoods count too: "Chelsea, NYC" gets the New York stamp.
+
+![All 91 city stamps](city-stamps.png)
+
+The first 19 are unchanged and 72 are new: cities with a major art museum in the Americas, Europe, the Middle East, Africa, Asia and Oceania. Other spellings work too, such as "Köln" for Cologne or "CDMX" for Mexico City.
 
 ## Example
 
@@ -25,10 +29,10 @@ Screenshots: [the reaction picker](picker.png) · [a reaction on a visit](reacti
 
 Every drawing of a real artwork is based on one that is out of copyright. Dalí, Warhol, Frida Kahlo, Pollock, Basquiat, Faith Ringgold, Kehinde Wiley, Kerry James Marshall, Julie Mehretu, Glenn Ligon, Takashi Murakami, Georgia O'Keeffe and Yayoi Kusama are still protected, at least in some countries, and redrawing their paintings could get Iris a takedown. A *style* isn't protected, so numbers 9, 11, 25, 26, 31, 35, 47, 56, 57, 58, 61, 62, 63 and 64 are Iris's own pictures in the spirit of one:
 
-![Giant Bloom, Dotted Pear, The Swan and Judith, in both styles](four-new.png)
+![Giant Bloom, Dotted Pumpkin, The Swan and Judith, in both styles](four-new.png)
 
 - **25 Giant Bloom**, a flower filling the frame, instead of an O'Keeffe
-- **26 Dotted Pear**, instead of a Kusama pumpkin
+- **26 Dotted Pumpkin**, an orange pumpkin as a nod to Yayoi Kusama, not a copy of her yellow and black ones
 - **36 The Swan, No. 9**, drawn from Hilma af Klint's 1915 painting
 - **53 Judith Slaying Holofernes**, drawn from Artemisia Gentileschi's painting
 

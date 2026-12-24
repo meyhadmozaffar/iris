@@ -1,3 +1,4 @@
+import { matchesCity } from './cityMatch';
 import { ART_EMOJI, ArtEmoji, CITY_EMOJI, CityEmoji } from './emoji';
 import { REACTIONS, ReactionKey } from './types';
 
@@ -26,7 +27,5 @@ export function reactionText(key: string) {
 
 /** The stamp for a city, matched loosely so "Chelsea, NYC" finds New York. */
 export function cityEmojiFor(city: string | undefined): CityEmoji | undefined {
-  if (!city) return undefined;
-  const words = city.toLowerCase().split(/[,·/]+/).map((w) => w.trim());
-  return CITY_EMOJI.find((c) => c.aliases.some((a) => words.includes(a) || words.some((w) => w.endsWith(` ${a}`) || w.startsWith(`${a} `))));
+  return city ? CITY_EMOJI.find((c) => matchesCity(city, c.aliases)) : undefined;
 }

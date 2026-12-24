@@ -60,7 +60,7 @@ for i, t_, a, y, _ in ART:
     ts.append(f"  {{ id: '{i}', title: {json.dumps(t_, ensure_ascii=False)}, artist: {json.dumps(a, ensure_ascii=False)}, year: {json.dumps(y, ensure_ascii=False)}, image: require('../../assets/emoji/art/{i}.png'), avatar: require('../../assets/emoji/avatar/{i}.png') }},")
 ts += ['];', '', 'export const CITY_EMOJI: CityEmoji[] = [']
 for i, c, l, al, _ in CITIES:
-    ts.append(f"  {{ id: '{i}', city: {json.dumps(c)}, landmark: {json.dumps(l, ensure_ascii=False)}, aliases: {json.dumps(al)}, image: require('../../assets/emoji/city/{i}.png') }},")
+    ts.append(f"  {{ id: '{i}', city: {json.dumps(c, ensure_ascii=False)}, landmark: {json.dumps(l, ensure_ascii=False)}, aliases: {json.dumps(al, ensure_ascii=False)}, image: require('../../assets/emoji/city/{i}.png') }},")
 ts += ['];', '']
 open(os.path.join(ROOT, 'src', 'data', 'emoji.ts'), 'w').write('\n'.join(ts))
 print(f'{len(ART)} art + {len(CITIES)} city emoji written')
