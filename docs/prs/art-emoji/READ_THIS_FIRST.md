@@ -68,7 +68,7 @@ These eight were added on top, so nothing was removed:
 - **29 Blue Hole, Flood Waters, Little Miami River**, Robert S. Duncanson
 - **52 Queen Mother Pendant Mask (Iyoba)**, by an Edo artist of the Benin kingdom
 - **14 La Calavera Catrina**, José Guadalupe Posada
-- **37 Shakuntala**, Raja Ravi Varma
+- **37 Great Indian Fruit Bat**, Bhawani Das
 - **66 Dodo**, Ustad Mansur
 - **61 Jazz Night**, an Iris original in the spirit of the Harlem Renaissance
 
@@ -101,7 +101,7 @@ Three more, none of them religious:
 
 - **24 Night-Shining White**, Han Gan's portrait of an emperor's horse, China
 - **9 A Young Woman Reading a Letter**, Kitagawa Utamaro, Japan
-- **51 Portrait of a Beauty**, Shin Yun-bok, Korea (drawn from memory)
+- **51 Books and Scholars' Possessions**, a still life by an unidentified Korean artist
 
 ## How to try it
 
