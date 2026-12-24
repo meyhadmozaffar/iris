@@ -120,18 +120,14 @@ ART = [
   '<path d="M18 30 Q32 26 44 34 Q50 48 38 58 Q26 62 18 52 Q12 40 18 30Z" fill="#D9342B"/><path d="M18 30 Q24 22 32 28 Q38 22 44 34 Q32 30 18 30Z" fill="#3E8A3A"/>'
   '<g fill="#F2D04A"><circle cx="24" cy="38" r="1"/><circle cx="32" cy="36" r="1"/><circle cx="38" cy="42" r="1"/><circle cx="26" cy="48" r="1"/><circle cx="34" cy="50" r="1"/><circle cx="40" cy="52" r="1"/></g>'
   '<g fill="#F2D2BC"><circle cx="12" cy="56" r="2.4"/><path d="M10 58 h4 l1 5 h-6z"/><circle cx="52" cy="56" r="2.4"/><path d="M50 58 h4 l1 5 h-6z"/></g>')),
- ('bedroom', 'The Bedroom', 'Vincent van Gogh', '1888', tile('#6E8CC4',
-  '<path d="M0 40 L64 36 V64 H0Z" fill="#B88A5A"/><path d="M0 44 L64 40 M0 52 L64 48 M0 60 L64 56" stroke="#9A6E44" stroke-width="1"/>'
-  '<rect x="28" y="10" width="10" height="12" fill="#7FB069" stroke="#4A6E3A" stroke-width="1.2"/><path d="M33 10 v12 M28 16 h10" stroke="#4A6E3A"/>'
-  '<path d="M40 24 h20 v22 h-20z" fill="#E8B83A"/><path d="M38 40 L62 40 L60 58 L36 58Z" fill="#D9342B"/><path d="M40 40 L40 30 H56 V40" fill="#F4F1EA"/>'
-  '<path d="M38 58 v4 M60 58 v4" stroke="#C9882E" stroke-width="2.5"/>'
-  '<path d="M10 44 h12 v4 h-12z M11 48 v10 M21 48 v10 M11 36 v8 M21 36 v8 M11 36 h10" fill="#E8B83A" stroke="#C9882E" stroke-width="2"/>')),
- ('cafe_terrace', 'Café Terrace at Night', 'Vincent van Gogh', '1888', tile('#1E3A7A',
-  '<g fill="#F7E27A"><circle cx="40" cy="8" r="1.8"/><circle cx="50" cy="14" r="1.4"/><circle cx="56" cy="6" r="1.6"/><circle cx="46" cy="22" r="1.2"/></g>'
-  '<path d="M0 0 H30 V40 H0Z" fill="#E8B83A"/><path d="M0 4 L34 10 L30 18 L0 14Z" fill="#F2D04A"/><path d="M0 14 L30 18" stroke="#C9882E" stroke-width="1.5"/>'
-  '<path d="M50 0 H64 V48 H54Z" fill="#2A3A5A"/><g fill="#F2D04A"><rect x="56" y="10" width="4" height="5"/><rect x="56" y="24" width="4" height="5"/></g>'
-  '<path d="M0 40 H64 V64 H0Z" fill="#8A7AA8"/><g fill="#B8A8D0"><ellipse cx="8" cy="48" rx="3" ry="1.4"/><ellipse cx="20" cy="52" rx="3" ry="1.4"/><ellipse cx="36" cy="50" rx="3" ry="1.4"/><ellipse cx="48" cy="58" rx="3" ry="1.4"/><ellipse cx="14" cy="60" rx="3" ry="1.4"/><ellipse cx="30" cy="60" rx="3" ry="1.4"/></g>'
-  '<g fill="#F4F1EA"><ellipse cx="12" cy="34" rx="5" ry="1.6"/><ellipse cx="24" cy="38" rx="5" ry="1.6"/></g><path d="M12 34 v6 M24 38 v6" stroke="#5A4A3A" stroke-width="1.2"/>')),
+ # Two Iris originals, like the four further down: a flower filling the frame, and dots all over.
+ ('giant_bloom', 'Giant Bloom', 'Iris original (Modernism)', '2026', tile('#3E6E6A',
+  ''.join(f'<path d="M33 34 C{x1} {y1} {x2} {y2} 33 34Z" fill="{c}" stroke="#D77A72" stroke-width=".8"/>' for x1, y1, x2, y2, c in [(-14, -26, 62, -36, '#F3B8A6'), (30, -40, 104, 0, '#F7CDB8'), (84, -10, 84, 74, '#EFA898'), (88, 50, 22, 106, '#F9D8C6'), (44, 104, -28, 82, '#F3B8A6'), (-24, 78, -24, 0, '#F7CDB8')])
+  + '<g fill="#A93B55">' + ''.join(f'<ellipse rx="4" ry="8.5" transform="translate(33 34) rotate({a}) translate(0 -7)"/>' for a in range(0, 360, 60)) + '</g><circle cx="33" cy="34" r="6.5" fill="#7A2342"/><circle cx="33" cy="34" r="4" fill="#F2C24B"/><g fill="#F6DC8C">' + ''.join(f'<circle r="1" transform="translate(33 34) rotate({a}) translate(0 -8)"/>' for a in range(0, 360, 45)) + '</g>')),
+ ('dotted_pear', 'Dotted Pear', 'Iris original (Polka dots)', '2026', tile('#E85A8C',
+  '<g fill="#F7B2C8">' + ''.join(f'<circle cx="{x}" cy="{y}" r="{r}"/>' for x, y, r in [(8, 9, 3.6), (18, 7, 1.8), (9, 21, 2), (7, 33, 3.2), (10, 45, 1.8), (8, 57, 3.6), (56, 8, 3.6), (46, 6, 1.8), (55, 21, 2), (57, 33, 3.4), (55, 45, 1.8), (56, 57, 3.8), (20, 17, 2.6), (47, 16, 2.2)]) + '</g>'
+  '<path d="M32 15 Q39 16 41 26 Q42 33 47 39 Q54 50 45 56 Q32 63 19 56 Q10 50 17 39 Q22 33 23 26 Q25 16 32 15Z" fill="#2BA39B"/><path d="M41 26 Q42 33 47 39 Q54 50 45 56 Q40 59 34 59.6 Q46 48 38 34 Q36 24 34 15.4 Q39 17 41 26Z" fill="#1C7C7C"/><path d="M32 16 Q31 9 36 5" stroke="#5B3420" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M33 10 Q40 3 49 8 Q42 14 33 10Z" fill="#8CBF3F"/>'
+  '<g fill="#2A1F45">' + ''.join(f'<circle cx="{x}" cy="{y}" r="{r}"/>' for x, y, r in [(31, 20, 1.4), (28, 25, 1.2), (36, 26, 1.8), (31, 31, 2.2), (39, 34, 1.6), (25, 35, 1.7), (33, 40, 3.4), (22, 43, 2.5), (43, 42, 2.6), (18, 49, 1.4), (28, 51, 3), (38, 51, 2.8), (46, 49, 1.7), (33, 57, 1.4)]) + '</g>')),
  ('irises', 'Irises', 'Vincent van Gogh', '1889', tile('#D9A045',
   '<path d="M0 0 H64 V20 Q32 26 0 18Z" fill="#7AA05A"/>'
   '<g stroke="#3E8A5A" stroke-width="3" stroke-linecap="round" fill="none"><path d="M10 64 Q14 44 8 30 M20 64 Q18 46 24 34 M32 64 Q30 48 36 38 M44 64 Q48 50 42 36 M54 64 Q52 48 58 36"/></g>'
@@ -164,10 +160,12 @@ ART = [
  ('mondrian', 'Composition with Red, Blue and Yellow', 'Piet Mondrian', '1930', tile('#F4F1EA',
   '<rect x="18" y="0" width="46" height="40" fill="#D9342B"/><rect x="0" y="44" width="16" height="20" fill="#2A4CA8"/><rect x="56" y="54" width="8" height="10" fill="#F2D04A"/>'
   '<g fill="#141414"><rect x="16" y="0" width="3" height="64"/><rect x="0" y="40" width="64" height="3.5"/><rect x="0" y="20" width="16" height="3"/><rect x="54" y="43" width="2.5" height="21"/><rect x="54" y="52" width="10" height="2.5"/></g>', '#141414')),
- ('kandinsky', 'Squares with Concentric Circles', 'Wassily Kandinsky', '1913', tile('#F2E6C8',
-  ''.join(f'<rect x="{x}" y="{y}" width="28" height="28" fill="{bg}"/>' + ''.join(f'<circle cx="{x+14}" cy="{y+14}" r="{r}" fill="{c}"/>' for r, c in rings)
-          for x, y, bg, rings in [(4, 4, '#E8C24A', [(11, '#2A4CA8'), (7, '#D9342B'), (3.5, '#141414')]), (32, 4, '#2A2A4A', [(11, '#E0582E'), (7, '#7FB069'), (3.5, '#F2D04A')]),
-                                  (4, 32, '#D9342B', [(11, '#F2D04A'), (7, '#2A4CA8'), (3.5, '#F4F1EA')]), (32, 32, '#4E9A8A', [(11, '#E8508A'), (7, '#141414'), (3.5, '#E8C24A')])]))),
+ ('swan', 'The Swan, No. 9', 'Hilma af Klint', '1915', tile('#D9503F',
+  '<path d="M0 32 H64" stroke="#8E2F2A" stroke-width=".8"/>'
+  + ''.join(f'<g transform="{t}"><path d="M32 17 Q34 32 46 32 Q60 31 61 5 L55 2 L49 5 Q48 25 42 25 Q36 25 32 17Z" fill="#EFE4CE" stroke="{o}" stroke-width="1.2" stroke-linejoin="round"/><path d="M36 25 L39 30 L42 25 L47 31 L48 21 L56 24 L49.6 13 L60 14 L55 4" fill="none" stroke="#B59A6A" stroke-width=".8"/><path d="M55 4 v7 M51 7 h8" stroke="{k}" stroke-width="1.3"/></g><path d="M32 {17 if o == '#7FA3CF' else 47} {c}" fill="{f}"/>'
+            for t, o, k, c, f in [('', '#7FA3CF', '#FFFFFF', 'Q23 8 14 14 Q7 20 7 32 H18 Q18 19 32 17Z', '#25211F'), ('matrix(1 0 0 -1 0 64)', '#E3B23C', '#25211F', 'Q23 56 14 50 Q7 44 7 32 H18 Q18 45 32 47Z', '#FFFFFF')])
+  + '<path d="M32 17 Q23 8 14 14 Q11 17 9 22 L19 24 Q23 18 32 17Z" fill="#EFEBE2"/><path d="M32 47 Q23 56 14 50 Q11 47 9 42 L19 40 Q23 46 32 47Z" fill="#6E6965"/>'
+  '<g stroke-width="1.4" stroke-linecap="round">' + ''.join(f'<path d="M12.5 29 V23" stroke="{["#E3B23C", "#7FA3CF", "#F3A79A"][i % 3]}" transform="rotate({i * 30} 12.5 32)"/>' for i in range(12)) + '</g><circle cx="12.5" cy="32" r="2" fill="#D9503F"/><circle cx="32" cy="17" r="1.3" fill="#FFF"/><circle cx="32" cy="47" r="1.3" fill="#25211F"/>')),
  ('ballerina', 'The Dance Class', 'Edgar Degas', '1874', tile('#9AAE8A',
   '<rect y="44" width="64" height="20" fill="#C9A878"/><path d="M0 44 H64" stroke="#8A6A44"/>'
   '<path d="M16 42 Q32 30 48 42 Q40 46 32 44 Q24 46 16 42Z" fill="#F4F1EA"/><path d="M18 42 Q32 34 46 42" stroke="#E8DCE8" stroke-width="2" fill="none"/>'
@@ -227,11 +225,12 @@ ART = [
   '<g stroke="#F26B2A" stroke-width="2" stroke-linecap="round"><path d="M46 44 h12 M44 50 h14"/></g>'
   '<g stroke="#E8E4D8" stroke-width="1.4"><path d="M14 40 V10 M22 40 V8 M30 40 V12"/><path d="M10 16 h8 M18 14 h8 M26 18 h8 M11 24 h6 M19 22 h6 M27 26 h6"/></g>'
   '<path d="M6 40 L36 40 L34 46 L10 46Z" fill="#E8E4D8"/><path d="M36 44 L46 44 L44 48 L38 48Z" fill="#2A2420"/><path d="M42 44 V38" stroke="#2A2420" stroke-width="2"/><path d="M42 38 Q38 30 30 30" stroke="#5A4A44" stroke-width="3" fill="none" opacity=".7"/>')),
- ('lady_ermine', 'Lady with an Ermine', 'Leonardo da Vinci', 'c. 1489–1491', tile('#1E1C1A',
-  '<path d="M10 64 Q12 48 28 46 Q44 46 52 64Z" fill="#4A6A9A"/><path d="M22 48 Q32 54 42 48" stroke="#2A1A14" stroke-width="2" fill="none"/>'
-  '<ellipse cx="32" cy="28" rx="8" ry="10" fill="#EED6BC"/><path d="M23 26 Q24 14 32 16 Q40 14 41 26 Q38 20 32 20 Q26 20 23 26Z" fill="#5A3A22"/><path d="M24 26 Q26 36 28 38 M40 26 Q38 36 36 38" stroke="#5A3A22" stroke-width="1.4" fill="none"/>'
-  '<path d="M33.5 27 h3 M27 27 h3" stroke="#4A3218" stroke-width="1.3" stroke-linecap="round"/>'
-  '<path d="M38 64 Q36 52 40 44 Q44 38 46 40 Q50 42 48 50 Q52 56 48 64Z" fill="#F4F1EA"/><path d="M42 42 L44 38 L47 41" fill="#F4F1EA"/><circle cx="45" cy="44" r="1" fill="#141414"/><path d="M36 52 Q40 50 44 54" stroke="#EED6BC" stroke-width="3" fill="none" stroke-linecap="round"/>')),
+ ('judith', 'Judith Slaying Holofernes', 'Artemisia Gentileschi', 'c. 1620', tile('#2A211D',
+  '<path d="M0 43 Q10 42 18 50 L16 57 H0Z" fill="#8E2028"/><path d="M0 55 Q22 49 40 52 T64 50 V64 H0Z" fill="#F0EADC"/><path d="M19 54 Q26 56 25 64 H19Z" fill="#A8232B"/>'
+  '<path d="M7 45 Q9 26 21 24 Q33 25 34 42 Q28 48 7 45Z" fill="#33548A"/><ellipse cx="22" cy="18.5" rx="6" ry="7" fill="#E3B08C"/><path d="M14.5 23 Q12 6 22 5.5 Q32 6 30 22 Q28 13 22 12.5 Q17 13 14.5 23Z" fill="#F0EADC"/><path d="M18.6 18.5 h2 M23 18.5 h2" stroke="#4A3218" stroke-width="1.2" stroke-linecap="round"/><path d="M12 32 L21 40" stroke="#E3B08C" stroke-width="4" stroke-linecap="round"/>'
+  '<path d="M36 55 Q36 31 48 28 Q61 30 62 55Z" fill="#D9A232"/><path d="M42 30 Q48 34 55 30 L52 24 H45Z" fill="#E9BB97"/><circle cx="49" cy="15" r="9" fill="#4A2A1C"/><ellipse cx="47" cy="17" rx="6" ry="7.5" fill="#F2CBAA"/><path d="M41 15 Q43 7 50 9 Q55 11 53 18 Q50 11 41 15Z" fill="#4A2A1C"/><path d="M43.4 17 h2 M47.8 17 h2" stroke="#3A2418" stroke-width="1.2" stroke-linecap="round"/><path d="M44.6 21.4 h2.8" stroke="#A8483C" stroke-width="1.1" stroke-linecap="round"/>'
+  '<path d="M27 49 Q28 44 35 45 Q42 47 41 54 Q38 60 31 59 Q25 56 27 49Z" fill="#32201A"/><ellipse cx="33.5" cy="52" rx="4.6" ry="3.6" fill="#D9A683"/>'
+  '<path d="M21 42 L24 63" stroke="#D5DADD" stroke-width="2.4"/><path d="M16.5 43.6 L27 42" stroke="#D9A232" stroke-width="1.8" stroke-linecap="round"/><path d="M38 34 L23 40" stroke="#F2CBAA" stroke-width="4.4" stroke-linecap="round"/><path d="M43 31 L37 34.4" stroke="#EFC058" stroke-width="7.4" stroke-linecap="round"/><path d="M48 44 L37 49" stroke="#F2CBAA" stroke-width="4.2" stroke-linecap="round"/><path d="M53 41 L47.4 44.4" stroke="#EFC058" stroke-width="7" stroke-linecap="round"/>')),
  ('wheatfield_crows', 'Wheatfield with Crows', 'Vincent van Gogh', '1890', tile('#1E3A7A',
   '<path d="M0 10 Q20 4 36 12 T64 8" stroke="#4E7CC0" stroke-width="4" fill="none"/><path d="M0 22 Q24 16 40 24 T64 20" stroke="#2A4CA8" stroke-width="3" fill="none"/>'
   '<path d="M0 34 Q32 30 64 36 V64 H0Z" fill="#E8B83A"/><path d="M28 64 Q30 48 34 34 L38 34 Q36 50 40 64Z" fill="#C86A2A"/><path d="M0 64 Q6 50 14 40 M64 64 Q56 50 50 40" stroke="#3E8A3A" stroke-width="3" fill="none"/>'
