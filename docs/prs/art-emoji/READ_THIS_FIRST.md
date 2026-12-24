@@ -34,12 +34,28 @@ Every drawing of a real artwork is based on one that is out of copyright. Dalí,
 
 ![Numbers 40 to 45, in both styles](six-new.png)
 
+
 - **40 Melting Clock** (Surrealism)
 - **41 Pop Portrait** (Pop Art)
 - **42 The School of Athens**, Plato and Aristotle, drawn from Raphael's painting
 - **43 The Two Sisters**, Théodore Chassériau's 1843 double portrait in the Louvre, instead of Kahlo's *The Two Fridas*
 - **44 Drip Painting** (Abstract Expressionism)
 - **45 Street Mask** (Neo-Expressionism)
+
+## More women artists
+
+Eight of the 50 are now by women. Besides Hilma af Klint and Artemisia Gentileschi above, these six replaced five Van Goghs and one Hokusai:
+
+![Numbers 4, 20, 35, 38, 39 and 48, in both styles](women-new.png)
+
+- **4 Self-Portrait in a Straw Hat**, Élisabeth Vigée Le Brun
+- **20 Vase with Flowers**, Rachel Ruysch
+- **35 Self-Portrait**, Judith Leyster
+- **38 The Cradle**, Berthe Morisot
+- **39 The Child's Bath**, Mary Cassatt
+- **48 The Chess Game**, Sofonisba Anguissola
+
+The Ruysch and Anguissola were drawn from memory because their reference pictures wouldn't load.
 
 ## How to try it
 
