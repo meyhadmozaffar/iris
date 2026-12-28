@@ -43,7 +43,13 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "Refresh Artforum shows ($(date -u +%Y-%m-%d))"
-          git push
+          # If something else landed on the branch during the run, put the new list on top of it and try again.
+          for attempt in 1 2 3; do
+            if git push; then break; fi
+            if [ "$attempt" = 3 ]; then echo "Could not save the update after 3 tries."; exit 1; fi
+            git fetch origin "$GITHUB_REF_NAME"
+            git rebase FETCH_HEAD
+          done
           echo "pushed=1" >> "$GITHUB_OUTPUT"
       # Pushes made by this workflow don't start other workflows, so ask the beta deploy to run.
       - name: Publish to the beta
