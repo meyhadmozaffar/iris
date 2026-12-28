@@ -49,3 +49,9 @@ export const FIREBASE_CONFIG = {
  */
 export const USE_EMULATORS = process.env.EXPO_PUBLIC_FIREBASE_EMULATORS ? process.env.EXPO_PUBLIC_FIREBASE_EMULATORS === '1' : !FIREBASE_CONFIG.projectId;
 export const EMULATOR_HOST = process.env.EXPO_PUBLIC_FIREBASE_EMULATOR_HOST || 'localhost';
+
+/**
+ * Whether Iris offers to name the artwork in a photo. Turn on only after the nameArtwork function
+ * is deployed (docs/prs/name-the-artwork). Always on with the emulators, for testing.
+ */
+export const NAME_ARTWORKS = USE_EMULATORS || false;

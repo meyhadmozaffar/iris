@@ -9,5 +9,7 @@
       ]
     }
   ],
-  "fieldOverrides": []
+  "fieldOverrides": [
+    { "collectionGroup": "namingUsage", "fieldPath": "expiresAt", "ttl": true, "indexes": [] }
+  ]
 }

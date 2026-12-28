@@ -1,13 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { AccountForm } from '../components/AccountForm';
 import { auth } from '../firebase';
 import { useToast } from '../components/Toast';
-import { APP_VERSION, FEEDBACK_URL } from '../config';
+import { APP_VERSION, FEEDBACK_URL, NAME_ARTWORKS } from '../config';
 import { haptics } from '../feedback';
+import { useNamingChoice } from '../hooks/useNamingChoice';
 import { useMe, useStore } from '../store';
 import { colors, fonts, radius } from '../theme';
 
@@ -28,6 +29,7 @@ export default function Settings() {
   const { deleteAccount } = useStore();
   const meUser = useMe();
   const toast = useToast();
+  const [naming, setNaming] = useNamingChoice();
   const [linking, setLinking] = useState(false);
   const [checking, setChecking] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -77,6 +79,16 @@ export default function Settings() {
       <View style={styles.card}>
         <Text style={styles.heading}>Privacy</Text>
         <Row icon="shield-checkmark-outline" label="Privacy policy" onPress={() => router.push('/privacy')} />
+        {NAME_ARTWORKS && (
+          <View style={styles.row}>
+            <Ionicons name="sparkles-outline" size={20} color={colors.iris700} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.rowLabel}>Name the art in my photos</Text>
+              <Text style={styles.rowDetail}>Sends photos you add to a visit to Claude, an AI service made by Anthropic, to suggest the title and artist.</Text>
+            </View>
+            <Switch value={naming === 'yes'} onValueChange={(on) => setNaming(on ? 'yes' : 'no')} trackColor={{ true: colors.iris600 }} thumbColor={colors.white} {...{ activeThumbColor: colors.white }} accessibilityLabel="Name the art in my photos" />
+          </View>
+        )}
         <Text style={styles.note}>Your profile, visits, comments and follows are visible to everyone using Iris.</Text>
       </View>
 

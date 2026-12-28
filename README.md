@@ -60,6 +60,8 @@ Iris runs on Firebase's free **Spark** plan.
 
 Photos are saved in Firestore too (`PHOTO_STORE = 'firestore'` in `src/config.ts`): each is shrunk to about 1080px and kept as its own document, loaded only when shown. For full-size photos later, upgrade to Blaze, create Storage, deploy [`storage.rules`](storage.rules), and set `PHOTO_STORE = 'storage'`.
 
+Naming the art in photos is off until its server function is deployed: see [`docs/prs/name-the-artwork`](docs/prs/name-the-artwork/READ_THIS_FIRST.md). It needs the Blaze plan. To test it with the emulators, run `npm install --prefix functions` and put `ANTHROPIC_API_KEY=...` in `functions/.secret.local` (never committed; real lookups cost money). `npm test --prefix functions` needs neither.
+
 ## How the web beta is published
 
 Every push to `main` runs [`.github/workflows/beta.yml`](.github/workflows/beta.yml): typecheck, build the web app, publish to GitHub Pages. Pull requests get the typecheck and build only. The site lives under `/iris`, set by `experiments.baseUrl` in `app.json`.

@@ -35,6 +35,12 @@ async function shrink(photo: UserPhoto, edge: number, quality: number, base64: b
   return manipulateAsync(photo.uri, resize, { compress: quality, format: SaveFormat.JPEG, base64 });
 }
 
+/** A small JPEG copy as base64, for naming the artwork in it. */
+export async function photoToName(photo: UserPhoto): Promise<string> {
+  const small = await shrink(photo, 1080, 0.7, true);
+  return (small.base64 ?? '').replace(/^data:[^,]*,/, '');
+}
+
 /**
  * Saves a photo from this device and returns the saved copy to store on a post or profile.
  * `path` says whose it is and what it belongs to, e.g. users/{uid}/posts/{postId}/1.jpg,
