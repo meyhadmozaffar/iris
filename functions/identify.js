@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 const MODEL = 'claude-opus-5-6';
 
-const Answer = z.object({
+export const Answer = z.object({
   title: z.string().nullable().describe('The artwork’s title, or null if you can’t tell'),
   artist: z.string().nullable().describe('The artist’s name, or null if you can’t tell'),
   confidence: z.enum(['high', 'medium', 'low']),
@@ -40,10 +40,10 @@ export function cleanInput(data) {
   };
 }
 
-/** Asks Claude what the photo shows. Returns empty names when it isn't sure enough to suggest one. */
-export async function identify(client, { image, show }) {
+/** Asks Claude what the photo shows. `model` is only changed by the comparison in compare/. */
+export async function ask(client, { image, show }, model = MODEL) {
   const message = await client.beta.messages.parse({
-    model: MODEL,
+    model,
     max_tokens: 4000,
     // If the model declines a photo, another one answers in the same call.
     betas: ['server-side-fallback-2026-07-01'],
@@ -60,6 +60,12 @@ export async function identify(client, { image, show }) {
   });
   const answer = message.stop_reason === 'end_turn' ? message.parsed_output : null;
   if (!answer) throw new Error(`No usable answer: ${message.stop_reason}`);
+  return { answer, usage: message.usage };
+}
+
+/** Names the artwork. Both names are empty when it isn't sure enough to suggest one. */
+export async function identify(client, input) {
+  const { answer } = await ask(client, input);
   if (answer.confidence === 'low') return { artworkTitle: '', artistName: '', sure: false };
   return { artworkTitle: text(answer.title, 200), artistName: text(answer.artist, 120), sure: answer.confidence === 'high' };
 }
