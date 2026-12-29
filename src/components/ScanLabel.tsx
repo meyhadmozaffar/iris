@@ -6,7 +6,7 @@ import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-na
 
 import type { Exhibition, UserPhoto } from '../data/types';
 import { isLocalPhoto } from '../firebase/photos';
-import { scannerEnabled, sendPhoto } from '../scanner';
+import { DailyLimitError, scannerEnabled, sendPhoto } from '../scanner';
 import { colors, radius } from '../theme';
 import { LabelFields, readLabelDetails } from '../wallLabel';
 import { useToast } from './Toast';
@@ -101,7 +101,9 @@ export function ScanLabel({ index, exhibition, photo, onApply }: Props) {
       setReceipt(result.status === 'approved' ? 'Already in this show’s collection.' : 'Submitted for review · #' + result.id);
       apply();
     } catch (error) {
-      if (active.current === controller) toast({ message: error instanceof Error && error.message === 'Duplicate label'
+      if (active.current === controller) toast({ message: error instanceof DailyLimitError
+        ? 'That’s all the submissions for today. Use these details for your visit only.'
+        : error instanceof Error && error.message === 'Duplicate label'
         ? 'This photo already has a different label. Use these details for your visit only.'
         : 'Submission unconfirmed. Retry or use details only.' });
     } finally {

@@ -29,7 +29,7 @@ The local service now reports 261,458 works. With one digitally tilted, darkened
 
 - A regular scan sends a smaller photo and the selected show ID to the scanner. It discards the query after searching. The label photo stays on the device.
 - **Submit for review** is separate from posting. It stores a small artwork preview, recognition data and corrected fields. Pending references should stay out of results until approved.
-- The development service is for local testing. Public use still needs authentication, rate limits, moderation, deletion support and a secure deployment. Test camera permissions and label reading on physical iOS and Android devices.
+- The development service is for local testing. Scans now need an Iris login and have daily limits, except in local mode. Public use still needs moderation, deletion support, a secure deployment and the scanner sections of PRIVACY.md copied to the in-app privacy page. Test camera permissions and label reading on physical iOS and Android devices.
 - Gallery image indexing starts disabled and requires recorded permission.
 - In a separate check of the detail matcher, 55 of 60 digitally distorted collection images aligned with their originals. None of 60 mismatched pairs passed. Real visitor photos still need broader testing across collections and media.
 - The local Qwen experiment added no verified identifications and was removed. [Meyhad’s mobile follow-up](../../hosted-artwork-recognition.md) describes how to evaluate a hosted alternative if coverage warrants it.

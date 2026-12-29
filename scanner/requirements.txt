@@ -9,3 +9,5 @@ pyarrow==27.0.0
 opencv-python-headless==5.1.0.95
 pydantic==2.14.4
 beautifulsoup4==4.15.0
+google-auth==2.63.7
+cryptography==51.0.1

@@ -1,4 +1,4 @@
-"""Local scanner. Searches are transient. Only explicit submissions create references."""
+"""Artwork scanner. Searches are transient. Only explicit submissions create references."""
 import base64
 import binascii
 import io
@@ -10,12 +10,13 @@ from functools import lru_cache
 
 import requests
 
-from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from pydantic import ValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from PIL import Image, ImageOps
 from starlette.concurrency import run_in_threadpool
 
+from access import Usage, member
 from artwork_crop import search_views
 from verification import corroborate
 from bulk import ROOT
@@ -34,6 +35,7 @@ search_slots = BoundedSemaphore(2)
 @asynccontextmanager
 async def lifespan(app):
     app.state.references = References()
+    app.state.usage = Usage()
     app.state.catalog = Catalog.load()
     app.state.encoder = Encoder()
     shows = listings()
@@ -47,7 +49,7 @@ async def lifespan(app):
 app = FastAPI(lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=[
     os.getenv("IRIS_WEB_ORIGIN", "http://localhost:8081"), "http://127.0.0.1:8081"
-], allow_methods=["POST"], allow_headers=["Content-Type"])
+], allow_methods=["GET", "POST"], allow_headers=["Content-Type", "Authorization"])
 
 
 def decode(body):
@@ -61,12 +63,25 @@ def decode(body):
         raise HTTPException(400, "Expected a base64 JPEG") from error
 
 
+MET_IMAGES = ("https://images.metmuseum.org/CRDImages/", "https://images2.metmuseum.org/CRDImages/")
+
+
+def fetch_met(location):
+    """The Met moves pictures between its image hosts. Follow one step, and only to another of them."""
+    response = requests.get(location, timeout=2, allow_redirects=False, stream=True)
+    moved = response.headers.get("location", "") if response.is_redirect else ""
+    if moved.startswith(MET_IMAGES):
+        response.close()
+        response = requests.get(moved, timeout=2, allow_redirects=False, stream=True)
+    return response
+
+
 @lru_cache(maxsize=128)
 def preview_bytes(location):
-    if location.startswith("https://images.metmuseum.org/CRDImages/"):
+    if location.startswith(MET_IMAGES):
         # Only request a public thumbnail. No query pixels or user headers leave this server.
         try:
-            with requests.get(location, timeout=2, allow_redirects=False, stream=True) as response:
+            with fetch_met(location) as response:
                 if response.status_code != 200:
                     return b""
                 data = response.raw.read(2_000_001)
@@ -147,7 +162,7 @@ def coverage():
 
 
 @app.get("/exhibitions/{exhibition}/works")
-def works(exhibition: str):
+def works(exhibition: str, uid=Depends(member)):
     return {"works": app.state.shows.works.get(exhibition, [])}
 
 
@@ -163,8 +178,10 @@ async def read_body(request, content_type, limit):
 
 
 @app.post("/scan")
-async def scan(request: Request, exhibition: str | None = Query(None, max_length=160, pattern=SHOW_ID)):
+async def scan(request: Request, exhibition: str | None = Query(None, max_length=160, pattern=SHOW_ID),
+               uid=Depends(member)):
     body = await read_body(request, "application/octet-stream", MAX_BYTES)
+    await run_in_threadpool(app.state.usage.count, uid, "scan")
     return {"matches": await run_in_threadpool(identify, body, exhibition)}
 
 
@@ -176,7 +193,7 @@ def contribute(item):
 
 
 @app.post("/references")
-async def submit_reference(request: Request):
+async def submit_reference(request: Request, uid=Depends(member)):
     body = await read_body(request, "application/json", MAX_BYTES + 8192)
     try:
         item = Contribution.model_validate_json(body)
@@ -185,6 +202,7 @@ async def submit_reference(request: Request):
         raise HTTPException(422, "Invalid reference details") from error
     if not item.permission:
         raise HTTPException(422, "Confirmation required")
+    await run_in_threadpool(app.state.usage.count, uid, "submit")
     try:
         return await run_in_threadpool(contribute, item)
     except ReferenceConflict as error:

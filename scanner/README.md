@@ -22,7 +22,7 @@ When several candidates compete, Tesseract reads the full artwork and enlarged l
 
 For example, a scan of the bundled starry.jpg for Starry Nights should return **The Starry Night** from the exhibition checklist. A visitor's new work will only become a show-specific result after review. Submitting the same exact thumbnail for that show twice returns the same receipt. Conflicting labels require reviewer removal before resubmitting.
 
-The default database is scanner/data/references.sqlite3. Set IRIS_REFERENCE_DB consistently for both server and reviewer to use a different database. Back it up separately from the replaceable model cache. The development service has no user authentication or public hosting. Keep it on loopback. Shared production use still needs authenticated writes, abuse controls, moderation staffing, backups and a user-facing removal channel.
+The default database is scanner/data/references.sqlite3. Set IRIS_REFERENCE_DB consistently for both server and reviewer to use a different database. Back it up separately from the replaceable model cache. The service is not hosted publicly yet. Shared production use still needs moderation staffing, backups and a user-facing removal channel.
 
 ## Local setup
 
@@ -34,12 +34,22 @@ source ../iris-scan-env/bin/activate
 cd scanner
 python -m pip install -r requirements.txt
 python recognize.py
-OMP_NUM_THREADS=2 python -m uvicorn server:app --host 127.0.0.1 --port 8765 --limit-concurrency 8 --no-access-log
+IRIS_LOCAL=1 OMP_NUM_THREADS=2 python -m uvicorn server:app --host 127.0.0.1 --port 8765 --limit-concurrency 8 --no-access-log
 ```
 
 The first build downloads about 6.3 GB including the model, The Met's embeddings, metadata and one Chicago batch. Reserve at least 10 GB for the model, cached inputs, memory-mapped index and temporary files. Keep scanner/data outside source control. Set IRIS_MODEL_PATH to a local copy of the pinned Giant checkpoint for offline model loading. The encoder uses Apple Metal with half precision when available and CPU float32 otherwise. Set IRIS_DEVICE=cpu to force CPU inference.
 
-In another terminal start Expo from the repository root with `npx expo start`. Development defaults point to the local service on iOS Simulator and web, and the host alias on Android Emulator. Open web at localhost:8081 or set IRIS_WEB_ORIGIN on the server to the exact browser origin. For a physical phone configure EXPO_PUBLIC_SCAN_URL with a reachable trusted HTTPS base URL and restart Expo. Production builds hide the control unless an HTTPS endpoint is configured. This local server has no authentication. Keep it on loopback until authentication, transport security, rate limits and request logging policies are in place.
+In another terminal start Expo from the repository root with `npx expo start`. Development defaults point to the local service on iOS Simulator and web, and the host alias on Android Emulator. Open web at localhost:8081 or set IRIS_WEB_ORIGIN on the server to the exact browser origin. For a physical phone configure EXPO_PUBLIC_SCAN_URL with a reachable trusted HTTPS base URL and restart Expo. Production builds hide the control unless an HTTPS endpoint is configured. With IRIS_LOCAL=1 the server asks for no login and only answers this computer. A hosted server still needs transport security and a request logging policy.
+
+## Sign-in and daily limits
+
+Without IRIS_LOCAL=1, scans, title lookups and submissions need the Firebase login of an Iris account. The app sends it automatically. The server checks Google's signature, the project and the expiry before it reads the photo. Set IRIS_FIREBASE_PROJECT to use another Firebase project.
+
+Each account gets 50 scans and 10 submissions per UTC day. Everyone together gets 2,000 scans and 200 submissions, because guest accounts are free to create. Change LIMITS in access.py. The counts live in data/usage.sqlite3 (IRIS_USAGE_DB). They hold the account ID and a number, never the photo, result or show, and earlier days are removed on the next use. This file belongs to one server. Running several copies of the server needs a shared store.
+
+Never set IRIS_LOCAL on a hosted server. Behind a proxy on the same machine every visitor can look local.
+
+Run `python -m pip install httpx` once, then `python -m unittest test_access`, for offline checks.
 
 ## Data and verification
 

@@ -6,7 +6,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import type { Exhibition, UserPhoto } from '../data/types';
 import { isLocalPhoto } from '../firebase/photos';
-import { scannerEnabled, sendPhoto, showWorks } from '../scanner';
+import { DailyLimitError, scannerEnabled, sendPhoto, showWorks } from '../scanner';
 import { colors, radius } from '../theme';
 
 const collections = {
@@ -45,7 +45,7 @@ type Props = {
 };
 
 export function ScanArtwork({ photo, exhibition, index, onApply }: Props) {
-  const [state, setState] = useState<'idle' | 'confirm' | 'busy' | 'error' | Match[]>('idle');
+  const [state, setState] = useState<'idle' | 'confirm' | 'busy' | 'error' | 'limit' | Match[]>('idle');
   const active = useRef<AbortController | null>(null);
   useEffect(() => () => active.current?.abort(), []);
   if (!scannerEnabled || !isLocalPhoto(photo)) return null;
@@ -73,8 +73,8 @@ export function ScanArtwork({ photo, exhibition, index, onApply }: Props) {
           exhibition?.imageLink?.startsWith('https://' + m.artworkURL.split('/')[2] + '/'))) &&
         Object.prototype.hasOwnProperty.call(collections, m.source) && (m.thumbnail === '' || m.thumbnail.startsWith('data:image/jpeg;base64,')))) throw new Error();
       if (active.current === controller) setState(matches.slice(0, 3));
-    } catch {
-      if (active.current === controller) setState('error');
+    } catch (error) {
+      if (active.current === controller) setState(error instanceof DailyLimitError ? 'limit' : 'error');
     } finally {
       clearTimeout(timer);
       if (active.current === controller) active.current = null;
@@ -97,6 +97,7 @@ export function ScanArtwork({ photo, exhibition, index, onApply }: Props) {
       </Text>
       {state === 'confirm' && <Text style={styles.body}>Send a smaller photo{exhibition ? ' and the show ID' : ''} to Iris? {exhibition ? `Iris checks “${exhibition.title}” first, then museum collections.` : 'Iris checks museum collections.'} This search won’t save your photo.</Text>}
       {state === 'error' && <Text style={styles.body}>Scan unavailable. Check your connection or enter the details by hand.</Text>}
+      {state === 'limit' && <Text style={styles.body}>That’s all the scans for today. Try again tomorrow, or enter the details by hand.</Text>}
       {Array.isArray(state) && !state.length && (
         <Text style={styles.body}>Dismiss to pair a wall label or enter details by hand.</Text>
       )}
