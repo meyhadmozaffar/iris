@@ -157,15 +157,21 @@ def chicago_on_view(kinds=("Painting", "Sculpture"), on_view=True):
                 time.sleep(1)
 
 
+def download(url):
+    with requests.get(url, headers=HEADERS, timeout=20, stream=True, allow_redirects=False) as response:
+        # Chicago refuses to enlarge, so a picture narrower than the size asked for needs a smaller one.
+        if response.status_code == 403 and "/full/843,/" in url:
+            return download(url.replace("/full/843,/", "/full/400,/"))
+        response.raise_for_status()
+        return response.raw.read(8_000_001)
+
+
 def thumbnail(record):
     from bulk import ROOT
     path = ROOT / f"{record['source']}-{record['objectID']}.jpg"
     if not path.exists():
         try:
-            with requests.get(record["url"], headers=HEADERS, timeout=20, stream=True,
-                              allow_redirects=False) as response:
-                response.raise_for_status()
-                raw = response.raw.read(8_000_001)
+            raw = download(record["url"])
                 if len(raw) > 8_000_000:
                     raise ValueError("Oversize preview")
             with Image.open(io.BytesIO(raw)) as im:
