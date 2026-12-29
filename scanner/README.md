@@ -61,7 +61,7 @@ Run `python -m pip install httpx` once, then `python -m unittest test_access`, f
 sudo bash setup.sh scan.example.com
 ```
 
-It installs the programs, downloads the model, builds the artwork library, gets an https certificate and keeps the scanner running after a restart. The first run takes an hour or more. Run it again to update to the newest version, pick up new shows or fill gaps after a museum website was down. Set IRIS_BRANCH to use a branch other than main. Read problems with `journalctl -u iris-scanner -n 50`.
+It installs the programs, downloads the model, builds the artwork library, gets an https certificate and keeps the scanner running after a restart. The first run takes a few hours, mostly for the artwork library. Run it again to update to the newest version, pick up new shows or fill gaps after a museum website was down. Set IRIS_BRANCH to use a branch other than main. Read problems with `journalctl -u iris-scanner -n 50`.
 
 Then build the app with EXPO_PUBLIC_SCAN_URL=https://scan.example.com. Until that is set, released builds hide the scan button.
 
@@ -127,6 +127,7 @@ Run `python -m unittest -v test_references test_crop test_scan` with the service
 Run these optional imports from scanner/ after installing requirements and building the base index. Restart the local scanner afterwards.
 
 ```sh
+python modern.py on-view --limit 1500
 python modern.py cma --limit 384
 python modern.py nga --limit 256
 python modern.py moma
@@ -135,7 +136,9 @@ python whitney_shows.py
 python gallery_shows.py
 ```
 
-Cleveland and the National Gallery provide visual references. These commands prioritize paintings and sculpture from 1900 onward and require CC0 or an explicit open-access flag. Raise the limits to expand in 64-image batches. Run one import at a time. Completed batches are reused. A smaller limit does not remove older batches. The source snapshots live in data/modern. To rebuild a museum from newer data, move aside its source files, thumbnails and corresponding modern index batches together before reimporting. Keep data/references.sqlite3 separate.
+`on-view` imports open-access works that the National Gallery, Chicago and Cleveland list as on display, paintings first, up to the limit for each museum. These are the works visitors are most likely to scan. Run it again to add works that have gone on display since. Works that have come down stay in the library. Add `--museum nga` (or `artic`, `cma`) to import one museum. Chicago and Cleveland imports cover paintings and sculpture.
+
+Cleveland and the National Gallery provide visual references. The `cma` and `nga` commands prioritize paintings and sculpture from 1900 onward and require CC0 or an explicit open-access flag. Raise the limits to expand in 64-image batches. Run one import at a time. Completed batches are reused. A smaller limit does not remove older batches. The source snapshots live in data/modern. To rebuild a museum from newer data, move aside its source files, thumbnails and corresponding modern index batches together before reimporting. Keep data/references.sqlite3 separate.
 
 MoMA and Whitney supply catalogue metadata. Iris filters MoMA to catalogued records and skips missing artists or titles. It joins the files to listed artists by normalized full name. Single names and generic group labels are skipped for this join. Name collisions remain possible. Related works are labelled separately. Only close visual candidates can change rank. Checklist data cannot rescue a weak visual match or break an exact visual tie.
 

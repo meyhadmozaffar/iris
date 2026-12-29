@@ -35,14 +35,14 @@ PY="$HOME_DIR/venv/bin/python"
 as_iris "$HOME_DIR/tools/bin/uv" pip install -q --python "$PY" -r "$APP/scanner/requirements.txt"
 as_iris npm install --silent --no-audit --no-fund --prefix "$HOME_DIR/tools" typescript@5
 
-echo "4/5 Building the artwork library (the first time takes an hour or more)"
+echo "4/5 Building the artwork library (the first time takes a few hours)"
 systemctl stop iris-scanner 2>/dev/null || true
 cd "$APP/scanner"
 as_iris "$PY" recognize.py --group artic 0 0 --group artic 0 1
 [[ -n $(find data/museums -name europe.npz -print -quit) ]] || as_iris "$PY" recognize.py --europe
 # One museum's website being down must not stop the rest. Run this script again to fill gaps.
-for source in "modern.py moma" "modern.py whitney" "modern.py cma --limit 384" "modern.py nga --limit 256" \
-              "modern.py nga-history --limit 256" "world.py build"; do
+for source in "modern.py moma" "modern.py whitney" "modern.py on-view --limit 1500" "modern.py cma --limit 384" \
+              "modern.py nga --limit 256" "world.py build"; do
   as_iris "$PY" $source || echo "Skipped for now: $source"
 done
 
