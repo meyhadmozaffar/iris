@@ -99,3 +99,4 @@ Remove a host or show grant, or add excluded artwork URLs, and run `python galle
 ## Mobile backlog
 
 - [ ] Meyhad — [Evaluate hosted artwork recognition for unmatched mobile scans](../docs/hosted-artwork-recognition.md).
+- [ ] Meyhad — [Optional SearchAPI test for the 20 visitor photos](../docs/hosted-artwork-recognition.md#optional-searchapi-test).

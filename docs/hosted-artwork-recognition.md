@@ -11,3 +11,13 @@
 5. Keep suggested title and artist separate from verified matches. Allow an unknown answer and an artist-only answer. Never overwrite fields without a tap, save the query for training or add a suggestion to the reference database. On timeout, invalid output or provider error, leave label pairing and manual entry available.
 6. Test successful matches, no consent, cancellation, missing keys, timeouts and invalid responses with a simulated provider first. Verify iOS and Android behavior, run lint, type checking and scanner tests, and inspect the exported app for model files or secrets. Require authentication, rate limits and cost controls before exposing a paid endpoint.
 7. Report incremental verified identifications, incorrect suggestions, unknowns, latency and cost per scan. Check exact works against independent evidence and include a fresh group of contemporary works before recommending rollout. Keep the feature disabled unless it adds meaningful verified matches at acceptable cost and error rates.
+
+## Optional SearchAPI test
+
+- [ ] Meyhad — Evaluate [SearchAPI’s Google Lens endpoint](https://www.searchapi.io/docs/google-lens) as a fallback for unidentified mobile scans. This experiment is on hold. No SearchAPI requests have been made.
+
+In a manual Google Lens test, all 10 photos Iris missed had matching images online. Eight had title suggestions and two had only the artist. The browser included AI Overviews, so measure what the API returns on its own before considering an additional model.
+
+If you revisit this, run an isolated server-side test on the same 20 photos with permission to share them. Check pricing and retention first. Strip metadata, use short-lived signed image URLs, keep the API key server-side and remove the hosted copies after testing. Start with one lookup per photo and no artist or title hints.
+
+Verify titles against independent sources. Report exact works, artist-only results, errors and unknowns separately, including how many of the 10 misses were recovered. Record latency and cost per lookup and per additional verified work. Treat these 20 as a smoke test. Before recommending changes, evaluate a separate set spanning eras, regions, media and venues. Include works absent from the index, similar works by the same artist and non-art photos. Report coverage and false matches by group.
