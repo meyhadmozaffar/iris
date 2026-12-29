@@ -4,11 +4,11 @@ _Last updated December 2026_
 
 **What Iris is.** Iris is a beta app for logging the art, exhibitions and galleries you visit and following friends to see what they saw.
 
-**Your account.** Iris remembers your account on this device. If you add an email and password, Firebase Authentication handles your credentials so you can sign in on other devices. Your sign-in email is private. A device-only profile cannot be recovered once you lose access to the original session.
+**Your account.** Iris remembers your account on this device. If you add an email and password, Firebase Authentication handles your credentials so you can log in on other devices. Your login email is private. A device-only profile cannot be recovered once you lose access to the original session.
 
 **What is stored, and who can see it.** Your profile (name, @handle, bio, profile photo and banner), your visits (photos, reviews, hearts, tags and who you went with), your comments and reactions, who you follow, your Want to see list, your banner artwork, your gallery wall layout and any shows you add are stored with Google Firebase, which runs Iris’s servers. Anyone using Iris can see your profile, visits, comments, reactions and follows. Iris uses no analytics or ad tracking and does not sell or share your data.
 
-**On this device.** Drafts, recent searches and records from the device-only beta are encrypted locally. Earlier visits are not automatically published to your Firebase profile. Deleting your account clears these records. Photo files are managed separately by your device.
+**On this device.** Drafts, recent searches and records from the device-only beta are encrypted locally. Earlier visits are not automatically published to your Firebase profile. Logging out clears your unfinished draft and recent searches. Deleting your account clears all of these records. Photo files are managed separately by your device.
 
 **Photos.** If you allow it, Iris reads the photos you pick, or takes a photo with the camera. Only the photos you attach to a visit or your profile are uploaded, shrunk to about 1080 pixels, and other people using Iris can see them. Deleting a visit deletes its photos.
 

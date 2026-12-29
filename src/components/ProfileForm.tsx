@@ -103,10 +103,10 @@ export function ProfileForm({ existing, submitLabel, onSaved, onBack }: { existi
                 await onBack();
               } catch {
                 setSaving(false);
-                toast({ message: 'Couldn’t return to sign in. Please try again.', icon: 'alert-circle-outline' });
+                toast({ message: 'Couldn’t return to log in. Please try again.', icon: 'alert-circle-outline' });
               }
             }}>
-            <Text style={{ color: colors.iris700, fontWeight: '700' }}>Back to sign in</Text>
+            <Text style={{ color: colors.iris700, fontWeight: '700' }}>Back to log in</Text>
           </Pressable>
         )}
         <Pressable onPress={PHOTO_UPLOADS ? pickPhoto : undefined} disabled={!PHOTO_UPLOADS} style={styles.photoWrap} accessibilityRole={PHOTO_UPLOADS ? 'button' : 'image'} accessibilityLabel={PHOTO_UPLOADS ? (photo ? 'Change profile photo' : 'Add a profile photo') : 'Your initials'}>

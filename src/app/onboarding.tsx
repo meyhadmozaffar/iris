@@ -4,22 +4,27 @@ import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-nati
 
 import { AccountForm } from '../components/AccountForm';
 import { ProfileForm } from '../components/ProfileForm';
+import { didLogOut, rememberLogOut } from '../deviceNotes';
 import { auth } from '../firebase';
 import { useStore } from '../store';
-import { colors, fonts } from '../theme';
+import { colors, fonts, radius } from '../theme';
 
 /**
  * New visitors go straight in: Iris makes an account for this device and asks for a name and @handle.
- * Members who added an email and password on another device can sign in instead.
+ * Members who added an email and password can log in instead, and see that first after logging out here.
  */
 export default function Onboarding() {
   const { status } = useStore();
-  const [signingIn, setSigningIn] = useState(false);
+  const [signingIn, setSigningIn] = useState<boolean>();
   const [attempt, setAttempt] = useState(0);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    if (status !== 'signedOut' || signingIn) return;
+    didLogOut().catch(() => false).then((out) => setSigningIn((now) => now ?? out));
+  }, []);
+
+  useEffect(() => {
+    if (status !== 'signedOut' || signingIn !== false) return;
     signInAnonymously(auth).catch(() => setFailed(true));
   }, [status, signingIn, attempt]);
 
@@ -27,7 +32,8 @@ export default function Onboarding() {
     return (
       <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" style={{ backgroundColor: colors.iris50 }}
         contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 16 }}>
-        <AccountForm mode="login" onCancel={() => setSigningIn(false)} />
+        <AccountForm mode="login" onDone={() => rememberLogOut(false).catch(() => {})}
+          onCancel={() => { rememberLogOut(false).catch(() => {}); setSigningIn(false); }} />
       </ScrollView>
     );
   }
@@ -54,9 +60,13 @@ export default function Onboarding() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.iris50 }}>
       <Text style={{ fontFamily: fonts.serif, fontSize: 28, fontWeight: '700', color: colors.ink, paddingHorizontal: 20, paddingTop: 12 }}>Create your profile</Text>
-      <Pressable onPress={() => setSigningIn(true)} accessibilityRole="button" style={{ paddingHorizontal: 20, minHeight: 40, justifyContent: 'center' }}>
-        <Text style={{ color: colors.iris700, fontWeight: '700', fontSize: 15 }}>Already have an account? Sign in</Text>
-      </Pressable>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginHorizontal: 20, marginTop: 10, padding: 12, borderRadius: radius.md, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line }}>
+        <Text style={{ color: colors.ink, fontSize: 15, flex: 1 }}>Already have an account?</Text>
+        <Pressable onPress={() => setSigningIn(true)} accessibilityRole="button"
+          style={{ minHeight: 44, paddingHorizontal: 20, borderRadius: radius.pill, borderWidth: 1.5, borderColor: colors.iris700, justifyContent: 'center' }}>
+          <Text style={{ color: colors.iris700, fontWeight: '800', fontSize: 15 }}>Log in</Text>
+        </Pressable>
+      </View>
       {/* The root layout sends you on (to an invite link, say) once the profile exists. */}
       <ProfileForm submitLabel="Start using Iris" onSaved={() => {}} />
     </View>
