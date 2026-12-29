@@ -8,6 +8,7 @@ import { venues } from '../data/seed';
 import { Post } from '../data/types';
 import { PHOTO_UPLOADS } from '../config';
 import { haptics } from '../feedback';
+import { suggestArtwork } from '../identify';
 import { useLogDraft } from '../hooks/useLogDraft';
 import { useUndoableText } from '../hooks/useUndoableText';
 import { artworkById, exhibitionById, startOfDay, timeAgo, userById, useStore, venueById } from '../store';
@@ -246,6 +247,15 @@ export function LogForm({ editing, initialExhibitionId, initialVisitedOn, initia
         value={exhibitionId}
         onChange={(id) => {
           setExhibitionId(id);
+          setPhotos(current => {
+            const named = current.filter(p => !p.suggested).map(p => p.artworkTitle);
+            return current.map(p => {
+              if (!p.suggested) return p;
+              const names = suggestArtwork(id, named);
+              if (names.artworkTitle) named.push(names.artworkTitle);
+              return { ...p, ...names };
+            });
+          });
           setArtworkId(undefined);
           setArtworkTitle(undefined);
           setArtistName(undefined);

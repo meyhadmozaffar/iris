@@ -3,6 +3,11 @@
 # dependencies
 node_modules/
 
+# Local museum reference images, embeddings and Python environment
+/scanner/data/
+/scanner/.venv/
+/scanner/__pycache__/
+
 # Expo
 .expo/
 dist/
