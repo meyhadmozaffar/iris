@@ -8,7 +8,7 @@ A single photo is enough to search. Include as much of the work as possible. For
 
 Install Tesseract 5 on the scanner host for sparse text recognition (on macOS run `brew install tesseract`). Check `tesseract --list-langs` and set `IRIS_OCR_LANG` to installed languages such as `eng+fra` if needed. The default is English. If the executable or language is missing, or reading takes over two seconds, the visual search continues. No OCR model ships with the app.
 
-For up to six museum candidates, OpenCV compares SIFT features using a ratio test and RANSAC homography. Recovery below 0.85 requires a score of at least 0.72 and at least 12 geometrically consistent points distributed across both images. These thresholds are provisional. Above the standard cutoff, geometry helps order alternatives. A failed geometry check does not veto a strong visual result, since sculptures and flat colors may have few corresponding points. Only the leading candidate may fetch a remote Met preview for verification. Other candidates need local images for this check.
+A single unambiguous match at or above 0.85 skips verification. For weak or competing museum candidates, OpenCV checks up to six works. It compares SIFT features using a ratio test and RANSAC homography. Recovery below 0.85 requires a score of at least 0.72 and at least 12 geometrically consistent points distributed across both images. These thresholds are provisional. Above the standard cutoff, geometry helps order alternatives. A failed geometry check does not veto a strong visual result, since sculptures and flat colors may have few corresponding points. Only the leading candidate may fetch a remote Met preview for verification. Other candidates need local images for this check.
 
 When several candidates compete, Tesseract reads the full artwork and enlarged lower corners in memory. Matching artist words or multiple title words help order visually eligible works after geometry and exhibition context. A text match alone never identifies a work. Stylized handwriting can be missed. Exhibition references and gallery vectors keep their existing matching path.
 
@@ -60,6 +60,35 @@ The historical import interleaves media and century groups from dated, accession
 Add Chicago groups with `python recognize.py --group artic 0 1` or process all Chicago shards with `python recognize.py --all` (about 18.6 GB additional transfer and substantial compute). Each finished group is checkpointed. Restart the server after adding groups. Use one importer at a time. For a fresh cache after changing the pinned sources or preprocessing, move the old scanner/data directory aside before rebuilding.
 
 With the environment active in scanner/, check `curl http://127.0.0.1:8765/health` and run `python -m unittest -v test_scan`. Tests verify the published vector for Van Gogh’s *Wheat Field with Cypresses* and exercise sample photographs from both sources. They do not measure accuracy on independent visitor photos.
+
+## International collections
+
+Run `python world.py build` from the activated scanner environment, then restart the scanner. This recreates the international supplement from [world.csv](world.csv). The server downloads missing previews and generates its own DINOv2 Giant vectors in batches of 48. The app downloads neither the index nor the model. With the server running, check `/health` for the number of distinct works in `collections.world`, the number of collection IDs in `world.collections` and the country labels in `world.countries`.
+
+A Wikidata collection can represent an institution, a department or a historical collection. Its country describes the collection. It does not establish where a work was made or where it is currently displayed. The result card links to the artwork’s Wikidata entry. Use that record to check attribution and alternate titles. Dates are the year from Wikidata and may be approximate.
+
+### Resource use
+
+The Met matrix stays memory-mapped. Supplementary batches stay in separate arrays so startup avoids another full copy. Search is exact and linear in the number of indexed views. Each extra image uses 6,144 bytes of float32 vector data, plus its metadata and preview. A larger deployment should measure query latency, memory and concurrency at the intended traffic level before adding more replicas. The local service uses one encoder at a time and allows up to two searches to verify matches or fetch previews concurrently. The server caches up to 128 reference previews. Visitor scans do not enter this cache.
+
+### Growing the index
+
+[collections.csv](collections.csv) is the discovery list. Only works in the separate image manifest become searchable. To add a collection, append its Wikidata QID, display name and country. Run these steps sequentially with a single importer.
+
+```sh
+python world.py discover --depth 8
+python world.py gather --per-collection 1 --country-target 5
+python world.py build
+```
+
+- Discovery samples up to eight Wikidata rows per collection by default, limited to paintings dated before 1900 with an image and creator statement. Query results are cached under data/world. Increasing depth requests a larger sample. The service does not guarantee stable ordering. For a deeper pass on uncovered collections alone, use `python world.py discover --missing-only --depth 32` before repeating the gather and build steps.
+- Gathering tries every collection, then fills countries with fewer references where possible. Raise the per-collection target to add more works, subject to image availability. The operation appends to the manifest. Inspect metadata and rights before publishing changes. Repeated runs skip previously selected artwork IDs and original file hashes, and exclude existing European supplement filenames.
+- The importer accepts JPEG or PNG references only when Commons explicitly reports public domain or CC0 and marks the image uncopyrighted. It checks the original file identifier and rights again when restoring missing previews. If a file changes, review it before updating the manifest. Temporary failures or missing rights information can leave gaps. Resume interrupted runs with the same commands.
+- Keep scanner/data out of Git. For a manual removal, stop the server, retire the corresponding world index batches and cached thumbnail, update the manifest and rebuild. Keep approved visitor data separate. No paid API key is involved. Network transfer, hosting and embedding compute still use resources.
+
+### Checking the loaded images
+
+Run `python -m unittest test_world` for offline checks. With the scanner running, use `python check_world.py` to compare the manifest to the live service and rescan one perspective-distorted, darkened, JPEG-compressed reference per country. This checks retrieval and source display data. It cannot establish accuracy on independent visitor photos.
 
 ## Automatic artwork cropping and European references
 

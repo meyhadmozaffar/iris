@@ -4,7 +4,7 @@ import binascii
 import io
 import os
 from contextlib import asynccontextmanager
-from threading import Lock
+from threading import BoundedSemaphore, Lock
 from urllib.parse import urlsplit
 from functools import lru_cache
 
@@ -26,6 +26,9 @@ from gallery_vectors import Gallery
 
 MAX_BYTES = 1_500_000
 busy = Lock()
+# Allow a new photo to encode while the previous query is being verified.
+# Bound CPU, subprocess and preview work independently of the model lock.
+search_slots = BoundedSemaphore(2)
 
 
 @asynccontextmanager
@@ -59,31 +62,36 @@ def decode(body):
 
 
 @lru_cache(maxsize=128)
-def preview(location):
+def preview_bytes(location):
     if location.startswith("https://images.metmuseum.org/CRDImages/"):
         # Only request a public thumbnail. No query pixels or user headers leave this server.
         try:
             with requests.get(location, timeout=2, allow_redirects=False, stream=True) as response:
                 if response.status_code != 200:
-                    return ""
+                    return b""
                 data = response.raw.read(2_000_001)
             if len(data) > 2_000_000:
-                return ""
+                return b""
             with Image.open(io.BytesIO(data), formats=["JPEG"]) as image:
                 image.thumbnail((320, 320))
                 buffer = io.BytesIO()
                 image.convert("RGB").save(buffer, "JPEG", quality=80)
                 data = buffer.getvalue()
         except (requests.RequestException, OSError, ValueError, Image.DecompressionBombError):
-            return ""
-    elif location.startswith(("met-", "artic-", "vgm-", "orsay-", "pompidou-", "thyssen-", "cma-", "nga-")) and "/" not in location:
+            return b""
+    elif location.startswith(("world-", "met-", "artic-", "vgm-", "orsay-", "pompidou-", "thyssen-", "cma-", "nga-")) and "/" not in location:
         try:
             data = (ROOT / location).read_bytes()
         except OSError:
-            return ""
+            return b""
     else:
-        return ""
-    return "data:image/jpeg;base64," + base64.b64encode(data).decode("ascii")
+        return b""
+    return data
+
+
+def preview(location):
+    data = preview_bytes(location)
+    return "data:image/jpeg;base64," + base64.b64encode(data).decode("ascii") if data else ""
 
 
 def reference_image(record, allow_remote):
@@ -91,9 +99,9 @@ def reference_image(record, allow_remote):
     if not allow_remote and location.startswith("https://"):
         return None
     try:
-        uri = preview(location)
-        if uri:
-            with Image.open(io.BytesIO(base64.b64decode(uri.split(",", 1)[1]))) as image:
+        data = preview_bytes(location)
+        if data:
+            with Image.open(io.BytesIO(data)) as image:
                 return image.convert("RGB")
     except (OSError, ValueError, Image.DecompressionBombError):
         pass
@@ -123,8 +131,9 @@ def identify(body, exhibition=None):
             if gallery:
                 return gallery
 
+    with search_slots:
         matches = museum_matches(app.state.catalog, views, query, app.state.shows.ranks.get(exhibition))
-    return [dict(record, thumbnail=preview(record["thumbnail"])) for record in matches]
+        return [dict(record, thumbnail=preview(record["thumbnail"])) for record in matches]
 
 
 @app.get("/health")

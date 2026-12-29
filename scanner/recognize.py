@@ -1,5 +1,6 @@
 """Build and query a normalized DINOv2 index of museum records."""
 import argparse
+from collections import Counter
 import io
 import json
 import os
@@ -13,11 +14,10 @@ from transformers import AutoImageProcessor, AutoModel
 from bulk import PILOT, ROOT, SOURCES, all_groups, fetch_group
 
 import europe
+from index_cache import INDEX, REVISION, cached_records
 from verification import MAX_CHECKS, RECOVERY_FLOOR
 from met_giant import DIM, MODEL, build_met, load_met
 
-REVISION = "611a9d42f2335e0f921f1e313ad3c1b7178d206d"
-INDEX = ROOT / f"dinov2-giant-{REVISION}"
 # Only read metadata from older indexes to locate existing JPEGs. Never reuse Small vectors.
 PREVIOUS = ROOT / "dinov2-ed25f3a31f01632728cabb09d1542f84ab7b0056"
 # A retrieval cutoff, not a probability. Tune against held-out museum photos.
@@ -44,14 +44,6 @@ class Encoder:
             raise ValueError("Expected 224px inputs for The Met embeddings")
         features = self.model(pixel_values=pixels.to(self.device, self.model.dtype)).last_hidden_state[:, 0]
         return torch.nn.functional.normalize(features.float(), dim=1).cpu().contiguous().numpy()
-
-
-def cached_records(file):
-    if not file.exists():
-        return []
-    with np.load(file, allow_pickle=False) as data:
-        records = json.loads(data["records"].item())
-    return records if all((ROOT / r["thumbnail"]).is_file() for r in records) else []
 
 
 def metadata(source, row):
@@ -138,11 +130,29 @@ def extract_photos(source, number, group):
 class Catalog:
     def __init__(self, vectors, records, met_vectors=None):
         self.records = records
-        self.vectors = vectors
-        self.met_vectors = met_vectors
-        works = {(r["source"], r["objectID"]) for r in records}
-        self.stats = {"model": MODEL, "dimensions": DIM, "works": len(works), "images": len(records),
-                      "collections": {s: sum(source == s for source, _ in works) for s in sorted({source for source, _ in works})}}
+        # Preserve row offsets without copying every batch into a second full matrix.
+        blocks = [vectors] if isinstance(vectors, np.ndarray) else list(vectors)
+        if met_vectors is not None:
+            blocks.insert(0, met_vectors)
+        if sum(len(block) for block in blocks) != len(records):
+            raise ValueError("Embedding and catalogue row counts differ")
+        self.blocks = tuple(blocks)
+        works = set()
+        collections = Counter()
+        museums, countries = set(), set()
+        for record in records:
+            source = record["source"]
+            key = (source, record["objectID"])
+            if key not in works:
+                works.add(key)
+                collections[source] += 1
+            if source == "world":
+                museums.add(record["museumID"])
+                countries.add(record["country"])
+        self.stats = {"model": MODEL, "dimensions": DIM, "works": len(works),
+                      "images": len(records), "collections": dict(sorted(collections.items()))}
+        if museums:
+            self.stats["world"] = {"collections": len(museums), "countries": sorted(countries)}
 
     @classmethod
     def load(cls):
@@ -165,12 +175,11 @@ class Catalog:
                 vectors.append(block)
         if not vectors:
             raise RuntimeError("Build the index with python recognize.py first")
-        return cls(np.concatenate(vectors), records, met_vectors)
+        return cls(vectors, records, met_vectors)
 
     def matches(self, query, ranks=None, verify=None):
-        scores = (self.vectors @ query.T).max(axis=1)
-        if self.met_vectors is not None:
-            scores = np.concatenate(((self.met_vectors @ query.T).max(axis=1), scores))
+        # Only the maximum per record is needed across the original and cropped views.
+        scores = np.concatenate([(block @ query.T).max(axis=1) for block in self.blocks])
         best = scores.max()
         recover = best < MIN_SIMILARITY
         if recover and (verify is None or best < RECOVERY_FLOOR):
@@ -192,6 +201,9 @@ class Catalog:
                 break
 
         indices = list(matches.values())
+        # Verification can only change the result for a weak match or competing works.
+        if len(indices) == 1 and not recover:
+            return [self.records[indices[0]]]
         evidence = verify([(i, self.records[i]) for i in indices]) if verify else {}
         if recover:
             # A signature alone can never rescue a low-scoring image.

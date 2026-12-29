@@ -10,6 +10,7 @@ import { scannerEnabled, sendPhoto, showWorks } from '../scanner';
 import { colors, radius } from '../theme';
 
 const collections = {
+  world: 'Wikimedia Commons',
   gallery: 'Gallery artwork',
   iris: 'Reviewed Iris contribution',
   checklist: 'Exhibition checklist',
@@ -29,6 +30,8 @@ type Match = {
   artistDisplayName: string;
   objectDate: string;
   medium?: string;
+  collection?: string;
+  country?: string;
   source: keyof typeof collections;
   thumbnail: string;
   artworkURL?: string;
@@ -64,6 +67,7 @@ export function ScanArtwork({ photo, exhibition, index, onApply }: Props) {
       if (!Array.isArray(matches) || !matches.every(m => m && Number.isInteger(m.objectID) &&
         typeof m.title === 'string' && typeof m.artistDisplayName === 'string' &&
         typeof m.objectDate === 'string' && (m.medium === undefined || typeof m.medium === 'string') && typeof m.thumbnail === 'string' &&
+        (m.source !== 'world' || (typeof m.collection === 'string' && typeof m.country === 'string')) &&
         (m.source !== 'gallery' || (m.thumbnail === '' && typeof m.artworkURL === 'string' &&
           /^https:\/\/[a-z0-9.-]+\/exhibitions\/\d+\/works\/[\w.-]+\/?$/i.test(m.artworkURL) &&
           exhibition?.imageLink?.startsWith('https://' + m.artworkURL.split('/')[2] + '/'))) &&
@@ -109,10 +113,16 @@ export function ScanArtwork({ photo, exhibition, index, onApply }: Props) {
           {m.thumbnail ? <Image source={{ uri: m.thumbnail }} contentFit="contain" style={styles.image} /> : null}
           <View style={{ flex: 1 }}>
             <Text style={styles.link}>{m.title}</Text>
-            <Text style={styles.body}>{collections[m.source]}{exhibition && (m.source === 'iris' || m.source === 'checklist' || m.source === 'gallery') ? ` · ${exhibition.title}` : ''}</Text>
+            <Text style={styles.body}>{m.source === 'world' ? [m.collection, m.country].join(' · ') : collections[m.source]}{exhibition && (m.source === 'iris' || m.source === 'checklist' || m.source === 'gallery') ? ` · ${exhibition.title}` : ''}</Text>
             <Text style={styles.body}>{[m.artistDisplayName, m.objectDate, m.medium].filter(Boolean).join(' · ')}</Text>
           </View>
         </Pressable>
+        {m.source === 'world' && (
+          <Pressable accessibilityRole="link" style={styles.action}
+            onPress={() => Linking.openURL(`https://www.wikidata.org/wiki/Q${m.objectID}`).catch(() => setState('error'))}>
+            <Text style={styles.link}>View artwork on Wikidata ↗</Text>
+          </Pressable>
+        )}
         {m.source === 'gallery' && m.artworkURL && (
           <Pressable accessibilityRole="link" style={styles.action}
             onPress={() => Linking.openURL(m.artworkURL!).catch(() => setState('error'))}>

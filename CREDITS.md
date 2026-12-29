@@ -19,6 +19,10 @@ Iris resizes reference images, normalizes metadata and computes image embeddings
 - [Art Institute of Chicago public domain dataset](https://huggingface.co/datasets/links-ads/artic-dataset), compiled by [LINKS Foundation](https://linksfoundation.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Original public-domain images and metadata from the [Art Institute of Chicago](https://www.artic.edu/open-access/open-access-images).
 - [DINOv2 Giant](https://huggingface.co/facebook/dinov2-giant) by Meta and [The Met’s precomputed Giant embeddings](https://huggingface.co/datasets/metmuseum/openaccess-embeddings-dinov2-giant) (CC0).
 
+### International reference supplement
+
+The [collection directory](scanner/collections.csv) draws on [WikiProject sum of all paintings](https://www.wikidata.org/wiki/Wikidata:WikiProject_sum_of_all_paintings/Collections_by_number_of_illustrated_paintings) and additional museum identifiers. Titles, creator names, dates and collection relationships come from [Wikidata structured data](https://www.wikidata.org/wiki/Wikidata:Licensing) under CC0. The [reference manifest](scanner/world.csv) records each artwork’s numeric Wikidata ID, collection ID, [Wikimedia Commons](https://commons.wikimedia.org/) filename, file identifier and reported public-domain or CC0 status. Iris resizes images and creates embeddings on the scanner server.
+
 ### European reference supplement
 
 Iris uses resized Wikimedia Commons reproductions of public-domain paintings. The [reference manifest](scanner/europe.csv) lists the artist, work, date and exact Commons filename. To inspect a source and its rights statement, append the filename to [the Commons file namespace](https://commons.wikimedia.org/wiki/File:). For example, see [Van Gogh’s Irises](https://commons.wikimedia.org/wiki/File:Irissen_-_s0050V1962_-_Van_Gogh_Museum.jpg).

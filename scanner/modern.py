@@ -118,7 +118,7 @@ def balanced_history(records):
 
 
 def build(records, limit, series="modern"):
-    from recognize import Encoder, INDEX, cached_records, write_index
+    from index_cache import INDEX, cached_records
     INDEX.mkdir(parents=True, exist_ok=True)
     rows = list({r["objectID"]: r for r in records}.values())
     print(len(rows), "eligible", flush=True)
@@ -132,6 +132,7 @@ def build(records, limit, series="modern"):
                 continue
             ready = list(filter(None, pool.map(thumbnail, batch)))
             if ready:
+                from recognize import Encoder, write_index
                 encoder = encoder or Encoder()
                 write_index(encoder, ready, output)
 
