@@ -5,8 +5,10 @@ import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-na
 
 import { Artwork, PostPhoto } from '../data/types';
 import { suggestArtwork } from '../identify';
+import { exhibitionById } from '../store';
 import { colors, noWebOutline, radius } from '../theme';
 import { ArtImage } from './ArtImage';
+import { ScanArtwork } from './ScanArtwork';
 import { ScanLabel } from './ScanLabel';
 import { useToast } from './Toast';
 
@@ -29,6 +31,7 @@ const CAN_TAKE_PHOTO = Platform.OS !== 'web' || (typeof navigator !== 'undefined
 
 export function PhotosField({ artwork, exhibitionId, value, onChange }: { artwork?: Artwork; exhibitionId?: string; value: PhotoEntry[]; onChange: Dispatch<SetStateAction<PhotoEntry[]>> }) {
   const toast = useToast();
+  const exhibition = exhibitionId ? exhibitionById[exhibitionId] : undefined;
   const room = MAX_PHOTOS - value.length;
 
   const pick = async (source: 'camera' | 'library') => {
@@ -131,7 +134,8 @@ export function PhotosField({ artwork, exhibitionId, value, onChange }: { artwor
                 <Text style={styles.suggestedText}>Suggested from the show. Edit if it’s wrong.</Text>
               </View>
             ) : null}
-            <ScanLabel index={i} onApply={({ artworkTitle, artistName }) => update(e.key, {
+            <ScanArtwork key={'scan-' + exhibitionId} exhibition={exhibition} photo={e.photo} index={i} onApply={names => update(e.key, names)} />
+            <ScanLabel key={'label-' + exhibitionId} exhibition={exhibition} photo={e.photo} index={i} onApply={({ artworkTitle, artistName }) => update(e.key, {
               ...(artworkTitle && { artworkTitle }),
               ...(artistName && { artistName }),
             })} />

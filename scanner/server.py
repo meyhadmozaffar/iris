@@ -1,0 +1,152 @@
+"""Local scanner. Searches are transient. Only explicit submissions create references."""
+import base64
+import binascii
+import io
+import os
+from contextlib import asynccontextmanager
+from threading import Lock
+from urllib.parse import urlsplit
+from functools import lru_cache
+
+import requests
+
+from fastapi import FastAPI, HTTPException, Query, Request
+from pydantic import ValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from PIL import Image, ImageOps
+from starlette.concurrency import run_in_threadpool
+
+from artwork_crop import search_views
+from bulk import ROOT
+from recognize import Catalog, Encoder, MIN_SIMILARITY
+from references import Contribution, ReferenceConflict, References, SHOW_ID, seed
+from exhibitions import Shows, listings
+from gallery_vectors import Gallery
+
+MAX_BYTES = 1_500_000
+busy = Lock()
+
+
+@asynccontextmanager
+async def lifespan(app):
+    app.state.references = References()
+    app.state.catalog = Catalog.load()
+    app.state.encoder = Encoder()
+    shows = listings()
+    app.state.shows = Shows.load(shows, app.state.catalog)
+    app.state.gallery = Gallery()
+    app.state.gallery.prune({s["id"]: urlsplit(s.get("imageLink") or "").netloc for s in shows})
+    seed(app.state.references, shows, app.state.encoder)
+    yield
+
+
+app = FastAPI(lifespan=lifespan)
+app.add_middleware(CORSMiddleware, allow_origins=[
+    os.getenv("IRIS_WEB_ORIGIN", "http://localhost:8081"), "http://127.0.0.1:8081"
+], allow_methods=["POST"], allow_headers=["Content-Type"])
+
+
+def decode(body):
+    try:
+        raw = base64.b64decode(body, validate=True)
+        with Image.open(io.BytesIO(raw), formats=["JPEG"]) as photo:
+            if max(photo.size) > 1600:
+                raise HTTPException(413, "Image too large")
+            return ImageOps.exif_transpose(photo).convert("RGB")
+    except (binascii.Error, OSError, ValueError, Image.DecompressionBombError) as error:
+        raise HTTPException(400, "Expected a base64 JPEG") from error
+
+
+@lru_cache(maxsize=128)
+def preview(location):
+    if location.startswith("https://images.metmuseum.org/CRDImages/"):
+        # Only request a public thumbnail. No query pixels or user headers leave this server.
+        try:
+            with requests.get(location, timeout=2, allow_redirects=False, stream=True) as response:
+                if response.status_code != 200:
+                    return ""
+                data = response.raw.read(2_000_001)
+            if len(data) > 2_000_000:
+                return ""
+            with Image.open(io.BytesIO(data), formats=["JPEG"]) as image:
+                image.thumbnail((320, 320))
+                buffer = io.BytesIO()
+                image.convert("RGB").save(buffer, "JPEG", quality=80)
+                data = buffer.getvalue()
+        except (requests.RequestException, OSError, ValueError, Image.DecompressionBombError):
+            return ""
+    elif location.startswith(("met-", "artic-", "vgm-", "orsay-", "pompidou-", "thyssen-", "cma-", "nga-")) and "/" not in location:
+        data = (ROOT / location).read_bytes()
+    else:
+        return ""
+    return "data:image/jpeg;base64," + base64.b64encode(data).decode("ascii")
+
+
+def identify(body, exhibition=None):
+    with busy:
+        image = decode(body)
+        query = app.state.encoder.encode(search_views(image))
+        if exhibition:
+            local = app.state.references.matches(exhibition, query, MIN_SIMILARITY)
+            if local:
+                return local
+            gallery = app.state.gallery.matches(exhibition, query, MIN_SIMILARITY)
+            if gallery:
+                return gallery
+        matches = app.state.catalog.matches(query, app.state.shows.ranks.get(exhibition))
+    return [dict(record, thumbnail=preview(record["thumbnail"])) for record in matches]
+
+
+@app.get("/health")
+def health():
+    return app.state.catalog.stats
+
+
+@app.get("/exhibitions")
+def coverage():
+    return app.state.shows.stats()
+
+
+@app.get("/exhibitions/{exhibition}/works")
+def works(exhibition: str):
+    return {"works": app.state.shows.works.get(exhibition, [])}
+
+
+async def read_body(request, content_type, limit):
+    if request.headers.get("content-type", "").split(";")[0] != content_type:
+        raise HTTPException(415)
+    body = bytearray()
+    async for chunk in request.stream():
+        if len(body) + len(chunk) > limit:
+            raise HTTPException(413)
+        body.extend(chunk)
+    return body
+
+
+@app.post("/scan")
+async def scan(request: Request, exhibition: str | None = Query(None, max_length=160, pattern=SHOW_ID)):
+    body = await read_body(request, "application/octet-stream", MAX_BYTES)
+    return {"matches": await run_in_threadpool(identify, body, exhibition)}
+
+
+def contribute(item):
+    with busy:
+        image = decode(item.image.encode())
+        vectors = app.state.encoder.encode(search_views(image))
+        return app.state.references.add(item, image, vectors)
+
+
+@app.post("/references")
+async def submit_reference(request: Request):
+    body = await read_body(request, "application/json", MAX_BYTES + 8192)
+    try:
+        item = Contribution.model_validate_json(body)
+    except ValidationError as error:
+        # Do not echo the submitted photo or label in a validation response.
+        raise HTTPException(422, "Invalid reference details") from error
+    if not item.permission:
+        raise HTTPException(422, "Confirmation required")
+    try:
+        return await run_in_threadpool(contribute, item)
+    except ReferenceConflict as error:
+        raise HTTPException(409, "This photo already has a different label") from error

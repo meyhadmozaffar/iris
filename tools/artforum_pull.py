@@ -268,3 +268,9 @@ if __name__ == '__main__':
     if '--no-images' not in sys.argv:
         add_images(venues, artworks, shows, websites)
     write(venues, artworks, shows)
+    if '--no-images' not in sys.argv:
+        import subprocess
+        from pathlib import Path
+        scanner = Path(__file__).resolve().parents[1] / 'scanner'
+        if json.loads((scanner / 'gallery_permissions.json').read_text()):
+            subprocess.run([sys.executable, str(scanner / 'gallery_shows.py')], check=True)
