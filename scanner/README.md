@@ -2,6 +2,16 @@
 
 In the visit form, take or add a photo, tap **Scan artwork**, then **Search**. Tap a candidate to fill the title and artist. Both remain editable. Dismiss leaves your fields unchanged. Only newly picked photos are eligible. Select a show to search its checklist and approved visitor references before the general collection. The app uses the selected show ID, including for a past visit. It does not infer location or use today's date. On a global fallback the app uses artist and title matches from the checklist to order close suggestions.
 
+## Photograph the artwork
+
+A single photo is enough to search. Include as much of the work as possible. For the museum search, Iris checks the full photograph and automatic crops. It uses the straightened canvas when available for detail matching and reading inscriptions. A separate label photo is optional.
+
+Install Tesseract 5 on the scanner host for sparse text recognition (on macOS run `brew install tesseract`). Check `tesseract --list-langs` and set `IRIS_OCR_LANG` to installed languages such as `eng+fra` if needed. The default is English. If the executable or language is missing, or reading takes over two seconds, the visual search continues. No OCR model ships with the app.
+
+For up to six museum candidates, OpenCV compares SIFT features using a ratio test and RANSAC homography. Recovery below 0.85 requires a score of at least 0.72 and at least 12 geometrically consistent points distributed across both images. These thresholds are provisional. Above the standard cutoff, geometry helps order alternatives. A failed geometry check does not veto a strong visual result, since sculptures and flat colors may have few corresponding points. Only the leading candidate may fetch a remote Met preview for verification. Other candidates need local images for this check.
+
+When several candidates compete, Tesseract reads the full artwork and enlarged lower corners in memory. Matching artist words or multiple title words help order visually eligible works after geometry and exhibition context. A text match alone never identifies a work. Stylized handwriting can be missed. Exhibition references and gallery vectors keep their existing matching path.
+
 ## Pairing and review
 
 1. In a visit, pick an exhibition and attach an artwork photo. On its card choose **Pair wall label**. Use the camera, select a label photo, or type from the label. Reading label images requires an iOS or Android build with IrisLabel. The web version supports typing.
@@ -37,6 +47,16 @@ The Met provides [precomputed vectors](https://huggingface.co/datasets/metmuseum
 
 The default Chicago batch is shard 0, group 0 of the [LINKS Foundation dataset](https://huggingface.co/datasets/links-ads/artic-dataset). Only public-domain records with embedded images are indexed. An existing Small installation can reuse local JPEGs and metadata. Small vectors are never loaded. New builds and queries both use the [Giant checkpoint](https://huggingface.co/facebook/dinov2-giant), a 224px center crop, and L2-normalized 1,536-dimensional CLS features. Retrieval compares cosine scores from both collections, deduplicates views by museum and object ID, and abstains on exact top ties. The 0.85 cutoff is provisional. See [credits](../CREDITS.md).
 
+To reproduce the additional Chicago and National Gallery batches, run these commands one at a time and restart the service.
+
+```sh
+python recognize.py --group artic 0 1
+python modern.py nga-history --limit 256
+python -m unittest test_verification
+```
+
+The historical import interleaves media and century groups from dated, accessioned, pre-1900 National Gallery objects with a primary open-access image. It keeps its own checkpoints alongside the modern index. Increase the limit in multiples of 64 for broader coverage.
+
 Add Chicago groups with `python recognize.py --group artic 0 1` or process all Chicago shards with `python recognize.py --all` (about 18.6 GB additional transfer and substantial compute). Each finished group is checkpointed. Restart the server after adding groups. Use one importer at a time. For a fresh cache after changing the pinned sources or preprocessing, move the old scanner/data directory aside before rebuilding.
 
 With the environment active in scanner/, check `curl http://127.0.0.1:8765/health` and run `python -m unittest -v test_scan`. Tests verify the published vector for Van Gogh’s *Wheat Field with Cypresses* and exercise sample photographs from both sources. They do not measure accuracy on independent visitor photos.
@@ -47,7 +67,7 @@ The server preserves the original query and searches two more views when OpenCV 
 
 The European supplement uses independent Wikimedia Commons reproductions listed in [europe.csv](europe.csv). The manifest contains local identifiers scoped to a collection, not museum accession numbers. The importer caches thumbnails and creates a separate Giant index. Run `python recognize.py --europe` to add it to an existing build or refresh after missing downloads, and restart the server. See [credits](../CREDITS.md).
 
-Run `python -m unittest -v test_references test_crop test_scan` with the service running. To compare identical photos with and without cropping, run `python compare_scans.py photo1.jpg photo2.jpg` from this directory. The comparison uses the same catalog for both searches and does not save queries or add them to the index. Do not treat a candidate as a verified identity without checking the reference.
+Run `python -m unittest -v test_references test_crop test_scan` with the service running. To compare the original, auto-cropped and verified results, run `python compare_scans.py photo1.jpg photo2.jpg` from this directory. The comparison uses the same catalog for all three searches and does not save queries or add them to the index. Do not treat a candidate as a verified identity without checking the reference.
 
 ## Modern collections and show catalogues
 
@@ -64,7 +84,7 @@ python gallery_shows.py
 
 Cleveland and the National Gallery provide visual references. These commands prioritize paintings and sculpture from 1900 onward and require CC0 or an explicit open-access flag. Raise the limits to expand in 64-image batches. Run one import at a time. Completed batches are reused. A smaller limit does not remove older batches. The source snapshots live in data/modern. To rebuild a museum from newer data, move aside its source files, thumbnails and corresponding modern index batches together before reimporting. Keep data/references.sqlite3 separate.
 
-MoMA and Whitney supply catalogue metadata. Iris filters MoMA to catalogued records and skips missing artists or titles. It joins the files to listed artists by normalized full name. Single names and generic group labels are skipped for this join. Name collisions remain possible. Related works are labelled separately. Only close visual candidates can change rank. The image threshold and tie rejection are unchanged.
+MoMA and Whitney supply catalogue metadata. Iris filters MoMA to catalogued records and skips missing artists or titles. It joins the files to listed artists by normalized full name. Single names and generic group labels are skipped for this join. Name collisions remain possible. Related works are labelled separately. Only close visual candidates can change rank. Checklist data cannot rescue a weak visual match or break an exact visual tie.
 
 On startup, export-shows.cjs reads the same seed and Artguide listings as the app. Illustrated checklist entries are synchronized from bundled JPEGs. The previous checklist.csv is a snapshot for comparison only. Removed bundled works are retired without touching visitor records. Rerun the two show importers after updating Artguide, then restart. The Whitney importer checks the venue, exhibition title and number of linked works against the museum's collection pages. The gallery importer checks supported exhibition links, artwork paths and artist credits, skipping unmatched captions. These pages can be partial. The importers retain the last successful result if a page becomes unavailable. The server ignores saved lists when the show title, ID or gallery link changes. Whitney and gallery credits are text-only by default.
 

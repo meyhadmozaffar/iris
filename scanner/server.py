@@ -17,6 +17,7 @@ from PIL import Image, ImageOps
 from starlette.concurrency import run_in_threadpool
 
 from artwork_crop import search_views
+from verification import corroborate
 from bulk import ROOT
 from recognize import Catalog, Encoder, MIN_SIMILARITY
 from references import Contribution, ReferenceConflict, References, SHOW_ID, seed
@@ -76,16 +77,44 @@ def preview(location):
         except (requests.RequestException, OSError, ValueError, Image.DecompressionBombError):
             return ""
     elif location.startswith(("met-", "artic-", "vgm-", "orsay-", "pompidou-", "thyssen-", "cma-", "nga-")) and "/" not in location:
-        data = (ROOT / location).read_bytes()
+        try:
+            data = (ROOT / location).read_bytes()
+        except OSError:
+            return ""
     else:
         return ""
     return "data:image/jpeg;base64," + base64.b64encode(data).decode("ascii")
 
 
+def reference_image(record, allow_remote):
+    location = record["thumbnail"]
+    if not allow_remote and location.startswith("https://"):
+        return None
+    try:
+        uri = preview(location)
+        if uri:
+            with Image.open(io.BytesIO(base64.b64decode(uri.split(",", 1)[1]))) as image:
+                return image.convert("RGB")
+    except (OSError, ValueError, Image.DecompressionBombError):
+        pass
+    return None
+
+
+def museum_matches(catalog, views, query, ranks=None):
+    def verify(candidates):
+        # Prefer the entire straightened artwork. Insets often cut off signatures.
+        art = views[1] if len(views) > 1 else views[0]
+        first = candidates[0][1]
+        return corroborate(art, candidates, lambda r: reference_image(r, r is first))
+
+    return catalog.matches(query, ranks, verify)
+
+
 def identify(body, exhibition=None):
     with busy:
         image = decode(body)
-        query = app.state.encoder.encode(search_views(image))
+        views = search_views(image)
+        query = app.state.encoder.encode(views)
         if exhibition:
             local = app.state.references.matches(exhibition, query, MIN_SIMILARITY)
             if local:
@@ -93,7 +122,8 @@ def identify(body, exhibition=None):
             gallery = app.state.gallery.matches(exhibition, query, MIN_SIMILARITY)
             if gallery:
                 return gallery
-        matches = app.state.catalog.matches(query, app.state.shows.ranks.get(exhibition))
+
+        matches = museum_matches(app.state.catalog, views, query, app.state.shows.ranks.get(exhibition))
     return [dict(record, thumbnail=preview(record["thumbnail"])) for record in matches]
 
 

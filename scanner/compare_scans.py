@@ -7,12 +7,13 @@ from PIL import Image, ImageOps
 
 from artwork_crop import search_views
 from recognize import Catalog, Encoder
+from server import museum_matches
 
 
 def compare(paths):
     encoder, catalog = Encoder(), Catalog.load()
     print(catalog.stats)
-    print("Photo | Views | Original suggestions | With cropping")
+    print("Photo | Views | Original suggestions | With cropping | With geometry and OCR")
     for i, path in enumerate(paths, 1):
         with Image.open(path) as source:
             image = ImageOps.exif_transpose(source).convert("RGB")
@@ -23,10 +24,11 @@ def compare(paths):
             views = search_views(Image.open(upload).convert("RGB"))
         queries = encoder.encode(views)
 
-        def describe(features):
-            return ", ".join(f"{m['source']}-{m['objectID']} {m['title']}" for m in catalog.matches(features)) or "—"
+        def describe(matches):
+            return ", ".join(f"{m['source']}-{m['objectID']} {m['title']}" for m in matches) or "—"
 
-        print(i, len(views), describe(queries[:1]), describe(queries), sep=" | ", flush=True)
+        print(i, len(views), describe(catalog.matches(queries[:1])), describe(catalog.matches(queries)),
+              describe(museum_matches(catalog, views, queries)), sep=" | ", flush=True)
 
 
 if __name__ == "__main__":

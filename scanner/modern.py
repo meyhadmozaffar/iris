@@ -1,6 +1,8 @@
 """Local modern collection imports. Image permissions are source-specific."""
 import argparse
 import csv
+from collections import defaultdict
+from itertools import zip_longest
 import io
 import json
 from concurrent.futures import ThreadPoolExecutor
@@ -68,7 +70,7 @@ def cleveland():
 NGA = "https://raw.githubusercontent.com/NationalGalleryOfArt/opendata/main/data/"
 
 
-def national_gallery(objects, images):
+def national_gallery(objects, images, historical=False):
     with images.open(encoding="utf-8-sig", newline="") as f:
         urls = {r["depictstmsobjectid"]: r["iiifurl"] for r in csv.DictReader(f)
                 if r["openaccess"] == "1" and r["viewtype"] == "primary"
@@ -77,11 +79,12 @@ def national_gallery(objects, images):
         for row in csv.DictReader(f):
             key = row["objectid"]
             if not (key in urls and row["title"] and row["beginyear"].isdigit()
-                    and int(row["beginyear"]) >= 1900 and row["accessioned"] == "1"):
+                    and (int(row["beginyear"]) < 1900) == historical and row["accessioned"] == "1"):
                 continue
             yield dict(source="nga", objectID=int(key), title=row["title"],
                        artistDisplayName=row["attribution"], objectDate=row["displaydate"],
-                       kind=row["classification"], url=urls[key] + "/full/!512,512/0/default.jpg")
+                       kind=row["classification"], century=int(row["beginyear"]) // 100,
+                       url=urls[key] + "/full/!512,512/0/default.jpg")
 
 
 def thumbnail(record):
@@ -105,7 +108,16 @@ def thumbnail(record):
     return dict(record, thumbnail=path.name)
 
 
-def build(records, limit):
+def balanced_history(records):
+    """Interleave centuries and media so small imports cover more than the first run of IDs."""
+    groups = defaultdict(list)
+    for row in records:
+        groups[row["century"], row["kind"]].append(row)
+    for batch in zip_longest(*(groups[key] for key in sorted(groups))):
+        yield from (row for row in batch if row is not None)
+
+
+def build(records, limit, series="modern"):
     from recognize import Encoder, INDEX, cached_records, write_index
     INDEX.mkdir(parents=True, exist_ok=True)
     rows = list({r["objectID"]: r for r in records}.values())
@@ -114,7 +126,7 @@ def build(records, limit):
     with ThreadPoolExecutor(4) as pool:
         for start in range(0, min(limit, len(rows)), 64):
             batch = rows[start:min(start + 64, limit)]
-            output = INDEX / f"{batch[0]['source']}-modern-{start}.npz"
+            output = INDEX / f"{batch[0]['source']}-{series}-{start}.npz"
             previous = cached_records(output)
             if previous and [r["objectID"] for r in previous][:len(batch)] == [r["objectID"] for r in batch]:
                 continue
@@ -126,7 +138,7 @@ def build(records, limit):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("source", choices=["cma", "moma", "nga", "whitney"])
+    parser.add_argument("source", choices=["cma", "moma", "nga", "nga-history", "whitney"])
     parser.add_argument("--limit", type=int, default=256)
     args = parser.parse_args()
     if args.source == "whitney":
@@ -136,5 +148,9 @@ if __name__ == "__main__":
     else:
         priority = ["Painting", "Sculpture", "Drawing", "Photograph", "Print"]
         records = (cleveland() if args.source == "cma" else national_gallery(
-            cached("nga-obj.csv", NGA + "objects.csv"), cached("nga-img.csv", NGA + "published_images.csv")))
+            cached("nga-obj.csv", NGA + "objects.csv"), cached("nga-img.csv", NGA + "published_images.csv"),
+            historical=args.source == "nga-history"))
+        if args.source == "nga-history":
+            build(balanced_history(records), args.limit, "history")
+            raise SystemExit
         build(sorted(records, key=lambda r: priority.index(r["kind"]) if r["kind"] in priority else 99), args.limit)

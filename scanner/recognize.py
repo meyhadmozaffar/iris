@@ -13,6 +13,7 @@ from transformers import AutoImageProcessor, AutoModel
 from bulk import PILOT, ROOT, SOURCES, all_groups, fetch_group
 
 import europe
+from verification import MAX_CHECKS, RECOVERY_FLOOR
 from met_giant import DIM, MODEL, build_met, load_met
 
 REVISION = "611a9d42f2335e0f921f1e313ad3c1b7178d206d"
@@ -166,31 +167,50 @@ class Catalog:
             raise RuntimeError("Build the index with python recognize.py first")
         return cls(np.concatenate(vectors), records, met_vectors)
 
-    def matches(self, query, ranks=None):
+    def matches(self, query, ranks=None, verify=None):
         scores = (self.vectors @ query.T).max(axis=1)
         if self.met_vectors is not None:
             scores = np.concatenate(((self.met_vectors @ query.T).max(axis=1), scores))
-        candidates = np.flatnonzero(scores >= MIN_SIMILARITY)
+        best = scores.max()
+        recover = best < MIN_SIMILARITY
+        if recover and (verify is None or best < RECOVERY_FLOOR):
+            return []
+        floor = RECOVERY_FLOOR if recover else MIN_SIMILARITY
+        candidates = np.flatnonzero(scores >= floor)
         matches = {}
-        best = None
-        priorities = {}
         for i in candidates[np.argsort(-scores[candidates])]:
+            if not recover and best - scores[i] > MAX_ALTERNATIVE_GAP:
+                break
             record = self.records[i]
             key = (record["source"], record["objectID"])
-            if key in matches:  # Chicago can include multiple views of one object.
+            if key in matches:
                 continue
-            if best is None:
-                best = scores[i]
-            elif np.isclose(best, scores[i]):
-                return []  # A group photograph can represent several different works.
-            elif best - scores[i] > MAX_ALTERNATIVE_GAP:
-                break  # Suppress distant alternatives to a clear first choice.
-            matches[key] = record
-            priorities[key] = ranks.get(i, 0) if ranks else 0
-            if len(matches) == 3 and not ranks:
+            if matches and np.isclose(best, scores[i]):
+                return []  # Shared images cannot disambiguate different catalogue records.
+            matches[key] = i
+            if len(matches) == MAX_CHECKS:
                 break
-        # Only reorder close alternatives that already passed all visual gates.
-        return [matches[k] for k in sorted(matches, key=priorities.get, reverse=True)[:3]]
+
+        indices = list(matches.values())
+        evidence = verify([(i, self.records[i]) for i in indices]) if verify else {}
+        if recover:
+            # A signature alone can never rescue a low-scoring image.
+            indices = [i for i in indices if evidence[i][0]]
+            # A runner-up may share an identical reference with a different work.
+            if indices:
+                winner = indices[0]
+                key = self.records[winner]
+                for i in candidates[np.isclose(scores[candidates], scores[winner])]:
+                    other = self.records[i]
+                    if (other["source"], other["objectID"]) != (key["source"], key["objectID"]):
+                        return []
+                indices = [i for i in indices if scores[winner] - scores[i] <= MAX_ALTERNATIVE_GAP]
+
+        def priority(i):
+            geometry, text = evidence.get(i, (False, 0))
+            return geometry, (ranks or {}).get(i, 0), text
+
+        return [self.records[i] for i in sorted(indices, key=priority, reverse=True)[:3]]
 
 
 if __name__ == "__main__":
