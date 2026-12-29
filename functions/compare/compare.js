@@ -66,7 +66,7 @@ for (const photo of photos) {
     const start = Date.now();
     try {
       const a = await run(image);
-      return { service, ...a, seconds: (Date.now() - start) / 1000, verdict: verdict(a, photo) };
+      return { service, ...a, seconds: (Date.now() - start) / 1000, verdict: photo.title || photo.artist ? verdict(a, photo) : 'check' };
     } catch (e) {
       return { service, verdict: 'error', error: e.message.slice(0, 300), cost: 0 };
     }
@@ -84,5 +84,5 @@ for (const [service] of SERVICES) {
   const n = (v) => all.filter((a) => a.verdict === v).length;
   const ok = all.filter((a) => a.verdict !== 'error');
   const mean = (k) => (ok.length ? ok.reduce((sum, a) => sum + a[k], 0) / ok.length : 0);
-  console.log(`${service.padEnd(18)} right ${n('right')}, artist only ${n('artist only')}, wrong ${n('wrong')}, not sure ${n('not sure')}, error ${n('error')} | ${(mean('cost') * 100).toFixed(2)} cents and ${mean('seconds').toFixed(1)}s a photo`);
+  console.log(`${service.padEnd(18)} right ${n('right')}, artist only ${n('artist only')}, wrong ${n('wrong')}, not sure ${n('not sure')}, to check ${n('check')}, error ${n('error')} | ${(mean('cost') * 100).toFixed(2)} cents and ${mean('seconds').toFixed(1)}s a photo`);
 }

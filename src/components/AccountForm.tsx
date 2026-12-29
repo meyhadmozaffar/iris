@@ -6,13 +6,15 @@ import { auth } from '../firebase';
 import { type AccountMode, authenticate } from '../firebase/accounts';
 import { colors, fonts, radius } from '../theme';
 
-const labels = { login: 'Sign in', create: 'Create account', link: 'Add a sign-in', reauth: 'Confirm deletion' };
+const labels = { login: 'Log in', create: 'Create account', link: 'Save your account', reauth: 'Confirm deletion' };
 
-function message(error: unknown) {
+function message(error: unknown, mode: AccountMode) {
   const code = error && typeof error === 'object' && 'code' in error ? error.code : '';
   switch (code) {
     case 'auth/email-already-in-use':
-    case 'auth/credential-already-in-use': return 'That email is already linked to another account.';
+    case 'auth/credential-already-in-use': return mode === 'link'
+      ? 'That email already has an Iris account. To open it here, log out below, then log in with that email.'
+      : 'That email already has an account. Log in instead.';
     case 'auth/invalid-email': return 'Enter a valid email address.';
     case 'auth/invalid-credential':
     case 'auth/user-not-found':
@@ -53,7 +55,7 @@ export function AccountForm({ mode, onDone, onCancel }: {
         onDone?.();
       }
     } catch (error) {
-      setNotice(message(error));
+      setNotice(message(error, mode));
     } finally {
       setBusy(false);
     }
@@ -62,7 +64,7 @@ export function AccountForm({ mode, onDone, onCancel }: {
   return (
     <View style={styles.form}>
       <Text style={styles.title}>{labels[mode]}</Text>
-      {mode === 'link' && <Text style={styles.hint}>Keep your profile and visits when you change phones or reinstall Iris.</Text>}
+      {mode === 'link' && <Text style={styles.hint}>Add an email and password, and you can log back in on any phone or browser.</Text>}
       {mode === 'reauth' && <Text style={styles.hint}>Enter your password to finish permanently deleting your account.</Text>}
       <TextInput style={styles.input} accessibilityLabel="Email" placeholder="Email" placeholderTextColor={colors.muted}
         value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} autoComplete="email"
@@ -79,7 +81,7 @@ export function AccountForm({ mode, onDone, onCancel }: {
         <Text style={styles.link}>Forgot password?</Text>
       </Pressable>}
       {onCancel && <Pressable accessibilityRole="button" disabled={busy} style={styles.button} onPress={onCancel}>
-        <Text style={styles.link}>{mode === 'login' ? 'New to Iris? Create account' : mode === 'create' ? 'Already have an account? Sign in' : 'Cancel'}</Text>
+        <Text style={styles.link}>{mode === 'login' ? 'New to Iris? Create account' : mode === 'create' ? 'Already have an account? Log in' : 'Cancel'}</Text>
       </Pressable>}
       {mode === 'create' && <Pressable accessibilityRole="button" disabled={busy} style={styles.button} onPress={() => submit('guest')}>
         <Text style={styles.link}>Continue on this device only</Text>

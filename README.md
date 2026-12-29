@@ -4,7 +4,7 @@ A social app for logging the art you see at museums and galleries — think Lett
 
 ## Try the beta
 
-**[Open Iris in your browser →](https://meyhadmozaffar.github.io/iris/)** Works best on a phone. Opening the link creates your profile; if you already added an email and password, tap **Already have an account? Sign in**. For an existing device-only profile, open Settings → Add a sign-in on the original device before switching devices.
+**[Open Iris in your browser →](https://meyhadmozaffar.github.io/iris/)** Works best on a phone. Opening the link creates your profile; if you already added an email and password, tap **Log in**. For an existing device-only profile, open Settings → Save your account on the original device before switching devices.
 
 Found a bug, got confused, or have an idea? **[Send beta feedback](https://github.com/meyhadmozaffar/iris/issues/new?template=beta-feedback.yml)** (needs a free GitHub account), or use Settings → Send feedback in the app.
 
@@ -27,7 +27,7 @@ Found a bug, got confused, or have an idea? **[Send beta feedback](https://githu
 ### Known limits of this beta
 
 - Everything you post is visible to everyone using Iris; there are no private accounts or blocking yet.
-- Your account lives in the browser you opened Iris in. Clearing site data or switching devices starts a new account.
+- Until you add an email and password (Settings → Save your account), your account only opens in the browser you started in. Clearing site data loses it.
 - Photos are shrunk to about 1080px so they fit the free Firebase plan.
 - On the web, the map is a simplified drawing (the phone app uses real maps), there's no haptic feedback, and drafts don't keep their photos.
 

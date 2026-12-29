@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { deleteUser, onAuthStateChanged } from 'firebase/auth';
+import { deleteUser, onAuthStateChanged, onIdTokenChanged, signOut } from 'firebase/auth';
 import {
   arrayRemove,
   arrayUnion,
@@ -17,7 +17,7 @@ import {
 } from 'firebase/firestore';
 import { createContext, ReactNode, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
-import { eraseData, loadState } from './storage';
+import { eraseData, loadState, saveRecord } from './storage';
 import type { WallLayout } from './components/GalleryWall';
 import { deleteMemberData } from './firebase/deleteAccount';
 import { createVisit, editVisit } from './firebase/visits';
@@ -27,6 +27,7 @@ import type { PostScope } from './firebase/postQueries';
 import { PHOTO_STORE, PHOTO_UPLOADS } from './config';
 import { artworks, exhibitions, venues } from './data/seed';
 import { Artwork, Comment, Exhibition, Post, PostPhoto, ReactionKey, REACTIONS, User, UserPhoto, Venue, Verdict } from './data/types';
+import { rememberLogOut } from './deviceNotes';
 import { auth, db } from './firebase';
 import { deletePhoto, deletePhotos, isLocalPhoto, uploadPhoto } from './firebase/photos';
 
@@ -121,6 +122,8 @@ interface Store {
   loadMoreFriends: () => void;
   watchPosts: ReturnType<typeof usePostSources>['watchPosts'];
   deletion: 'idle' | 'running' | 'retry';
+  /** No email yet, so this profile can only be opened on this device. */
+  guest: boolean;
   follows: Follow[];
   /** Who the signed-in member follows. */
   following: Set<string>;
@@ -136,6 +139,8 @@ interface Store {
   saveProfile: (input: ProfileInput) => Promise<void>;
   /** Deletes the member's posts, comments, reactions, follows and profile, then the account. Returns to sign-in. */
   deleteAccount: () => Promise<void>;
+  /** Leaves the account on this device. Nothing in it is deleted. */
+  logOut: () => Promise<void>;
   /** Deletes a comment: your own, or anyone's on your post. */
   deleteComment: (postId: string, commentId: string) => void;
   /** Puts a just-deleted comment back (Undo). */
@@ -215,6 +220,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [follows, setFollows] = useState<Follow[]>([]);
   const [comments, setComments] = useState<(Comment & { postId: string })[]>([]);
   const [catalog, setCatalog] = useState(() => [...exhibitions]);
+  const [guest, setGuest] = useState(false);
   const [localReady, setLocalReady] = useState(false);
   const [syncError, setSyncError] = useState('');
 
@@ -256,6 +262,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }),
     [],
   );
+
+  // Also runs when an email is added to the account that is already open.
+  useEffect(() => onIdTokenChanged(auth, (u) => setGuest(!!u?.isAnonymous)), []);
 
   // Everything below is readable only when signed in (see firestore.rules).
   useEffect(() => {
@@ -385,6 +394,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       writing.current = false;
     }
   }, [me]);
+
+  const logOut = useCallback(async () => {
+    if (writing.current) throw new Error('Wait for pending saves');
+    // Drafts and recent searches belong to whoever is leaving, not to the next person here.
+    // Records from the device-only beta stay: they exist nowhere else.
+    await Promise.all([saveRecord('logDraft', null), saveRecord('recentSearches', null)]).catch(() => {});
+    await rememberLogOut(true).catch(() => {});
+    await signOut(auth);
+  }, []);
 
   // ---- Profile bits ----
 
@@ -589,6 +607,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     () => ({
       ready: status !== 'loading',
       status,
+      guest,
       me,
       users,
       posts,
@@ -604,6 +623,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       handleAvailable,
       saveProfile,
       deleteAccount,
+      logOut,
       deleteComment,
       restoreComment,
       addExhibition,
@@ -621,7 +641,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setWant,
       setFollow,
     }),
-    [status, me, users, posts, watchPosts, friendPage, moreFriends, loadMoreFriends, deletion, follows, following, followerCount, followingCount, wantToSee, catalog, syncError, handleAvailable, saveProfile, deleteAccount, deleteComment, restoreComment, addExhibition, setBanner, setBannerArtwork, setWallLayout, toggleReaction, addComment, addPost, updatePost, removePost, restorePost, toggleFollow, toggleWant, setWant, setFollow],
+    [status, guest, me, users, posts, watchPosts, friendPage, moreFriends, loadMoreFriends, deletion, follows, following, followerCount, followingCount, wantToSee, catalog, syncError, handleAvailable, saveProfile, deleteAccount, logOut, deleteComment, restoreComment, addExhibition, setBanner, setBannerArtwork, setWallLayout, toggleReaction, addComment, addPost, updatePost, removePost, restorePost, toggleFollow, toggleWant, setWant, setFollow],
   );
 
   return (

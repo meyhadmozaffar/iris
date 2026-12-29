@@ -24,7 +24,8 @@ function AuthGate() {
   useEffect(() => {
     if (deletion !== 'idle') return;
     if ((status === 'signedOut' || status === 'needsProfile') && path !== '/onboarding' && path !== '/privacy') {
-      if (path !== '/') AsyncStorage.setItem(RETURN_KEY, path).catch(() => {});
+      // Settings is where you log out, so it isn't somewhere to go back to.
+      if (path !== '/' && path !== '/settings') AsyncStorage.setItem(RETURN_KEY, path).catch(() => {});
       router.replace('/onboarding');
     } else if (status === 'signedIn' && path === '/onboarding') {
       AsyncStorage.getItem(RETURN_KEY)
