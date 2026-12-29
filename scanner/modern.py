@@ -172,8 +172,8 @@ def thumbnail(record):
     if not path.exists():
         try:
             raw = download(record["url"])
-                if len(raw) > 8_000_000:
-                    raise ValueError("Oversize preview")
+            if len(raw) > 8_000_000:
+                raise ValueError("Oversize preview")
             with Image.open(io.BytesIO(raw)) as im:
                 im.thumbnail((512, 512))
                 temp = path.with_suffix(".part")
