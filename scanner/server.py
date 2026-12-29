@@ -97,7 +97,7 @@ def preview_bytes(location):
                 data = buffer.getvalue()
         except (requests.RequestException, OSError, ValueError, Image.DecompressionBombError):
             return b""
-    elif location.startswith(("world-", "met-", "artic-", "vgm-", "orsay-", "pompidou-", "thyssen-", "cma-", "nga-")) and "/" not in location:
+    elif location.startswith(("world-", "met-", "artic-", "vgm-", "orsay-", "pompidou-", "thyssen-", "cma-", "nga-", "moma-")) and "/" not in location:
         try:
             data = (ROOT / location).read_bytes()
         except OSError:
@@ -108,6 +108,8 @@ def preview_bytes(location):
 
 
 def preview(location):
+    if location.startswith("moma-"):
+        return ""  # Kept only to compare against. MoMA's pictures are not ours to show.
     data = preview_bytes(location)
     return "data:image/jpeg;base64," + base64.b64encode(data).decode("ascii") if data else ""
 

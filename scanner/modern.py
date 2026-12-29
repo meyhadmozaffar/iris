@@ -42,6 +42,17 @@ def moma(path):
                            artistDisplayName=row["Artist"], objectDate=row["Date"], medium=row["Medium"])
 
 
+def moma_on_view(path):
+    """Works on MoMA's walls now. The list is CC0 but the pictures are not, so this is for private trials only."""
+    with path.open(encoding="utf-8-sig", newline="") as f:
+        for row in csv.DictReader(f):
+            if (row["OnView"].strip() and row["Title"].strip()
+                    and row["ImageURL"].startswith("https://www.moma.org/media/")):
+                yield dict(source="moma", objectID=int(row["ObjectID"]), title=row["Title"],
+                           artistDisplayName=row["Artist"], objectDate=row["Date"], kind=row["Classification"],
+                           room=row["OnView"].strip('"'), url=row["ImageURL"])
+
+
 def whitney(path):
     with path.open(encoding="utf-8-sig", newline="") as f:
         for row in csv.DictReader(f):
@@ -171,6 +182,8 @@ def thumbnail(record):
     path = ROOT / f"{record['source']}-{record['objectID']}.jpg"
     if not path.exists():
         try:
+            if record["source"] == "moma":
+                time.sleep(1)
             raw = download(record["url"])
             if len(raw) > 8_000_000:
                 raise ValueError("Oversize preview")
@@ -205,7 +218,7 @@ def indexed(source):
     return {r["objectID"] for path in INDEX.glob(f"{source}-*.npz") for r in cached_records(path)}
 
 
-def build_on_view(records, limit):
+def build_on_view(records, limit, workers=4):
     from index_cache import INDEX
     INDEX.mkdir(parents=True, exist_ok=True)
     rows = list({r["objectID"]: r for r in records}.values())[:limit]
@@ -216,7 +229,7 @@ def build_on_view(records, limit):
     todo = [r for r in rows if r["objectID"] not in done]
     print(source, len(rows), "works,", len(todo), "to add", flush=True)
     encoder = None
-    with ThreadPoolExecutor(4) as pool:
+    with ThreadPoolExecutor(workers) as pool:
         for start in range(0, len(todo), 64):
             ready = list(filter(None, pool.map(thumbnail, todo[start:start + 64])))
             if ready:
@@ -247,7 +260,7 @@ def build(records, limit, series="modern"):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("source", choices=["all", "cma", "moma", "nga", "nga-history", "on-view", "whitney"])
+    parser.add_argument("source", choices=["all", "cma", "moma", "moma-on-view", "nga", "nga-history", "on-view", "whitney"])
     parser.add_argument("--limit", type=int, default=256, help="Most works to import (per museum for on-view and all)")
     parser.add_argument("--museum", choices=["artic", "cma", "nga"], action="append", help="on-view and all: only this museum")
     parser.add_argument("--kind", choices=["Painting", "Sculpture"], action="append", help="all: only this kind")
@@ -261,6 +274,8 @@ if __name__ == "__main__":
         print(sum(1 for _ in whitney(cached("whitney-artworks.csv", WHITNEY))), "catalogued records")
     elif args.source == "moma":
         print(sum(1 for _ in moma(cached("moma.csv", MOMA))), "catalogued records")
+    elif args.source == "moma-on-view":
+        build_on_view(by_kind(moma_on_view(cached("moma.csv", MOMA))), args.limit, workers=1)
     elif args.source in ("on-view", "all"):
         now = args.source == "on-view"
         kinds = args.kind or ["Painting", "Sculpture"]

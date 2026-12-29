@@ -35,6 +35,17 @@ class OnViewTest(unittest.TestCase):
             self.assertEqual(ids(), [3, 4])
             self.assertEqual(ids(historical=True), [1, 2])
 
+    def test_moma_on_view_with_picture_only(self):
+        def work(key, view, url="https://www.moma.org/media/a.jpg?sha=1"):
+            return dict(ObjectID=key, Title="Work", Artist="Artist", Date="1950", Classification="Painting",
+                        OnView=view, ImageURL=url)
+        with TemporaryDirectory() as folder:
+            path = write(Path(folder) / "moma.csv", [
+                work("1", '"MoMA, Floor 5, 511"'), work("2", ""), work("3", "MoMA, Floor 4", ""),
+                work("4", "MoMA, Floor 4", "https://example.com/a.jpg")])
+            rows = list(modern.moma_on_view(path))
+            self.assertEqual([(r["objectID"], r["room"]) for r in rows], [(1, "MoMA, Floor 5, 511")])
+
     def test_cleveland_open_images_only(self):
         row = dict(id=1, title="Work", share_license_status="CC0", creation_date=None, type="Painting",
                    creators=[dict(name="A", use_in_caption=True), dict(name="B", use_in_caption=False)],
