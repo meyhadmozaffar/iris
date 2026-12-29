@@ -54,6 +54,21 @@ class OnViewTest(unittest.TestCase):
         self.assertEqual([r["objectID"] for r in rows], [1, 3])
         self.assertEqual(rows[0]["artistDisplayName"], "")
 
+    def test_chicago_whole_collection_is_asked_by_period(self):
+        asked = []
+
+        def page(url, params):
+            asked.append(params)
+            return dict(data=[], pagination=dict(total_pages=1, total=1))
+        with patch.object(modern, "fetch_page", page), patch.object(modern.time, "sleep"):
+            list(modern.chicago_on_view(["Painting"], on_view=False))
+        self.assertEqual(len(asked), len(modern.CHICAGO_PERIODS))
+        for before, after in zip(modern.CHICAGO_PERIODS, modern.CHICAGO_PERIODS[1:]):
+            self.assertEqual(before[1], after[0])
+        for params in asked:
+            self.assertIn("is_public_domain", " ".join(params))
+            self.assertNotIn("is_on_view", " ".join(params))
+
     def test_repeat_import_adds_only_new_works(self):
         rows = [dict(source="nga", objectID=i, title=str(i), kind="Painting") for i in range(1, 6)]
         written = []
