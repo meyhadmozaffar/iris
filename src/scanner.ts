@@ -9,6 +9,9 @@ const endpoint = process.env.EXPO_PUBLIC_SCAN_URL ||
 
 export const scannerEnabled = !!endpoint && (__DEV__ || endpoint.startsWith('https://'));
 
+/** Offering a photo and label to Iris. Off until submissions can be reviewed and deleted; the server has its own switch. */
+export const submissionsEnabled = scannerEnabled && process.env.EXPO_PUBLIC_SCAN_SUBMISSIONS === '1';
+
 export interface Reference {
   exhibition: string;
   showTitle: string;

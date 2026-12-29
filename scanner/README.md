@@ -14,6 +14,8 @@ When several candidates compete, Tesseract reads the full artwork and enlarged l
 
 ## Pairing and review
 
+Submissions are switched off for the first release. Without them the web app has no **Pair wall label** button, because the title and artist boxes are already on the card, and the phone app only fills in the title and artist. To work on submissions, start the server with IRIS_SUBMISSIONS=1 and the app with EXPO_PUBLIC_SCAN_SUBMISSIONS=1. Before releasing them, add reviewing, deletion on request and a privacy section about what is stored to PRIVACY.md and src/app/privacy.tsx. The steps below describe the full flow.
+
 1. In a visit, pick an exhibition and attach an artwork photo. On its card choose **Pair wall label**. Use the camera, select a label photo, or type from the label. Reading label images requires an iOS or Android build with IrisLabel. The web version supports typing.
 2. Correct the title, artist, year and medium. **Use for visit only** fills the title and artist on that photo. Posting a visit never contributes a reference by itself.
 3. If you have permission to share, **Review contribution** shows the selected exhibition and details. **Submit for review** sends a reduced artwork photo and confirmed fields independently of saving the visit. The label photo and raw OCR text stay on device. Retain the receipt number.
@@ -50,6 +52,18 @@ Each account gets 50 scans and 10 submissions per UTC day. Everyone together get
 Never set IRIS_LOCAL on a hosted server. Behind a proxy on the same machine every visitor can look local.
 
 Run `python -m pip install httpx` once, then `python -m unittest test_access`, for offline checks.
+
+## Setting up a server
+
+[deploy/setup.sh](deploy/setup.sh) turns a new Ubuntu 24.04 server into the scanner. It needs at least 8 GB of memory, 40 GB of disk and a web address that already points at the server. Copy the script to the server and run:
+
+```sh
+sudo bash setup.sh scan.example.com
+```
+
+It installs the programs, downloads the model, builds the artwork library, gets an https certificate and keeps the scanner running after a restart. The first run takes an hour or more. Run it again to update to the newest version, pick up new shows or fill gaps after a museum website was down. Set IRIS_BRANCH to use a branch other than main. Read problems with `journalctl -u iris-scanner -n 50`.
+
+Then build the app with EXPO_PUBLIC_SCAN_URL=https://scan.example.com. Until that is set, released builds hide the scan button.
 
 ## Data and verification
 
@@ -127,7 +141,7 @@ MoMA and Whitney supply catalogue metadata. Iris filters MoMA to catalogued reco
 
 On startup, export-shows.cjs reads the same seed and Artguide listings as the app. Illustrated checklist entries are synchronized from bundled JPEGs. The previous checklist.csv is a snapshot for comparison only. Removed bundled works are retired without touching visitor records. Rerun the two show importers after updating Artguide, then restart. The Whitney importer checks the venue, exhibition title and number of linked works against the museum's collection pages. The gallery importer checks supported exhibition links, artwork paths and artist credits, skipping unmatched captions. These pages can be partial. The importers retain the last successful result if a page becomes unavailable. The server ignores saved lists when the show title, ID or gallery link changes. Whitney and gallery credits are text-only by default.
 
-To try it, open a visit at Roy Lichtenstein’s Like New, add a photo and tap **Scan artwork**. Choose **Look up titles using only the show ID**, then search for Little Big Painting. Check the label before selecting. This also works after an unsuccessful scan. The phone searches the downloaded list locally. The server endpoints are GET /exhibitions for coverage, GET /exhibitions/{id}/works for titles and GET /health for the independent visual index. Counts for related works include repeated artists across shows.
+To try it, open a visit at Roy Lichtenstein’s Like New, add a photo and tap **Scan artwork**. Choose **Choose from this show’s titles**, then search for Little Big Painting. Check the label before selecting. This also works after an unsuccessful scan. The phone searches the downloaded list locally. The server endpoints are GET /exhibitions for coverage, GET /exhibitions/{id}/works for titles and GET /health for the independent visual index. Counts for related works include repeated artists across shows.
 
 Run `python -m unittest -v test_exhibitions test_references test_crop test_scan` with the server running. These tests use fixtures and altered copies of reference images. They do not measure accuracy on visitor photos.
 

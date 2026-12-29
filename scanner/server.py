@@ -26,6 +26,7 @@ from exhibitions import Shows, listings
 from gallery_vectors import Gallery
 
 MAX_BYTES = 1_500_000
+SUBMISSIONS = os.getenv("IRIS_SUBMISSIONS") == "1"
 busy = Lock()
 # Allow a new photo to encode while the previous query is being verified.
 # Bound CPU, subprocess and preview work independently of the model lock.
@@ -43,6 +44,8 @@ async def lifespan(app):
     app.state.gallery = Gallery()
     app.state.gallery.prune({s["id"]: urlsplit(s.get("imageLink") or "").netloc for s in shows})
     seed(app.state.references, shows, app.state.encoder)
+    # Load the model and index from disk now, so the first visitor does not wait past the app's timeout.
+    app.state.catalog.matches(app.state.encoder.encode([Image.new("RGB", (224, 224))]))
     yield
 
 
@@ -194,6 +197,8 @@ def contribute(item):
 
 @app.post("/references")
 async def submit_reference(request: Request, uid=Depends(member)):
+    if not SUBMISSIONS:
+        raise HTTPException(403, "Submissions are off")
     body = await read_body(request, "application/json", MAX_BYTES + 8192)
     try:
         item = Contribution.model_validate_json(body)

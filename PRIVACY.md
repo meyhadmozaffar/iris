@@ -12,15 +12,13 @@ _Last updated December 2026_
 
 **Photos.** If you allow it, Iris reads the photos you pick, or takes a photo with the camera. Photos you publish on a visit or your profile are shrunk to about 1080 pixels and uploaded so other people using Iris can see them. Deleting a visit deletes its photos.
 
-**Exhibition title lookup.** Looking up titles sends only the exhibition ID to the scanner. Filtering titles, artists and dates happens on your device.
+**Exhibition title lookup.** If you choose to look up titles, only the show’s ID goes to the Iris scanner. Filtering titles, artists and dates happens on your device.
 
-**Optional artwork search.** If you choose Scan artwork and confirm Search, Iris sends a smaller copy of that photo and the selected exhibition ID to the Iris scanner before you publish the visit. The scanner compares it in memory with the show’s checklist, approved contributions and authorized gallery references, then searches museum collections and Wikimedia Commons if needed and discards the copy after the search. For museum matches, the scanner may compare image details and read visible text in the artwork photo. It discards the extracted text and query features after searching. Your scan is private. The scanner may request public thumbnails for possible matches from The Met using its own server connection. It does not send your photo to galleries, museums, Wikimedia Commons or Hugging Face. Opening a source link visits Wikidata or the gallery’s website in your browser.
+**Scanning an artwork.** If you choose Scan artwork and confirm Search, Iris sends a smaller copy of that photo, the show’s ID and proof of your Iris login to the Iris scanner. The scanner compares the photo with the show’s checklist and with museum and Wikimedia Commons collections, and may read lettering in the artwork. It then discards the photo, the lettering and the comparison data. Nobody else sees your scan. To show you a match, the scanner may fetch the museum’s public picture of it; your photo is never sent to a museum, a gallery or Wikimedia. Opening a source link visits that website in your browser.
 
-**Scanner login and limits.** The scanner checks your Iris login. It counts your scans and submissions for the day against your account ID to prevent misuse. It does not record what you scanned with the count. Counts are removed the next time the scanner is used on a later day.
+**Scanner limits.** To prevent misuse, the scanner counts your scans for the day against your account ID. It does not record what you scanned. Counts are removed the next time the scanner is used on a later day.
 
-**Pairing a wall label.** Label photos are read on your device. Using details for a visit only fills in the artwork title and artist. The public visit does not include a photo of the label unless you add it yourself.
-
-**Optional reference contributions.** Submit for review is a separate action from posting. Only contribute if you have permission. The scanner receives a smaller artwork photo and stores a thumbnail, visual features, the exhibition ID and name, confirmed label details, entry method and submission time in its own database. Reviewers can see those details. After approval, people scanning in that show may see the thumbnail and label details. Contributions are not linked to a Firebase account. Deleting a visit or account does not delete them. Keep your submission number so the scanner operator can remove the reference on request.
+**Reading a wall label.** In the phone app, label photos are read on your device and are not sent anywhere. Only the title and artist you confirm are filled in on your visit.
 
 **Location.** If you allow it, Iris uses your approximate location while the app is open to sort exhibitions by distance. Your location is not stored or uploaded. If you say no, Iris uses New York as a default.
 

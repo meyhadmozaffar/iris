@@ -73,6 +73,15 @@ class AccessTest(unittest.TestCase):
         self.assertEqual(self.client.get("/exhibitions/e1/works").status_code, 401)
         self.assertEqual(self.client.get("/exhibitions/e1/works", headers={"Authorization": token()}).status_code, 200)
 
+    def test_submissions_start_switched_off(self):
+        send = lambda: self.client.post("/references", headers={"Authorization": token(), "Content-Type": "application/json"}, json={
+            "exhibition": "e1", "showTitle": "Show", "title": "One", "artist": "Maya", "method": "ocr",
+            "permission": True, "image": "abcd"}).status_code
+        with patch.object(server, "SUBMISSIONS", False):
+            self.assertEqual(send(), 403)
+        with patch.object(server, "SUBMISSIONS", True):
+            self.assertEqual(send(), 200)
+
     def test_local_mode_stays_local(self):
         os.environ["IRIS_LOCAL"] = "1"
         self.assertEqual(self.scan(client=TestClient(server.app, client=("127.0.0.1", 1))), 200)

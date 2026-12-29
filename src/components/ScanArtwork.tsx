@@ -99,7 +99,7 @@ export function ScanArtwork({ photo, exhibition, index, onApply }: Props) {
       {state === 'error' && <Text style={styles.body}>Scan unavailable. Check your connection or enter the details by hand.</Text>}
       {state === 'limit' && <Text style={styles.body}>That’s all the scans for today. Try again tomorrow, or enter the details by hand.</Text>}
       {Array.isArray(state) && !state.length && (
-        <Text style={styles.body}>Dismiss to pair a wall label or enter details by hand.</Text>
+        <Text style={styles.body}>Dismiss and enter the details from the wall label.</Text>
       )}
       {exhibition && (state === 'confirm' || (Array.isArray(state) && !state.length)) && (
         <BrowseWorks exhibition={exhibition} onApply={fields => { onApply(fields); close(); }} />
@@ -184,7 +184,7 @@ function BrowseWorks({ exhibition, onApply }: Required<Pick<Props, 'exhibition' 
   if (!rows) return (
     <Pressable accessibilityRole="button" disabled={status === 'loading'} onPress={load} style={styles.action}>
       <Text style={styles.link}>{status === 'loading' ? 'Loading titles…' : status === 'error'
-        ? 'Retry title lookup' : 'Look up titles using only the show ID'}</Text>
+        ? 'Couldn’t load titles. Try again' : 'Choose from this show’s titles'}</Text>
     </Pressable>
   );
   if (!rows.length) return <Text style={styles.body}>No titles available for this show yet.</Text>;

@@ -6,7 +6,7 @@ import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-na
 
 import type { Exhibition, UserPhoto } from '../data/types';
 import { isLocalPhoto } from '../firebase/photos';
-import { DailyLimitError, scannerEnabled, sendPhoto } from '../scanner';
+import { DailyLimitError, sendPhoto, submissionsEnabled } from '../scanner';
 import { colors, radius } from '../theme';
 import { LabelFields, readLabelDetails } from '../wallLabel';
 import { useToast } from './Toast';
@@ -36,7 +36,7 @@ export function ScanLabel({ index, exhibition, photo, onApply }: Props) {
   const [receipt, setReceipt] = useState('');
   const active = useRef<AbortController | null>(null);
   useEffect(() => () => active.current?.abort(), []);
-  const canShare = scannerEnabled && exhibition && isLocalPhoto(photo);
+  const canShare = submissionsEnabled && exhibition && isLocalPhoto(photo);
   if (!scanner && !canShare) return null;
 
   function enterManually() {
@@ -135,14 +135,14 @@ export function ScanLabel({ index, exhibition, photo, onApply }: Props) {
         <Action disabled={busy} onPress={enterManually}>Type from label</Action>
       </>}
       {stage === 'edit' && <>
-        {fields.map(([key, label, limit]) => (
+        {fields.slice(0, canShare ? 4 : 2).map(([key, label, limit]) => (
           <TextInput key={key} value={values[key]} placeholder={label} accessibilityLabel={label}
             style={styles.input} placeholderTextColor={colors.muted} maxLength={limit}
             onChangeText={value => setValues(current => ({ ...current, [key]: value }))} />
         ))}
         <Action onPress={() => setValues({ ...values, artistName: values.artworkTitle, artworkTitle: values.artistName })}>Swap title and artist</Action>
-        <Text style={styles.note}>Only title and artist go on your visit.</Text>
-        <Action disabled={!title && !artist} onPress={apply}>Use for visit only</Action>
+        {canShare && <Text style={styles.note}>Only title and artist go on your visit.</Text>}
+        <Action disabled={!title && !artist} onPress={apply}>{canShare ? 'Use for visit only' : 'Use these details'}</Action>
         {canShare && !receipt && <Action disabled={!title || !artist} onPress={() => setStage('confirm')}>Review contribution</Action>}
       </>}
       {stage === 'confirm' && <>
