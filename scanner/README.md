@@ -166,6 +166,8 @@ Gallery image imports start disabled. The domain list in gallery_shows.py suppor
 }
 ```
 
+Set IRIS_GALLERY_POLICY to use a policy file kept elsewhere, for example a time-limited beta trial. Set it for the server as well as the import, since both remove works the current policy does not cover. State the real basis in the file: a trial is not a permission. The import waits 10 seconds between pictures, as the shared picture host asks.
+
 Keep private agreements outside the repository. The gallery must be supported by gallery_shows.py. Same-host images are accepted. The only additional supported image host is the Artlogic CDN shown above, which you can omit by setting imageHosts to an empty list. Use a single "*" entry in shows only for gallery-wide permission. The review deadline is inclusive in UTC. Exclusions are exact artwork page URLs.
 
 With the scanner Python environment active, run `python gallery_shows.py`. The normal Artguide import also runs this step when permissions are configured, unless you pass --no-images. It only fetches image candidates attached to a matching artwork credit in the show. Unavailable pages can leave previously indexed works in place, so explicitly exclude any withdrawn work. A changed image URL triggers re-encoding. For a replacement at an unchanged URL, exclude that page, run the purge command, then reauthorize it and refresh.
