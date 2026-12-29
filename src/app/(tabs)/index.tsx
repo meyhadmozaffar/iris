@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArtImage, ShowImage } from '../../components/ArtImage';
 import { ClosingSoonBadge, goldFrame } from '../../components/ClosingSoon';
 import { ReasonChips } from '../../components/ReasonChips';
+import { SaveAccountCard } from '../../components/SaveAccountCard';
 import { InviteButton } from '../../components/InviteButton';
 import { LogReminderCard, PlanCard, usePlansToLog } from '../../components/Plans';
 import { rsvpOf, usePlans } from '../../plans';
@@ -203,6 +204,8 @@ export default function Home() {
           </Text>
         </View>
       </View>
+
+      <SaveAccountCard canWait />
 
       {myPlans.length + toLog.length > 0 && (
         <View style={styles.section}>

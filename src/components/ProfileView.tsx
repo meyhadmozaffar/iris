@@ -12,6 +12,7 @@ import { colors, fonts, radius } from '../theme';
 import { ShowImage } from './ArtImage';
 import { GalleryGrid, GalleryWall } from './GalleryWall';
 import { ProfileBanner } from './ProfileBanner';
+import { SaveAccountCard } from './SaveAccountCard';
 import { useToast } from './Toast';
 import { Avatar, Segmented } from './ui';
 
@@ -86,6 +87,8 @@ export function ProfileView({ userId, onBack }: { userId: string; onBack?: () =>
           </Pressable>
         )}
       </View>
+
+      {isMe && <SaveAccountCard />}
 
       <View style={{ paddingHorizontal: 16, marginTop: 18 }}>
         <Text style={[styles.section, { marginLeft: 0 }]}>{isMe ? 'Your gallery wall' : `${user.name.split(' ')[0]}’s gallery wall`}</Text>

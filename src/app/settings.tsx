@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -25,10 +25,12 @@ function Row({ icon, label, detail, onPress, danger }: { icon: keyof typeof Ioni
 }
 
 export default function Settings() {
-  const { deleteAccount } = useStore();
+  const { deleteAccount, logOut, guest } = useStore();
+  const { save } = useLocalSearchParams<{ save?: string }>();
   const meUser = useMe();
   const toast = useToast();
-  const [linking, setLinking] = useState(false);
+  const [linking, setLinking] = useState(save === '1');
+  const [leaving, setLeaving] = useState(false);
   const [checking, setChecking] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -46,20 +48,45 @@ export default function Settings() {
     }
   };
 
+  const leave = async () => {
+    try {
+      // Close every open page first, so nothing of this account is left underneath.
+      if (router.canDismiss()) router.dismissAll();
+      await logOut();
+    } catch {
+      toast({ message: 'Couldn’t log out. Wait for any saves and try again.', icon: 'alert-circle-outline' });
+    }
+  };
+
   return (
     <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" style={{ flex: 1, backgroundColor: colors.iris50 }} contentContainerStyle={{ padding: 16, gap: 18 }}>
       <View style={styles.card}>
         <Text style={styles.heading}>Account</Text>
         <Row icon="person-circle-outline" label={meUser ? `${meUser.name} (@${meUser.handle})` : 'Your profile'} onPress={() => router.push('/edit-profile')} />
-        {auth.currentUser?.email ? (
-          <Row icon="mail-outline" label="Sign-in email" detail={auth.currentUser.email} />
+        {!guest && auth.currentUser?.email ? (
+          <Row icon="mail-outline" label="Login email" detail={auth.currentUser.email} />
         ) : linking ? (
           <AccountForm mode="link" onCancel={() => setLinking(false)} onDone={() => {
             setLinking(false);
-            toast({ message: 'You can now sign in on other devices.', icon: 'checkmark-circle-outline' });
+            toast({ message: 'Account saved. You can now log in on any device.', icon: 'checkmark-circle-outline' });
           }} />
         ) : (
-          <Row icon="key-outline" label="Add a sign-in" detail="Keep this profile if you switch phones or reinstall Iris." onPress={confirming ? undefined : () => setLinking(true)} />
+          <Row icon="key-outline" label="Save your account" detail="Add an email and password so you can log back in." onPress={confirming ? undefined : () => setLinking(true)} />
+        )}
+        {!leaving ? (
+          <Row icon="log-out-outline" label="Log out" onPress={() => (guest ? setLeaving(true) : leave())} />
+        ) : (
+          <View style={styles.confirm}>
+            <Text style={styles.confirmText}>You haven’t added an email, so you won’t be able to get back into this profile after logging out. It would stay visible to others. Save your account first, or delete it below if you don’t want it.</Text>
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <Pressable style={[styles.btn, { backgroundColor: colors.iris700, borderColor: colors.iris700 }]} onPress={() => { setLeaving(false); setLinking(true); }} accessibilityRole="button">
+                <Text style={[styles.btnText, { color: colors.white }]}>Save my account</Text>
+              </Pressable>
+              <Pressable style={[styles.btn, { borderColor: colors.line }]} onPress={leave} accessibilityRole="button">
+                <Text style={[styles.btnText, { color: colors.ink }]}>Log out anyway</Text>
+              </Pressable>
+            </View>
+          </View>
         )}
       </View>
 
