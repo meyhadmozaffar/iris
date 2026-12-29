@@ -3,15 +3,17 @@ import * as ImagePicker from 'expo-image-picker';
 import type { Dispatch, SetStateAction } from 'react';
 import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { NAME_ARTWORKS } from '../config';
 import { Artwork, PostPhoto } from '../data/types';
 import { isLocalPhoto } from '../firebase/photos';
 import { useArtworkNaming } from '../hooks/useArtworkNaming';
 import { useNamingChoice } from '../hooks/useNamingChoice';
 import { suggestArtwork } from '../identify';
+import { CAN_NAME } from '../naming';
+import { exhibitionById } from '../store';
 import { colors, noWebOutline, radius } from '../theme';
 import { ArtImage } from './ArtImage';
 import { AskToName, NameSuggestion } from './NameSuggestion';
+import { ScanArtwork } from './ScanArtwork';
 import { ScanLabel } from './ScanLabel';
 import { useToast } from './Toast';
 
@@ -34,10 +36,11 @@ const CAN_TAKE_PHOTO = Platform.OS !== 'web' || (typeof navigator !== 'undefined
 
 export function PhotosField({ artwork, exhibitionId, value, onChange }: { artwork?: Artwork; exhibitionId?: string; value: PhotoEntry[]; onChange: Dispatch<SetStateAction<PhotoEntry[]>> }) {
   const toast = useToast();
+  const exhibition = exhibitionId ? exhibitionById[exhibitionId] : undefined;
   const room = MAX_PHOTOS - value.length;
   const [choice, setChoice] = useNamingChoice();
   const naming = useArtworkNaming(exhibitionId);
-  const looksUp = NAME_ARTWORKS && choice !== 'no';
+  const looksUp = CAN_NAME && choice !== 'no';
   const unnamed = value.filter((e) => !e.artworkTitle && !e.artistName && isLocalPhoto(e.photo));
 
   const pick = async (source: 'camera' | 'library') => {
@@ -116,7 +119,7 @@ export function PhotosField({ artwork, exhibitionId, value, onChange }: { artwor
 
   return (
     <View style={{ gap: 10 }}>
-      {NAME_ARTWORKS && choice === undefined && unnamed.length > 0 && <AskToName onAnswer={answer} />}
+      {CAN_NAME && choice === undefined && unnamed.length > 0 && <AskToName onAnswer={answer} />}
       {value.map((e, i) => (
         <View key={e.key} style={styles.card}>
           <View style={styles.thumb}>
@@ -163,7 +166,8 @@ export function PhotosField({ artwork, exhibitionId, value, onChange }: { artwor
                 onDismiss={() => naming.finish(e.key)}
               />
             )}
-            <ScanLabel index={i} onApply={({ artworkTitle, artistName }) => update(e.key, {
+            {choice !== 'yes' && <ScanArtwork key={'scan-' + exhibitionId} exhibition={exhibition} photo={e.photo} index={i} onApply={names => update(e.key, names)} />}
+            <ScanLabel key={'label-' + exhibitionId} exhibition={exhibition} photo={e.photo} index={i} onApply={({ artworkTitle, artistName }) => update(e.key, {
               ...(artworkTitle && { artworkTitle }),
               ...(artistName && { artistName }),
             })} />

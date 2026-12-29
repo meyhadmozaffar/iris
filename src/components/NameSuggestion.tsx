@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 
 import type { NamedArtwork } from '../firebase/nameArtwork';
 import type { NamingStatus } from '../hooks/useArtworkNaming';
+import { WHERE_PHOTOS_GO } from '../naming';
 import { colors, radius } from '../theme';
 
 /** Asked once, before any photo is sent. The answer can be changed in Settings. */
@@ -15,7 +16,7 @@ export function AskToName({ onAnswer }: { onAnswer: (answer: 'yes' | 'no') => vo
         <Text style={styles.askTitle}>Want Iris to name the art?</Text>
       </View>
       <Text style={styles.askText}>
-        Iris can suggest the title and artist for photos you add to a visit. To do that, it sends a small copy of each photo, and the show’s details, to Claude, an AI service made by Anthropic. You can change this in Settings.{' '}
+        Iris can suggest the title and artist for photos you add to a visit. {WHERE_PHOTOS_GO} You can change this in Settings.{' '}
         <Text style={styles.link} onPress={() => router.push('/privacy')} accessibilityRole="link">Privacy policy</Text>
       </Text>
       <View style={styles.buttons}>

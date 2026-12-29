@@ -1,8 +1,10 @@
 import { useCallback, useState } from 'react';
 
 import type { UserPhoto } from '../data/types';
-import { nameArtwork, type NamedArtwork } from '../firebase/nameArtwork';
+import type { NamedArtwork } from '../firebase/nameArtwork';
 import { showHints } from '../identify';
+import { nameIt } from '../naming';
+import { DailyLimitError } from '../scanner';
 
 export type NamingStatus = 'looking' | 'unsure' | 'failed' | 'limit' | 'done' | NamedArtwork;
 
@@ -28,9 +30,9 @@ export function useArtworkNaming(exhibitionId: string | undefined) {
   const mark = useCallback((key: string, s: NamingStatus) => setStatus((all) => ({ ...all, [key]: s })), []);
   const look = useCallback((key: string, photo: UserPhoto) => {
     mark(key, 'looking');
-    inTurn(() => nameArtwork(photo, showHints(exhibitionId))).then(
+    inTurn(() => nameIt(photo, exhibitionId, showHints(exhibitionId))).then(
       (found) => mark(key, found.artworkTitle || found.artistName ? found : 'unsure'),
-      (error) => mark(key, error?.code === 'functions/resource-exhausted' ? 'limit' : 'failed'),
+      (error) => mark(key, error instanceof DailyLimitError || error?.code === 'functions/resource-exhausted' ? 'limit' : 'failed'),
     );
   }, [exhibitionId, mark]);
   return { status, look, finish: useCallback((key: string) => mark(key, 'done'), [mark]) };

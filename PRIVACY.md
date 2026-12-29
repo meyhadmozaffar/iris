@@ -10,9 +10,17 @@ _Last updated December 2026_
 
 **On this device.** Drafts, recent searches and records from the device-only beta are encrypted locally. Earlier visits are not automatically published to your Firebase profile. Logging out clears your unfinished draft and recent searches. Deleting your account clears all of these records. Photo files are managed separately by your device.
 
-**Photos.** If you allow it, Iris reads the photos you pick, or takes a photo with the camera. Only the photos you attach to a visit or your profile are uploaded, shrunk to about 1080 pixels, and other people using Iris can see them. Deleting a visit deletes its photos.
+**Photos.** If you allow it, Iris reads the photos you pick, or takes a photo with the camera. Photos you publish on a visit or your profile are shrunk to about 1080 pixels and uploaded so other people using Iris can see them. Deleting a visit deletes its photos.
 
-**Naming the art in your photos.** If you turn on naming (Iris asks first, and you can change it in Settings), a small copy of each photo you add to a visit, with the show’s title, venue and listed works, is sent through Iris’s server on Google Firebase to Claude, an AI service made by Anthropic, which suggests the title and artist. Your name and account are not sent. Iris’s server doesn’t keep that copy; Anthropic may keep what it receives for up to 30 days, or longer where its policies or the law require. If you leave naming off, no photos are sent to Anthropic. Iris counts how many photos you have named each day to limit costs, and deletes the count within a few days.
+**Exhibition title lookup.** If you choose to look up titles, only the show’s ID goes to the Iris scanner. Filtering titles, artists and dates happens on your device.
+
+**Scanning an artwork.** If you turn on naming, or choose Scan artwork and confirm Search, Iris sends a smaller copy of that photo, the show’s ID and proof of your Iris login to the Iris scanner. The scanner compares the photo with the show’s checklist and with museum and Wikimedia Commons collections, and may read lettering in the artwork. It then discards the photo, the lettering and the comparison data. Nobody else sees your scan. To show you a match, the scanner may fetch the museum’s public picture of it; your photo is never sent to a museum, a gallery or Wikimedia. Opening a source link visits that website in your browser.
+
+**Scanner limits.** To prevent misuse, the scanner counts your scans for the day against your account ID. It does not record what you scanned. Counts are removed the next time the scanner is used on a later day.
+
+**Reading a wall label.** In the phone app, label photos are read on your device and are not sent anywhere. Only the title and artist you confirm are filled in on your visit.
+
+**Naming the art in your photos.** If you turn on naming (Iris asks first, and you can change it in Settings), each photo you add to a visit goes to the Iris scanner first, as described below. If the scanner isn’t sure, a small copy of the photo, with the show’s title, venue and listed works, is sent through Iris’s server on Google Firebase to Claude, an AI service made by Anthropic, which suggests the title and artist. Your name and account are not sent. Iris’s server doesn’t keep that copy; Anthropic may keep what it receives for up to 30 days, or longer where its policies or the law require. If you leave naming off, no photos are sent to Anthropic. Iris counts how many photos you have named each day to limit costs, and deletes the count within a few days.
 
 **Location.** If you allow it, Iris uses your approximate location while the app is open to sort exhibitions by distance. Your location is not stored or uploaded. If you say no, Iris uses New York as a default.
 

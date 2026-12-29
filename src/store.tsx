@@ -397,9 +397,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const logOut = useCallback(async () => {
     if (writing.current) throw new Error('Wait for pending saves');
-    // Drafts and recent searches belong to whoever is leaving, not to the next person here.
+    // Drafts, recent searches and the permission to send photos belong to whoever is leaving, not to the next person here.
     // Records from the device-only beta stay: they exist nowhere else.
-    await Promise.all([saveRecord('logDraft', null), saveRecord('recentSearches', null)]).catch(() => {});
+    await Promise.all([saveRecord('logDraft', null), saveRecord('recentSearches', null), saveRecord('photoNaming', null)]).catch(() => {});
+    forgetNamingChoice();
     await rememberLogOut(true).catch(() => {});
     await signOut(auth);
   }, []);

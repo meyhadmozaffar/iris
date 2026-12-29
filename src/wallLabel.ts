@@ -39,3 +39,19 @@ function fields(artist = '', title = ''): LabelFields {
   const artworkTitle = cleanTitle(title);
   return { ...(artistName && { artistName }), ...(artworkTitle && { artworkTitle }) };
 }
+
+/** Keep the extra fields separate from the title/artist used on public visit posts. */
+export function readLabelDetails(input: string[]) {
+  const lines = input.flatMap(line => line.split(/\r?\n/)).map(line => line.trim());
+  const names = parseWallLabel(lines);
+  const title = lines.find(line => names.artworkTitle && cleanTitle(line) === names.artworkTitle);
+  const date = lines.find(line => /^(?:year|date)\s*[:–-]?\s*\d{4}/i.test(line))
+    ?? (title?.match(dateSuffix)?.[0] || lines.find(line => /^\d{4}$/.test(line)));
+  const medium = lines.find(line => /^medium\s*[:–-]/i.test(line))
+    ?? lines.find(line => /^(?:oil\b|acrylic\b|watercolou?r\b|ink on|mixed media|bronze\b|gelatin silver|lithograph\b)/i.test(line));
+  return {
+    ...names,
+    year: date?.replace(/^(?:year|date)?[ ,:–(\[-]*/i, '').replace(/[)\]]$/, '').trim() ?? '',
+    medium: medium?.replace(/^medium\s*[:–-]\s*/i, '').trim() ?? '',
+  };
+}

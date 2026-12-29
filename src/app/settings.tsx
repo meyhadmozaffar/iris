@@ -6,9 +6,10 @@ import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Switch, 
 import { AccountForm } from '../components/AccountForm';
 import { auth } from '../firebase';
 import { useToast } from '../components/Toast';
-import { APP_VERSION, FEEDBACK_URL, NAME_ARTWORKS } from '../config';
+import { APP_VERSION, FEEDBACK_URL } from '../config';
 import { haptics } from '../feedback';
 import { useNamingChoice } from '../hooks/useNamingChoice';
+import { CAN_NAME, WHERE_PHOTOS_GO } from '../naming';
 import { useMe, useStore } from '../store';
 import { colors, fonts, radius } from '../theme';
 
@@ -106,12 +107,12 @@ export default function Settings() {
       <View style={styles.card}>
         <Text style={styles.heading}>Privacy</Text>
         <Row icon="shield-checkmark-outline" label="Privacy policy" onPress={() => router.push('/privacy')} />
-        {NAME_ARTWORKS && (
+        {CAN_NAME && (
           <View style={styles.row}>
             <Ionicons name="sparkles-outline" size={20} color={colors.iris700} />
             <View style={{ flex: 1 }}>
               <Text style={styles.rowLabel}>Name the art in my photos</Text>
-              <Text style={styles.rowDetail}>Sends photos you add to a visit to Claude, an AI service made by Anthropic, to suggest the title and artist.</Text>
+              <Text style={styles.rowDetail}>Suggests the title and artist. {WHERE_PHOTOS_GO}</Text>
             </View>
             <Switch value={naming === 'yes'} onValueChange={(on) => setNaming(on ? 'yes' : 'no')} trackColor={{ true: colors.iris600 }} thumbColor={colors.white} {...{ activeThumbColor: colors.white }} accessibilityLabel="Name the art in my photos" />
           </View>
