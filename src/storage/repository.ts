@@ -5,7 +5,8 @@ type Cipher = typeof import('./cipher');
 
 const sections = ['added', 'posts', 'following', 'wantToSee', 'banners', 'wallLayouts'] as const;
 type Section = typeof sections[number];
-type RecordName = Section | 'logDraft' | 'recentSearches';
+type LocalRecord = 'logDraft' | 'recentSearches' | 'photoNaming';
+type RecordName = Section | LocalRecord;
 const legacy = ['iris.state.v1', 'iris.logDraft.v1', 'iris.recentSearches.v1'];
 const id = (name: RecordName) => `iris.${name}.v2`;
 
@@ -77,8 +78,8 @@ export function createStorage(storage: Storage, { encrypt, decrypt, forgetKey }:
     });
   }
 
-  const loadRecord = (name: 'logDraft' | 'recentSearches') => enqueue(() => read(name));
-  function saveRecord(name: 'logDraft' | 'recentSearches', value: unknown) {
+  const loadRecord = (name: LocalRecord) => enqueue(() => read(name));
+  function saveRecord(name: LocalRecord, value: unknown) {
     if (!writable) return Promise.reject(new Error('Storage unavailable'));
     return enqueue(() => write(name, value));
   }
@@ -86,7 +87,7 @@ export function createStorage(storage: Storage, { encrypt, decrypt, forgetKey }:
   async function eraseData() {
     writable = false;
     await enqueue(async () => {
-      await storage.multiRemove([...legacy, ...sections.map(id), id('logDraft'), id('recentSearches')]);
+      await storage.multiRemove([...legacy, ...sections.map(id), id('logDraft'), id('recentSearches'), id('photoNaming')]);
       await forgetKey();
     });
     writable = true;

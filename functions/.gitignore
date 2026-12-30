@@ -1,0 +1,8 @@
+node_modules/
+.secret.local
+.env*
+*.log
+# The comparison's photos and results are private
+compare/photos/
+compare/photos.json
+compare/results.*

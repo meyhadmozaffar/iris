@@ -49,7 +49,7 @@ Account deletion reads posts and comments in pages to find legacy reactions and 
 
 ## Firebase setup (once)
 
-Iris runs on Firebase's free **Spark** plan.
+Iris runs on Firebase's **Blaze** plan, which the server that names artworks needs.
 
 1. Create a project at [console.firebase.google.com](https://console.firebase.google.com) (no billing needed).
 2. **Authentication → Get started → Sign-in method**: enable **Anonymous** and **Email/Password** before releasing the client. Existing anonymous users can link credentials without changing their Firebase UID.
@@ -59,6 +59,8 @@ Iris runs on Firebase's free **Spark** plan.
 6. **Firestore → Rules**: paste in [`firestore.rules`](firestore.rules) and publish (or `npx firebase login`, then `npm run rules:deploy -- --project <your-project-id>`).
 
 Photos are saved in Firestore too (`PHOTO_STORE = 'firestore'` in `src/config.ts`): each is shrunk to about 1080px and kept as its own document, loaded only when shown. For full-size photos later, upgrade to Blaze, create Storage, deploy [`storage.rules`](storage.rules), and set `PHOTO_STORE = 'storage'`.
+
+Naming the art in photos is off until its server function is deployed: see [`docs/prs/name-the-artwork`](docs/prs/name-the-artwork/READ_THIS_FIRST.md). It needs the Blaze plan. To test it with the emulators, run `npm install --prefix functions` and put `ANTHROPIC_API_KEY=...` in `functions/.secret.local` (never committed; real lookups cost money). `npm test --prefix functions` needs neither.
 
 ## How the web beta is published
 

@@ -21,6 +21,7 @@ import { eraseData, loadState, saveRecord } from './storage';
 import type { WallLayout } from './components/GalleryWall';
 import { deleteMemberData } from './firebase/deleteAccount';
 import { createVisit, editVisit } from './firebase/visits';
+import { forgetNamingChoice } from './hooks/useNamingChoice';
 import { usePostSources } from './hooks/usePostSources';
 import type { PostScope } from './firebase/postQueries';
 import { PHOTO_STORE, PHOTO_UPLOADS } from './config';
@@ -383,6 +384,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       await deleteMemberData(db, me);
       if (PHOTO_STORE === 'storage') await deletePhotos(`users/${me}/`);
       await eraseData();
+      forgetNamingChoice();
       await deleteUser(user);
       await AsyncStorage.removeItem(DELETION_KEY).catch(() => {});
     } catch (error) {
@@ -395,9 +397,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const logOut = useCallback(async () => {
     if (writing.current) throw new Error('Wait for pending saves');
-    // Drafts and recent searches belong to whoever is leaving, not to the next person here.
+    // Drafts, recent searches and the permission to send photos belong to whoever is leaving, not to the next person here.
     // Records from the device-only beta stay: they exist nowhere else.
-    await Promise.all([saveRecord('logDraft', null), saveRecord('recentSearches', null)]).catch(() => {});
+    await Promise.all([saveRecord('logDraft', null), saveRecord('recentSearches', null), saveRecord('photoNaming', null)]).catch(() => {});
+    forgetNamingChoice();
     await rememberLogOut(true).catch(() => {});
     await signOut(auth);
   }, []);

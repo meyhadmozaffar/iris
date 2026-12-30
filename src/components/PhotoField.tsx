@@ -3,10 +3,15 @@ import * as ImagePicker from 'expo-image-picker';
 import type { Dispatch, SetStateAction } from 'react';
 import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { NAME_ARTWORKS } from '../config';
 import { Artwork, PostPhoto } from '../data/types';
+import { isLocalPhoto } from '../firebase/photos';
+import { useArtworkNaming } from '../hooks/useArtworkNaming';
+import { useNamingChoice } from '../hooks/useNamingChoice';
 import { suggestArtwork } from '../identify';
 import { colors, noWebOutline, radius } from '../theme';
 import { ArtImage } from './ArtImage';
+import { AskToName, NameSuggestion } from './NameSuggestion';
 import { ScanLabel } from './ScanLabel';
 import { useToast } from './Toast';
 
@@ -30,6 +35,10 @@ const CAN_TAKE_PHOTO = Platform.OS !== 'web' || (typeof navigator !== 'undefined
 export function PhotosField({ artwork, exhibitionId, value, onChange }: { artwork?: Artwork; exhibitionId?: string; value: PhotoEntry[]; onChange: Dispatch<SetStateAction<PhotoEntry[]>> }) {
   const toast = useToast();
   const room = MAX_PHOTOS - value.length;
+  const [choice, setChoice] = useNamingChoice();
+  const naming = useArtworkNaming(exhibitionId);
+  const looksUp = NAME_ARTWORKS && choice !== 'no';
+  const unnamed = value.filter((e) => !e.artworkTitle && !e.artistName && isLocalPhoto(e.photo));
 
   const pick = async (source: 'camera' | 'library') => {
     if (room <= 0) {
@@ -52,10 +61,11 @@ export function PhotosField({ artwork, exhibitionId, value, onChange }: { artwor
 
       const next = [...value];
       for (const a of result.assets.slice(0, room)) {
-        const names = suggestArtwork(exhibitionId, next.map((e) => e.artworkTitle).filter(Boolean));
-        next.push({ key: `${Date.now()}_${next.length}`, photo: { uri: a.uri, width: a.width || 1, height: a.height || 1 }, ...names, suggested: true });
+        const names = looksUp ? { artworkTitle: '', artistName: '' } : suggestArtwork(exhibitionId, next.map((e) => e.artworkTitle).filter(Boolean));
+        next.push({ key: `${Date.now()}_${next.length}`, photo: { uri: a.uri, width: a.width || 1, height: a.height || 1 }, ...names, suggested: !looksUp });
       }
       onChange(next);
+      if (looksUp && choice === 'yes') next.slice(value.length).forEach((e) => naming.look(e.key, e.photo));
       if (result.assets.length > room) toast({ message: `Added ${room}. A visit can have up to ${MAX_PHOTOS} photos.`, icon: 'images-outline' });
     } catch {
       toast({ message: 'Couldn’t open your photos. Try again.', icon: 'alert-circle-outline' });
@@ -64,6 +74,14 @@ export function PhotosField({ artwork, exhibitionId, value, onChange }: { artwor
 
   const update = (key: string, patch: Partial<PhotoEntry>) => onChange(current => current.map((e) => (e.key === key ? { ...e, ...patch, suggested: false } : e)));
   const remove = (key: string) => onChange(current => current.filter((e) => e.key !== key));
+
+  const answer = (next: 'yes' | 'no') => {
+    setChoice(next);
+    if (next === 'yes') unnamed.forEach((e) => naming.look(e.key, e.photo));
+    // Without it, names are filled in from the show's list, as they were before.
+    else onChange((current) => current.reduce<PhotoEntry[]>((done, e) => [...done, e.artworkTitle || e.artistName ? e
+      : { ...e, ...suggestArtwork(exhibitionId, done.map((d) => d.artworkTitle).filter(Boolean)), suggested: true }], []));
+  };
 
   const buttons = (
     <View style={value.length ? styles.actionsRow : styles.actions}>
@@ -98,6 +116,7 @@ export function PhotosField({ artwork, exhibitionId, value, onChange }: { artwor
 
   return (
     <View style={{ gap: 10 }}>
+      {NAME_ARTWORKS && choice === undefined && unnamed.length > 0 && <AskToName onAnswer={answer} />}
       {value.map((e, i) => (
         <View key={e.key} style={styles.card}>
           <View style={styles.thumb}>
@@ -131,6 +150,19 @@ export function PhotosField({ artwork, exhibitionId, value, onChange }: { artwor
                 <Text style={styles.suggestedText}>Suggested from the show. Edit if it’s wrong.</Text>
               </View>
             ) : null}
+            {looksUp && choice === 'yes' && isLocalPhoto(e.photo) && (
+              <NameSuggestion
+                index={i}
+                status={naming.status[e.key]}
+                named={!!e.artworkTitle || !!e.artistName}
+                onLook={() => naming.look(e.key, e.photo)}
+                onUse={({ artworkTitle, artistName }) => {
+                  update(e.key, { ...(artworkTitle && { artworkTitle }), ...(artistName && { artistName }) });
+                  naming.finish(e.key);
+                }}
+                onDismiss={() => naming.finish(e.key)}
+              />
+            )}
             <ScanLabel index={i} onApply={({ artworkTitle, artistName }) => update(e.key, {
               ...(artworkTitle && { artworkTitle }),
               ...(artistName && { artistName }),
