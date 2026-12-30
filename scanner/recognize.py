@@ -23,6 +23,10 @@ PREVIOUS = ROOT / "dinov2-ed25f3a31f01632728cabb09d1542f84ab7b0056"
 # A retrieval cutoff, not a probability. Tune against held-out museum photos.
 MIN_SIMILARITY = 0.85
 MAX_ALTERNATIVE_GAP = 0.03
+# Below the cutoff, ask "Is it this?" about a work that stands well clear of every other one.
+# Measured in docs/prs/artwork-scanner/READ_THIS_FIRST.md.
+MAYBE_SIMILARITY = 0.65
+MAYBE_LEAD = 0.10
 
 
 class Encoder:
@@ -177,9 +181,20 @@ class Catalog:
             raise RuntimeError("Build the index with python recognize.py first")
         return cls(vectors, records, met_vectors)
 
-    def matches(self, query, ranks=None, verify=None):
+    def scores(self, query):
         # Only the maximum per record is needed across the original and cropped views.
-        scores = np.concatenate([(block @ query.T).max(axis=1) for block in self.blocks])
+        return np.concatenate([(block @ query.T).max(axis=1) for block in self.blocks])
+
+    def maybe(self, scores):
+        """The one clear favourite when nothing is certain, or None. Only ever a question, never an answer."""
+        best = scores.max()
+        if best < MAYBE_SIMILARITY:
+            return None
+        near = [self.records[i] for i in np.flatnonzero(scores > best - MAYBE_LEAD)]
+        return near[0] if len({(r["source"], r["objectID"]) for r in near}) == 1 else None
+
+    def matches(self, query, ranks=None, verify=None, scores=None):
+        scores = self.scores(query) if scores is None else scores
         best = scores.max()
         recover = best < MIN_SIMILARITY
         if recover and (verify is None or best < RECOVERY_FLOOR):

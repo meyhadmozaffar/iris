@@ -17,6 +17,14 @@ Use a development build connected to the [scanner service](../../../scanner/READ
 3. Try a different photo with no close match. Choose from the show’s titles, or dismiss the search and enter the details yourself. Check that related works are clearly distinguished from listed works.
 4. In the phone app, choose **Pair wall label**, then read a label with the camera or type the details. Choose **Use these details**. Confirm that only the intended photo changes and that the visit can be saved without contributing a reference.
 
+## When Iris isn’t sure
+
+If nothing is certain but one work stands well clear of the rest, Iris asks **Is it this?** and says to check the wall label. Tapping the work fills in the title and artist. **No, it isn’t** changes nothing. MoMA works appear without a picture, because MoMA’s pictures aren’t ours to show.
+
+- **On 46 real photos**, it added one suggestion, and that was right: Barnett Newman’s *Vir Heroicus Sublimis*, photographed behind a rope barrier. A heavily compressed copy of the same photo still got no suggestion.
+- **How often it could be wrong:** we took 2,847 works out of the library one at a time and searched for each. A wrong work would have been suggested for 59 of 1,347 MoMA works (4%) and 12 of 1,500 older paintings (1%), often a sister piece by the same artist. These were clean museum pictures, not visitors’ photos.
+- **What it doesn’t do yet:** Brancusi’s *Bird in Space* gets no suggestion, because the library has two versions that look alike.
+
 ## Check the international collection results
 
 The [international setup](../../../scanner/README.md#international-collections) explains how to load the extra images on the scanner server. For a quick check, try a photo of *The Peasant Dance* by Pieter Bruegel the Elder. Look for Kunsthistorisches Museum, Austria, then open **View artwork on Wikidata** to inspect the source. The collection is a catalogue association and may be historical. It does not mean the painting is on display there now.

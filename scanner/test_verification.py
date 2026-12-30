@@ -52,6 +52,16 @@ class VerificationTest(unittest.TestCase):
         self.assertEqual(search([.9, .9], geometry), [])
         self.assertEqual(search([.7, .65], geometry), [])
 
+    def test_maybe(self):
+        rows = [dict(source="moma", objectID=i) for i in (1, 1, 2)]  # Two pictures of one work, then another work.
+        catalog = Catalog(np.eye(3), rows)
+        def ask(*scores):
+            return catalog.maybe(np.array(scores))
+        self.assertEqual(ask(.71, .68, .56), rows[0])
+        self.assertIsNone(ask(.71, .3, .65))  # Another work is too close.
+        self.assertIsNone(ask(.6, .3, .2))    # Nothing looks enough alike.
+        self.assertIsNone(ask(.9, .3, .9))    # A shared picture can't tell two works apart.
+
     def test_single_artwork_photo(self):
         art = texture(1)
         rows = [dict(source="nga", objectID=i, artistDisplayName=name)

@@ -128,17 +128,18 @@ def reference_image(record, allow_remote):
     return None
 
 
-def museum_matches(catalog, views, query, ranks=None):
+def museum_matches(catalog, views, query, ranks=None, scores=None):
     def verify(candidates):
         # Prefer the entire straightened artwork. Insets often cut off signatures.
         art = views[1] if len(views) > 1 else views[0]
         first = candidates[0][1]
         return corroborate(art, candidates, lambda r: reference_image(r, r is first))
 
-    return catalog.matches(query, ranks, verify)
+    return catalog.matches(query, ranks, verify, scores)
 
 
 def identify(body, exhibition=None):
+    """Matches, or perhaps one work to ask about when there are none."""
     with busy:
         image = decode(body)
         views = search_views(image)
@@ -146,14 +147,20 @@ def identify(body, exhibition=None):
         if exhibition:
             local = app.state.references.matches(exhibition, query, MIN_SIMILARITY)
             if local:
-                return local
+                return {"matches": local, "maybe": None}
             gallery = app.state.gallery.matches(exhibition, query, MIN_SIMILARITY)
             if gallery:
-                return gallery
+                return {"matches": gallery, "maybe": None}
 
     with search_slots:
-        matches = museum_matches(app.state.catalog, views, query, app.state.shows.ranks.get(exhibition))
-        return [dict(record, thumbnail=preview(record["thumbnail"])) for record in matches]
+        scores = app.state.catalog.scores(query)
+        matches = museum_matches(app.state.catalog, views, query, app.state.shows.ranks.get(exhibition), scores)
+        maybe = None if matches else app.state.catalog.maybe(scores)
+
+        def shown(record):
+            return dict(record, thumbnail=preview(record["thumbnail"]))
+
+        return {"matches": [shown(record) for record in matches], "maybe": shown(maybe) if maybe else None}
 
 
 @app.get("/health")
@@ -187,7 +194,7 @@ async def scan(request: Request, exhibition: str | None = Query(None, max_length
                uid=Depends(member)):
     body = await read_body(request, "application/octet-stream", MAX_BYTES)
     await run_in_threadpool(app.state.usage.count, uid, "scan")
-    return {"matches": await run_in_threadpool(identify, body, exhibition)}
+    return await run_in_threadpool(identify, body, exhibition)
 
 
 def contribute(item):
