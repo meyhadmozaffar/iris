@@ -66,7 +66,7 @@ export function ScanArtwork({ photo, exhibition, index, onApply }: Props) {
     const timer = setTimeout(() => controller.abort(), 20000);
     try {
       const { matches, maybe } = await sendPhoto(photo, controller.signal, { exhibition: exhibition?.id });
-      const found = Array.isArray(matches) && !matches.length && maybe ? [maybe] : matches;
+      const found = Array.isArray(matches) && !matches.length && maybe ? maybe : matches;
       if (!Array.isArray(found) || !found.every(m => m && Number.isInteger(m.objectID) &&
         typeof m.title === 'string' && typeof m.artistDisplayName === 'string' &&
         typeof m.objectDate === 'string' && (m.medium === undefined || typeof m.medium === 'string') && typeof m.thumbnail === 'string' &&
@@ -103,7 +103,7 @@ export function ScanArtwork({ photo, exhibition, index, onApply }: Props) {
     <View style={styles.panel}>
       <Text style={styles.title} accessibilityLiveRegion="polite">
         {state === 'busy' ? 'Searching collections…'
-          : Array.isArray(state) ? state.length ? unsure ? 'Is it this?' : 'Select a match' : 'No close visual match' : 'Search for this artwork'}
+          : Array.isArray(state) ? state.length ? unsure ? state.length > 1 ? 'Is it one of these?' : 'Is it this?' : 'Select a match' : 'No close visual match' : 'Search for this artwork'}
       </Text>
       {state === 'confirm' && <Text style={styles.body}>Send a smaller photo{exhibition ? ' and the show ID' : ''} to Iris? {exhibition ? `Iris checks “${exhibition.title}” first, then museum collections.` : 'Iris checks museum collections.'} This search won’t save your photo.</Text>}
       {state === 'error' && <Text style={styles.body}>Scan unavailable. Check your connection or enter the details by hand.</Text>}
@@ -112,7 +112,7 @@ export function ScanArtwork({ photo, exhibition, index, onApply }: Props) {
         <Text style={styles.body}>Dismiss and enter the details from the wall label.</Text>
       )}
       {Array.isArray(state) && state.length > 0 && unsure && (
-        <Text style={styles.body}>Iris isn’t sure. Check the wall label, then tap the work if it’s right.</Text>
+        <Text style={styles.body}>{state.length > 1 ? 'These look alike. Check the title and year on the wall label, then tap the right one.' : 'Iris isn’t sure. Check the wall label, then tap the work if it’s right.'}</Text>
       )}
       {(state === 'confirm' || (Array.isArray(state) && !state.length)) && browse}
       {Array.isArray(state) && state.map(m => (
@@ -154,7 +154,7 @@ export function ScanArtwork({ photo, exhibition, index, onApply }: Props) {
           </Pressable>
         )}
         <Pressable accessibilityRole="button" style={styles.action} onPress={close}>
-          <Text style={styles.link}>{Array.isArray(state) ? unsure && state.length ? 'No, it isn’t' : 'Dismiss' : 'Cancel'}</Text>
+          <Text style={styles.link}>{Array.isArray(state) ? unsure && state.length ? state.length > 1 ? 'None of these' : 'No, it isn’t' : 'Dismiss' : 'Cancel'}</Text>
         </Pressable>
       </View>
     </View>

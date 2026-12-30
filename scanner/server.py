@@ -139,7 +139,7 @@ def museum_matches(catalog, views, query, ranks=None, scores=None):
 
 
 def identify(body, exhibition=None):
-    """Matches, or perhaps one work to ask about when there are none."""
+    """Matches, or when there are none, perhaps a few works to ask about."""
     with busy:
         image = decode(body)
         views = search_views(image)
@@ -147,20 +147,20 @@ def identify(body, exhibition=None):
         if exhibition:
             local = app.state.references.matches(exhibition, query, MIN_SIMILARITY)
             if local:
-                return {"matches": local, "maybe": None}
+                return {"matches": local, "maybe": []}
             gallery = app.state.gallery.matches(exhibition, query, MIN_SIMILARITY)
             if gallery:
-                return {"matches": gallery, "maybe": None}
+                return {"matches": gallery, "maybe": []}
 
     with search_slots:
         scores = app.state.catalog.scores(query)
         matches = museum_matches(app.state.catalog, views, query, app.state.shows.ranks.get(exhibition), scores)
-        maybe = None if matches else app.state.catalog.maybe(scores)
+        maybe = [] if matches else app.state.catalog.maybe(scores)
 
         def shown(record):
             return dict(record, thumbnail=preview(record["thumbnail"]))
 
-        return {"matches": [shown(record) for record in matches], "maybe": shown(maybe) if maybe else None}
+        return {"matches": [shown(record) for record in matches], "maybe": [shown(record) for record in maybe]}
 
 
 @app.get("/health")

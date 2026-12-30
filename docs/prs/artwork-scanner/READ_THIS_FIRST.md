@@ -21,9 +21,9 @@ Use a development build connected to the [scanner service](../../../scanner/READ
 
 If nothing is certain but one work stands well clear of the rest, Iris asks **Is it this?** and says to check the wall label. Tapping the work fills in the title and artist. **No, it isn’t** changes nothing. MoMA works appear without a picture, because MoMA’s pictures aren’t ours to show.
 
-- **On 46 real photos**, it added one suggestion, and that was right: Barnett Newman’s *Vir Heroicus Sublimis*, photographed behind a rope barrier. A heavily compressed copy of the same photo still got no suggestion.
+- **On 46 real photos**, it asked about two, and the right work came first both times: Brancusi’s *Bird in Space*, and Barnett Newman’s *Vir Heroicus Sublimis*, photographed behind a rope barrier. A heavily compressed copy of the Newman photo still got no suggestion.
 - **How often it could be wrong:** we took 2,847 works out of the library one at a time and searched for each. A wrong work would have been suggested for 59 of 1,347 MoMA works (4%) and 12 of 1,500 older paintings (1%), often a sister piece by the same artist. These were clean museum pictures, not visitors’ photos.
-- **What it doesn’t do yet:** Brancusi’s *Bird in Space* gets no suggestion, because the library has two versions that look alike.
+- **Several versions by one artist:** if two or three works by the same named artist are close, Iris asks **Is it one of these?** and shows the years. Brancusi’s *Bird in Space* (1928) comes first, followed by the version from about 1941 and *Golden Bird*. In the same test this added a question for 32 of the MoMA works and 3 of the paintings, with the right artist 33 times out of 35. The work itself had been taken out, so none of the choices could be right.
 
 ## Check the international collection results
 

@@ -53,14 +53,17 @@ class VerificationTest(unittest.TestCase):
         self.assertEqual(search([.7, .65], geometry), [])
 
     def test_maybe(self):
-        rows = [dict(source="moma", objectID=i) for i in (1, 1, 2)]  # Two pictures of one work, then another work.
-        catalog = Catalog(np.eye(3), rows)
-        def ask(*scores):
-            return catalog.maybe(np.array(scores))
-        self.assertEqual(ask(.71, .68, .56), rows[0])
-        self.assertIsNone(ask(.71, .3, .65))  # Another work is too close.
-        self.assertIsNone(ask(.6, .3, .2))    # Nothing looks enough alike.
-        self.assertIsNone(ask(.9, .3, .9))    # A shared picture can't tell two works apart.
+        def ask(scores, *artists):
+            # The first two rows are two pictures of one work.
+            rows = [dict(source="moma", objectID=i, artistDisplayName=a) for i, a in zip((1, 1, 2, 3, 4), artists)]
+            return [r["objectID"] for r in Catalog(np.eye(len(rows)), rows).maybe(np.array(scores))]
+        self.assertEqual(ask([.71, .68, .56], "A", "A", "B"), [1])
+        self.assertEqual(ask([.6, .3, .2], "A", "A", "B"), [])   # Nothing looks enough alike.
+        self.assertEqual(ask([.71, .3, .65], "A", "A", "B"), [])  # Two artists are too close.
+        self.assertEqual(ask([.65, .3, .71], "A", "A", "A"), [2, 1])  # Versions by one artist, best first.
+        self.assertEqual(ask([.71, .3, .65], *["Unknown"] * 3), [])
+        self.assertEqual(ask([.71, .3, .65], *[""] * 3), [])
+        self.assertEqual(ask([.71, .3, .7, .69, .68], *["A"] * 5), [])  # Too many to choose from.
 
     def test_single_artwork_photo(self):
         art = texture(1)
