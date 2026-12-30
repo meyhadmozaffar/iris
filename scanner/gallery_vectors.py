@@ -2,8 +2,10 @@
 import hashlib
 import io
 import json
+import os
 import re
 import sqlite3
+import time
 from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
@@ -16,9 +18,10 @@ from PIL import Image, ImageOps
 from met_giant import DIM, MODEL
 
 HERE = Path(__file__).resolve().parent
-POLICY = HERE / "gallery_permissions.json"
+POLICY = Path(os.getenv("IRIS_GALLERY_POLICY") or HERE / "gallery_permissions.json")
 DB = HERE / "data" / "gallery-vectors.sqlite3"
 MAX_SIZE = 8_000_000
+DELAY = 10  # Seconds between pictures, as the galleries' shared picture host asks in robots.txt.
 
 
 def permissions(path=POLICY):
@@ -136,6 +139,7 @@ class Gallery:
                     if permissions(self.policy).get(host) != rule:
                         self.prune()
                         return 0
+                    time.sleep(DELAY)
                     try:
                         vector = encode_url(url, factory())
                     except (requests.RequestException, ValueError, OSError, Image.DecompressionBombError):

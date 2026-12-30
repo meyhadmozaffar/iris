@@ -1,7 +1,7 @@
 import { NAME_ARTWORKS } from './config';
 import type { UserPhoto } from './data/types';
-import { nameArtwork, type NamedArtwork, type ShowHints } from './firebase/nameArtwork';
-import { nameInOrder, type ScanAnswer } from './nameOrder';
+import { nameArtwork, type ShowHints } from './firebase/nameArtwork';
+import { nameInOrder, type Names, type ScanAnswer } from './nameOrder';
 import { scannerEnabled, sendPhoto } from './scanner';
 
 /** Whether Iris can name the art in a photo at all, and whether that may involve Claude. */
@@ -21,14 +21,16 @@ async function scan(photo: UserPhoto, exhibition: string | undefined): Promise<S
   const timer = setTimeout(() => controller.abort(), SCAN_TIMEOUT);
   try {
     const answer: ScanAnswer = await sendPhoto(photo, controller.signal, { exhibition });
-    if (!Array.isArray(answer?.matches) || !answer.matches.every((m) => typeof m?.title === 'string' && typeof m.artistDisplayName === 'string')) throw new Error('Unexpected scanner answer');
-    return { matches: answer.matches, sure: answer.sure === true, artist: typeof answer.artist === 'string' ? answer.artist : null };
+    const maybe = answer?.maybe ?? [];
+    if (!Array.isArray(answer?.matches) || !Array.isArray(maybe) || ![...answer.matches, ...maybe].every((m) => typeof m?.title === 'string'
+      && typeof m.artistDisplayName === 'string' && (m.objectDate === undefined || typeof m.objectDate === 'string'))) throw new Error('Unexpected scanner answer');
+    return { matches: answer.matches, maybe, sure: answer.sure === true, artist: typeof answer.artist === 'string' ? answer.artist : null };
   } finally {
     clearTimeout(timer);
   }
 }
 
-export function nameIt(photo: UserPhoto, exhibition: string | undefined, show: ShowHints | undefined): Promise<NamedArtwork> {
+export function nameIt(photo: UserPhoto, exhibition: string | undefined, show: ShowHints | undefined): Promise<Names> {
   return nameInOrder(
     scannerEnabled ? () => scan(photo, exhibition) : undefined,
     USES_CLAUDE ? () => nameArtwork(photo, show) : undefined,

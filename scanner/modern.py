@@ -42,6 +42,17 @@ def moma(path):
                            artistDisplayName=row["Artist"], objectDate=row["Date"], medium=row["Medium"])
 
 
+def moma_on_view(path):
+    """Works on MoMA's walls now. The list is CC0 but the pictures are not, so this is for private trials only."""
+    with path.open(encoding="utf-8-sig", newline="") as f:
+        for row in csv.DictReader(f):
+            if (row["OnView"].strip() and row["Title"].strip()
+                    and row["ImageURL"].startswith("https://www.moma.org/media/")):
+                yield dict(source="moma", objectID=int(row["ObjectID"]), title=row["Title"],
+                           artistDisplayName=row["Artist"], objectDate=row["Date"], kind=row["Classification"],
+                           room=row["OnView"].strip('"'), url=row["ImageURL"])
+
+
 def whitney(path):
     with path.open(encoding="utf-8-sig", newline="") as f:
         for row in csv.DictReader(f):
@@ -75,7 +86,7 @@ def cleveland():
 NGA = "https://raw.githubusercontent.com/NationalGalleryOfArt/opendata/main/data/"
 
 
-def national_gallery(objects, images, historical=False, on_view=False):
+def national_gallery(objects, images, historical=False, on_view=False, kinds=None):
     with images.open(encoding="utf-8-sig", newline="") as f:
         urls = {r["depictstmsobjectid"]: r["iiifurl"] for r in csv.DictReader(f)
                 if r["openaccess"] == "1" and r["viewtype"] == "primary"
@@ -85,8 +96,14 @@ def national_gallery(objects, images, historical=False, on_view=False):
             key = row["objectid"]
             if not (key in urls and row["title"] and row["beginyear"].isdigit() and row["accessioned"] == "1"):
                 continue
-            # A location is only published for works currently in a gallery.
-            if not (row["locationid"] if on_view else (int(row["beginyear"]) < 1900) == historical):
+            if on_view:
+                # A location is only published for works currently in a gallery.
+                wanted = row["locationid"]
+            elif kinds:
+                wanted = row["classification"] in kinds
+            else:
+                wanted = (int(row["beginyear"]) < 1900) == historical
+            if not wanted:
                 continue
             yield dict(source="nga", objectID=int(key), title=row["title"],
                        artistDisplayName=row["attribution"], objectDate=row["displaydate"],
@@ -108,37 +125,56 @@ def fetch_page(url, params):
     return response.json()
 
 
-def cleveland_on_view(kinds=("Painting", "Sculpture")):
+def cleveland_on_view(kinds=("Painting", "Sculpture"), on_view=True):
     for kind in kinds:
         skip, total = 0, 1
         while skip < total:
             page = fetch_page("https://openaccess-api.clevelandart.org/api/artworks/",
-                              dict(currently_on_view="", cc0=1, has_image=1, type=kind, limit=100, skip=skip,
-                                   fields=CMA_FIELDS))
+                              dict({"currently_on_view": ""} if on_view else {}, cc0=1, has_image=1, type=kind,
+                                   limit=100, skip=skip, fields=CMA_FIELDS))
             if not page["data"]:
                 raise ValueError("Incomplete Cleveland response")
             yield from filter(None, map(cleveland_record, page["data"]))
             skip, total = skip + len(page["data"]), page["info"]["total"]
 
 
-def chicago_on_view(kinds=("Painting", "Sculpture")):
-    # The search API stops at 1,000 results, so ask for each kind separately.
+# The search API stops at 1,000 results, so ask for each kind and period separately.
+CHICAGO_PERIODS = [(None, 1500), (1500, 1700), (1700, 1800), (1800, 1850), (1850, 1880), (1880, 1900), (1900, 1920), (1920, None)]
+
+
+def chicago_on_view(kinds=("Painting", "Sculpture"), on_view=True):
     for kind in kinds:
-        page, pages = 1, 1
-        while page <= pages:
-            query = {"query[bool][must][0][term][is_on_view]": "true",
-                     "query[bool][must][1][term][is_public_domain]": "true",
-                     "query[bool][must][2][term][artwork_type_title.keyword]": kind}
-            data = fetch_page("https://api.artic.edu/api/v1/artworks/search",
-                              dict(query, limit=100, page=page, fields="id,title,artist_title,date_display,image_id"))
-            for row in data["data"]:
-                if row["image_id"] and row["title"]:
-                    yield dict(source="artic", objectID=row["id"], title=row["title"],
-                               artistDisplayName=row["artist_title"] or "", objectDate=row["date_display"] or "",
-                               kind=kind, url=f"https://www.artic.edu/iiif/2/{row['image_id']}/full/843,/0/default.jpg")
-            pages = min(data["pagination"]["total_pages"], 10)
-            page += 1
-            time.sleep(1)
+        for start, end in [(None, None)] if on_view else CHICAGO_PERIODS:
+            terms = {"is_public_domain": "true", "artwork_type_title.keyword": kind}
+            if on_view:
+                terms["is_on_view"] = "true"
+            query = {f"query[bool][must][{i}][term][{k}]": v for i, (k, v) in enumerate(terms.items())}
+            for edge, year in (("gte", start), ("lt", end)):
+                if year is not None:
+                    query[f"query[bool][must][{len(terms)}][range][date_start][{edge}]"] = year
+            page, pages = 1, 1
+            while page <= pages:
+                data = fetch_page("https://api.artic.edu/api/v1/artworks/search",
+                                  dict(query, limit=100, page=page, fields="id,title,artist_title,date_display,image_id"))
+                if data["pagination"].get("total", 0) > 1000:
+                    print("Only the first 1,000 of", data["pagination"]["total"], kind, start, end, flush=True)
+                for row in data["data"]:
+                    if row["image_id"] and row["title"]:
+                        yield dict(source="artic", objectID=row["id"], title=row["title"],
+                                   artistDisplayName=row["artist_title"] or "", objectDate=row["date_display"] or "",
+                                   kind=kind, url=f"https://www.artic.edu/iiif/2/{row['image_id']}/full/843,/0/default.jpg")
+                pages = min(data["pagination"]["total_pages"], 10)
+                page += 1
+                time.sleep(1)
+
+
+def download(url):
+    with requests.get(url, headers=HEADERS, timeout=20, stream=True, allow_redirects=False) as response:
+        # Chicago refuses to enlarge, so a picture narrower than the size asked for needs a smaller one.
+        if response.status_code == 403 and "/full/843,/" in url:
+            return download(url.replace("/full/843,/", "/full/400,/"))
+        response.raise_for_status()
+        return response.raw.read(8_000_001)
 
 
 def thumbnail(record):
@@ -146,12 +182,11 @@ def thumbnail(record):
     path = ROOT / f"{record['source']}-{record['objectID']}.jpg"
     if not path.exists():
         try:
-            with requests.get(record["url"], headers=HEADERS, timeout=20, stream=True,
-                              allow_redirects=False) as response:
-                response.raise_for_status()
-                raw = response.raw.read(8_000_001)
-                if len(raw) > 8_000_000:
-                    raise ValueError("Oversize preview")
+            if record["source"] == "moma":
+                time.sleep(1)
+            raw = download(record["url"])
+            if len(raw) > 8_000_000:
+                raise ValueError("Oversize preview")
             with Image.open(io.BytesIO(raw)) as im:
                 im.thumbnail((512, 512))
                 temp = path.with_suffix(".part")
@@ -183,7 +218,7 @@ def indexed(source):
     return {r["objectID"] for path in INDEX.glob(f"{source}-*.npz") for r in cached_records(path)}
 
 
-def build_on_view(records, limit):
+def build_on_view(records, limit, workers=4):
     from index_cache import INDEX
     INDEX.mkdir(parents=True, exist_ok=True)
     rows = list({r["objectID"]: r for r in records}.values())[:limit]
@@ -192,9 +227,9 @@ def build_on_view(records, limit):
     source = rows[0]["source"]
     done = indexed(source)
     todo = [r for r in rows if r["objectID"] not in done]
-    print(source, len(rows), "on display,", len(todo), "to add", flush=True)
+    print(source, len(rows), "works,", len(todo), "to add", flush=True)
     encoder = None
-    with ThreadPoolExecutor(4) as pool:
+    with ThreadPoolExecutor(workers) as pool:
         for start in range(0, len(todo), 64):
             ready = list(filter(None, pool.map(thumbnail, todo[start:start + 64])))
             if ready:
@@ -225,9 +260,10 @@ def build(records, limit, series="modern"):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("source", choices=["cma", "moma", "nga", "nga-history", "on-view", "whitney"])
-    parser.add_argument("--limit", type=int, default=256, help="Most works to import (per museum for on-view)")
-    parser.add_argument("--museum", choices=["artic", "cma", "nga"], action="append", help="on-view: only this museum")
+    parser.add_argument("source", choices=["all", "cma", "moma", "moma-on-view", "nga", "nga-history", "on-view", "whitney"])
+    parser.add_argument("--limit", type=int, default=256, help="Most works to import (per museum for on-view and all)")
+    parser.add_argument("--museum", choices=["artic", "cma", "nga"], action="append", help="on-view and all: only this museum")
+    parser.add_argument("--kind", choices=["Painting", "Sculpture"], action="append", help="all: only this kind")
     args = parser.parse_args()
 
     def nga(**options):
@@ -238,8 +274,13 @@ if __name__ == "__main__":
         print(sum(1 for _ in whitney(cached("whitney-artworks.csv", WHITNEY))), "catalogued records")
     elif args.source == "moma":
         print(sum(1 for _ in moma(cached("moma.csv", MOMA))), "catalogued records")
-    elif args.source == "on-view":
-        museums = {"nga": lambda: nga(on_view=True), "artic": chicago_on_view, "cma": cleveland_on_view}
+    elif args.source == "moma-on-view":
+        build_on_view(by_kind(moma_on_view(cached("moma.csv", MOMA))), args.limit, workers=1)
+    elif args.source in ("on-view", "all"):
+        now = args.source == "on-view"
+        kinds = args.kind or ["Painting", "Sculpture"]
+        museums = {"nga": lambda: nga(on_view=now, kinds=None if now else kinds),
+                   "artic": lambda: chicago_on_view(kinds, now), "cma": lambda: cleveland_on_view(kinds, now)}
         failed = []
         for name in args.museum or museums:
             try:

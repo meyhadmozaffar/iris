@@ -2,8 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import type { NamedArtwork } from '../firebase/nameArtwork';
 import type { NamingStatus } from '../hooks/useArtworkNaming';
+import type { Names } from '../nameOrder';
 import { WHERE_PHOTOS_GO } from '../naming';
 import { colors, radius } from '../theme';
 
@@ -34,7 +34,7 @@ export function NameSuggestion({ index, status, named, onLook, onUse, onDismiss 
   /** The person already has a name in the fields. */
   named: boolean;
   onLook: () => void;
-  onUse: (names: NamedArtwork) => void;
+  onUse: (names: Pick<Names, 'artworkTitle' | 'artistName'>) => void;
   onDismiss: () => void;
 }) {
   const photo = `photo ${index + 1}`;
@@ -64,7 +64,21 @@ export function NameSuggestion({ index, status, named, onLook, onUse, onDismiss 
       </View>
     );
   }
-  const { artworkTitle, artistName, sure } = status;
+  const { artworkTitle, artistName, sure, choices } = status;
+  if (choices) {
+    return (
+      <View style={styles.found} accessibilityLiveRegion="polite">
+        <Text style={styles.foundText}>Is it one of these by {artistName}? Check the title and year on the wall label.</Text>
+        {choices.map((c, n) => (
+          <Pressable key={n} onPress={() => onUse(c)} style={styles.choice} accessibilityRole="button"
+            accessibilityLabel={`Use ${[c.artworkTitle, c.year].filter(Boolean).join(', ')} for ${photo}`}>
+            <Text style={styles.foundText}><Text style={styles.title}>{c.artworkTitle}</Text>{c.year ? ` · ${c.year}` : ''}</Text>
+          </Pressable>
+        ))}
+        <Button label="None of these" onPress={onDismiss} hint={`None of these for ${photo}`} />
+      </View>
+    );
+  }
   return (
     <View style={styles.found} accessibilityLiveRegion="polite">
       <Text style={styles.foundText}>
@@ -98,6 +112,7 @@ const styles = StyleSheet.create({
   note: { color: colors.muted, fontSize: 12, lineHeight: 17, flexShrink: 1 },
   found: { gap: 8, padding: 8, borderRadius: radius.sm, backgroundColor: colors.iris100 },
   foundText: { color: colors.ink, fontSize: 13, lineHeight: 18 },
+  choice: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.iris300, backgroundColor: colors.white },
   title: { fontWeight: '700', fontStyle: 'italic' },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   button: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, minHeight: 36, paddingHorizontal: 12, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.iris300, backgroundColor: colors.white },

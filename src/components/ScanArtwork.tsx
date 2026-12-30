@@ -22,6 +22,7 @@ const collections = {
   orsay: 'Musée d’Orsay',
   pompidou: 'Centre Pompidou',
   thyssen: 'Museo Nacional Thyssen-Bornemisza',
+  moma: 'MoMA',
 } as const;
 
 type Match = {
@@ -46,6 +47,7 @@ type Props = {
 
 export function ScanArtwork({ photo, exhibition, index, onApply }: Props) {
   const [state, setState] = useState<'idle' | 'confirm' | 'busy' | 'error' | 'limit' | Match[]>('idle');
+  const [unsure, setUnsure] = useState(false);
   const active = useRef<AbortController | null>(null);
   useEffect(() => () => active.current?.abort(), []);
   if (!scannerEnabled || !isLocalPhoto(photo)) return null;
@@ -63,8 +65,9 @@ export function ScanArtwork({ photo, exhibition, index, onApply }: Props) {
     setState('busy');
     const timer = setTimeout(() => controller.abort(), 20000);
     try {
-      const { matches } = await sendPhoto(photo, controller.signal, { exhibition: exhibition?.id });
-      if (!Array.isArray(matches) || !matches.every(m => m && Number.isInteger(m.objectID) &&
+      const { matches, maybe } = await sendPhoto(photo, controller.signal, { exhibition: exhibition?.id });
+      const found = Array.isArray(matches) && !matches.length && maybe ? maybe : matches;
+      if (!Array.isArray(found) || !found.every(m => m && Number.isInteger(m.objectID) &&
         typeof m.title === 'string' && typeof m.artistDisplayName === 'string' &&
         typeof m.objectDate === 'string' && (m.medium === undefined || typeof m.medium === 'string') && typeof m.thumbnail === 'string' &&
         (m.source !== 'world' || (typeof m.collection === 'string' && typeof m.country === 'string')) &&
@@ -72,7 +75,10 @@ export function ScanArtwork({ photo, exhibition, index, onApply }: Props) {
           /^https:\/\/[a-z0-9.-]+\/exhibitions\/\d+\/works\/[\w.-]+\/?$/i.test(m.artworkURL) &&
           exhibition?.imageLink?.startsWith('https://' + m.artworkURL.split('/')[2] + '/'))) &&
         Object.prototype.hasOwnProperty.call(collections, m.source) && (m.thumbnail === '' || m.thumbnail.startsWith('data:image/jpeg;base64,')))) throw new Error();
-      if (active.current === controller) setState(matches.slice(0, 3));
+      if (active.current === controller) {
+        setUnsure(!matches.length && found.length > 0);
+        setState(found.slice(0, 3));
+      }
     } catch (error) {
       if (active.current === controller) setState(error instanceof DailyLimitError ? 'limit' : 'error');
     } finally {
@@ -89,11 +95,15 @@ export function ScanArtwork({ photo, exhibition, index, onApply }: Props) {
     </Pressable>
   );
 
+  const browse = exhibition && (
+    <BrowseWorks exhibition={exhibition} onApply={fields => { onApply(fields); close(); }} />
+  );
+
   return (
     <View style={styles.panel}>
       <Text style={styles.title} accessibilityLiveRegion="polite">
         {state === 'busy' ? 'Searching collections…'
-          : Array.isArray(state) ? state.length ? 'Select a match' : 'No close visual match' : 'Search for this artwork'}
+          : Array.isArray(state) ? state.length ? unsure ? state.length > 1 ? 'Is it one of these?' : 'Is it this?' : 'Select a match' : 'No close visual match' : 'Search for this artwork'}
       </Text>
       {state === 'confirm' && <Text style={styles.body}>Send a smaller photo{exhibition ? ' and the show ID' : ''} to Iris? {exhibition ? `Iris checks “${exhibition.title}” first, then museum collections.` : 'Iris checks museum collections.'} This search won’t save your photo.</Text>}
       {state === 'error' && <Text style={styles.body}>Scan unavailable. Check your connection or enter the details by hand.</Text>}
@@ -101,9 +111,10 @@ export function ScanArtwork({ photo, exhibition, index, onApply }: Props) {
       {Array.isArray(state) && !state.length && (
         <Text style={styles.body}>Dismiss and enter the details from the wall label.</Text>
       )}
-      {exhibition && (state === 'confirm' || (Array.isArray(state) && !state.length)) && (
-        <BrowseWorks exhibition={exhibition} onApply={fields => { onApply(fields); close(); }} />
+      {Array.isArray(state) && state.length > 0 && unsure && (
+        <Text style={styles.body}>{state.length > 1 ? 'These look alike. Check the title and year on the wall label, then tap the right one.' : 'Iris isn’t sure. Check the wall label, then tap the work if it’s right.'}</Text>
       )}
+      {(state === 'confirm' || (Array.isArray(state) && !state.length)) && browse}
       {Array.isArray(state) && state.map(m => (
         <View key={m.source + m.objectID}>
         <Pressable accessibilityRole="button" style={styles.match}
@@ -132,6 +143,7 @@ export function ScanArtwork({ photo, exhibition, index, onApply }: Props) {
         )}
         </View>
       ))}
+      {Array.isArray(state) && state.length > 0 && unsure && browse}
       {Array.isArray(state) && state.some(m => m.source === 'artic') && (
         <Text style={styles.body}>Chicago data adapted from LINKS Foundation · CC BY 4.0</Text>
       )}
@@ -142,14 +154,14 @@ export function ScanArtwork({ photo, exhibition, index, onApply }: Props) {
           </Pressable>
         )}
         <Pressable accessibilityRole="button" style={styles.action} onPress={close}>
-          <Text style={styles.link}>{Array.isArray(state) ? 'Dismiss' : 'Cancel'}</Text>
+          <Text style={styles.link}>{Array.isArray(state) ? unsure && state.length ? state.length > 1 ? 'None of these' : 'No, it isn’t' : 'Dismiss' : 'Cancel'}</Text>
         </Pressable>
       </View>
     </View>
   );
 }
 
-const sources = { ...collections, moma: 'MoMA', whitney: 'Whitney Museum' };
+const sources = { ...collections, whitney: 'Whitney Museum' };
 type Entry = Pick<Match, 'title' | 'artistDisplayName' | 'objectDate'> & { source: keyof typeof sources; whitneyId?: number | null };
 
 function BrowseWorks({ exhibition, onApply }: Required<Pick<Props, 'exhibition' | 'onApply'>>) {

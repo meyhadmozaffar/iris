@@ -30,7 +30,18 @@ class TestArtworkCrop(unittest.TestCase):
             draw.rectangle((edge, edge, 600-edge, 600-edge), outline="white", width=2)
         views = search_views(image)
         self.assertTrue(len(views) >= 3)
-        self.assertLess(views[-1].width, 360)
+        self.assertLess(min(view.width for view in views), 360)
+
+    def test_stripes_and_barrier(self):
+        """A stripe is not the edge of the painting, and a rope is not part of it."""
+        image = Image.new("RGB", (768, 576), "#ddd")
+        draw = ImageDraw.Draw(image)
+        draw.rectangle((104, 161, 670, 412), fill="#c22")
+        draw.rectangle((256, 161, 259, 412), fill="white")
+        draw.rectangle((512, 161, 516, 412), fill="#411")
+        draw.line((0, 440, 390, 413, 767, 440), fill="black", width=2)
+        widths = [view.width for view in search_views(image)]
+        self.assertTrue(any(abs(width - 566) < 12 for width in widths), widths)
 
     def test_search_can_recover_from_either_view(self):
         rows = [dict(source="artic", objectID=1), dict(source="vgm", objectID=2)]

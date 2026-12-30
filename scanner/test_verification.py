@@ -52,6 +52,19 @@ class VerificationTest(unittest.TestCase):
         self.assertEqual(search([.9, .9], geometry), [])
         self.assertEqual(search([.7, .65], geometry), [])
 
+    def test_maybe(self):
+        def ask(scores, *artists):
+            # The first two rows are two pictures of one work.
+            rows = [dict(source="moma", objectID=i, artistDisplayName=a) for i, a in zip((1, 1, 2, 3, 4), artists)]
+            return [r["objectID"] for r in Catalog(np.eye(len(rows)), rows).maybe(np.array(scores))]
+        self.assertEqual(ask([.71, .68, .56], "A", "A", "B"), [1])
+        self.assertEqual(ask([.6, .3, .2], "A", "A", "B"), [])   # Nothing looks enough alike.
+        self.assertEqual(ask([.71, .3, .65], "A", "A", "B"), [])  # Two artists are too close.
+        self.assertEqual(ask([.65, .3, .71], "A", "A", "A"), [2, 1])  # Versions by one artist, best first.
+        self.assertEqual(ask([.71, .3, .65], *["Unknown"] * 3), [])
+        self.assertEqual(ask([.71, .3, .65], *[""] * 3), [])
+        self.assertEqual(ask([.71, .3, .7, .69, .68], *["A"] * 5), [])  # Too many to choose from.
+
     def test_single_artwork_photo(self):
         art = texture(1)
         rows = [dict(source="nga", objectID=i, artistDisplayName=name)

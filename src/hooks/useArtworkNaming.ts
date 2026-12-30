@@ -1,12 +1,12 @@
 import { useCallback, useState } from 'react';
 
 import type { UserPhoto } from '../data/types';
-import type { NamedArtwork } from '../firebase/nameArtwork';
 import { showHints } from '../identify';
+import type { Names } from '../nameOrder';
 import { nameIt } from '../naming';
 import { DailyLimitError } from '../scanner';
 
-export type NamingStatus = 'looking' | 'unsure' | 'failed' | 'limit' | 'done' | NamedArtwork;
+export type NamingStatus = 'looking' | 'unsure' | 'failed' | 'limit' | 'done' | Names;
 
 /** A few photos at a time, so adding ten doesn't send them all at once. */
 const AT_ONCE = 3;

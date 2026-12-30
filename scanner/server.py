@@ -98,7 +98,7 @@ def preview_bytes(location):
                 data = buffer.getvalue()
         except (requests.RequestException, OSError, ValueError, Image.DecompressionBombError):
             return b""
-    elif location.startswith(("world-", "met-", "artic-", "vgm-", "orsay-", "pompidou-", "thyssen-", "cma-", "nga-")) and "/" not in location:
+    elif location.startswith(("world-", "met-", "artic-", "vgm-", "orsay-", "pompidou-", "thyssen-", "cma-", "nga-", "moma-")) and "/" not in location:
         try:
             data = (ROOT / location).read_bytes()
         except OSError:
@@ -109,6 +109,8 @@ def preview_bytes(location):
 
 
 def preview(location):
+    if location.startswith("moma-"):
+        return ""  # Kept only to compare against. MoMA's pictures are not ours to show.
     data = preview_bytes(location)
     return "data:image/jpeg;base64," + base64.b64encode(data).decode("ascii") if data else ""
 
@@ -147,7 +149,7 @@ def museum_matches(catalog, views, query, ranks=None, scores=None):
 
 
 def identify(body, exhibition=None):
-    """Matches, whether the first is certain, and otherwise perhaps an artist whose work looks alike."""
+    """Matches, and whether the first is certain. When there are none, perhaps works to ask about, or a lookalike artist."""
     with busy:
         image = decode(body)
         views = search_views(image)
@@ -155,15 +157,20 @@ def identify(body, exhibition=None):
         if exhibition:
             local = app.state.references.matches(exhibition, query, MIN_SIMILARITY)
             if local:
-                return {"matches": local, "sure": False, "artist": None}
+                return {"matches": local, "maybe": [], "sure": False, "artist": None}
             gallery = app.state.gallery.matches(exhibition, query, MIN_SIMILARITY)
             if gallery:
-                return {"matches": gallery, "sure": False, "artist": None}
+                return {"matches": gallery, "maybe": [], "sure": False, "artist": None}
 
     with search_slots:
         scores = app.state.catalog.scores(query)
         matches = museum_matches(app.state.catalog, views, query, app.state.shows.ranks.get(exhibition), scores)
-        return {"matches": [dict(record, thumbnail=preview(record["thumbnail"])) for record in matches],
+        maybe = [] if matches else app.state.catalog.maybe(scores)
+
+        def shown(record):
+            return dict(record, thumbnail=preview(record["thumbnail"]))
+
+        return {"matches": [shown(record) for record in matches], "maybe": [shown(record) for record in maybe],
                 "sure": bool(matches) and lines_up(views, matches[0]),
                 "artist": None if matches else app.state.catalog.similar_artist(scores)}
 

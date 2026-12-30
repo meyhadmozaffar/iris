@@ -26,6 +26,13 @@ MIN_SIMILARITY = 0.85
 MAX_ALTERNATIVE_GAP = 0.03
 # Guess an artist only when all the most similar works agree. Even 9 of 10 called a Hopper a Degas (docs/prs/scanner-then-claude).
 ARTIST_VOTERS, ARTIST_VOTES = 10, 10
+# Below the cutoff, ask "Is it this?" about a work that stands well clear of every other one,
+# or offer a few versions when they are all by one artist.
+# Measured in docs/prs/artwork-scanner/READ_THIS_FIRST.md.
+MAYBE_SIMILARITY = 0.65
+MAYBE_LEAD = 0.10
+MAYBE_CHOICES = 3
+# Cultures and unnamed makers are not one artist.
 NOT_A_PERSON = re.compile(r"(ancient|anonymous|unknown|unidentified|artist unknown|various)\b", re.I)
 
 
@@ -203,6 +210,23 @@ class Catalog:
                 break
         name, votes = Counter(works.values()).most_common(1)[0] if works else ("", 0)
         return name if votes >= ARTIST_VOTES else None
+
+    def maybe(self, scores):
+        """Works to ask about when nothing is certain: one clear favourite, or a few lookalikes by one artist."""
+        best = scores.max()
+        if best < MAYBE_SIMILARITY:
+            return []
+        near = np.flatnonzero(scores > best - MAYBE_LEAD)
+        works = {}
+        for i in near[np.argsort(-scores[near], kind="stable")]:
+            record = self.records[i]
+            works.setdefault((record["source"], record["objectID"]), record)
+        if len(works) > MAYBE_CHOICES:
+            return []
+        artists = {" ".join((r.get("artistDisplayName") or "").split()).casefold() for r in works.values()}
+        if len(works) > 1 and (len(artists) > 1 or not (name := artists.pop()) or NOT_A_PERSON.match(name)):
+            return []
+        return list(works.values())
 
     def matches(self, query, ranks=None, verify=None, scores=None):
         scores = self.scores(query) if scores is None else scores

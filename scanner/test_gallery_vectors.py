@@ -10,8 +10,11 @@ from unittest.mock import MagicMock, patch
 import numpy as np
 from PIL import Image
 
+import gallery_vectors
 from gallery_vectors import Gallery, DIM
 from gallery_shows import extract
+
+gallery_vectors.DELAY = 0
 
 
 class GalleryTest(unittest.TestCase):
