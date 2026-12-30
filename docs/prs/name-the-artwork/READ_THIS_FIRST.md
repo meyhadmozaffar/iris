@@ -15,13 +15,13 @@ When someone adds a photo to a visit, Iris can suggest the artwork's title and a
 
 Maya adds a photo of a painting of a pond. Iris says "This looks like *Water Lilies* by Claude Monet." She taps **Use this** and both names are filled in.
 
-## It is switched off for now
+## Merging this turns it on
 
-Merging this changes nothing people can see, except the updated privacy policy. It starts working after the steps below.
+The server is already running. Merging switches naming on for everyone on the web beta. iPhone users get it with the next TestFlight build.
 
-## To turn it on
+## How the server was set up
 
-These need the owner of the Firebase project.
+These steps are done. They need the owner of the Firebase project.
 
 1. **Billing:** in the [Firebase console](https://console.firebase.google.com), upgrade project `iris-251ca` to the **Blaze** plan and set a budget alert. An alert only sends an email; it does not stop spending.
 2. **AI key:** at [platform.claude.com](https://platform.claude.com), add a small amount of credit, leave automatic top-up off, and create an API key just for Iris. Never put the key in chat, email or this repository.
@@ -32,9 +32,7 @@ These need the owner of the Firebase project.
    ```
 
    It asks for the key, checks that it works, stores it privately in Firebase and starts the server. Nothing changes in the app yet.
-4. **Switch it on:** in `src/config.ts`, change `USE_EMULATORS || false` to `true`, and merge that. iPhone users get it with the next TestFlight build.
-
-To switch it off again, change it back. To stop it at once for everyone, delete the key at platform.claude.com.
+To switch it off again, change `NAME_ARTWORKS` to `false` in `src/config.ts` and merge that. To stop it at once for everyone, delete the key at platform.claude.com.
 
 ## Cost
 
@@ -49,4 +47,4 @@ In a test with 20 real museum photos it cost **0.87 US cents per photo**, so abo
 
 ## Checks
 
-Typecheck, lint, unit tests and a browser test of the whole flow pass, using a **stand-in** for the AI service. Accuracy and cost were measured separately with the real one. Not checked yet: the server running in the live Firebase project, and a real iPhone.
+Typecheck, lint, unit tests and a browser test of the whole flow pass, using a **stand-in** for the AI service. Accuracy and cost were measured separately with the real one. The live server answers, and turns away anyone who isn't signed in. Not checked yet: naming a real photo through the live server, and a real iPhone.

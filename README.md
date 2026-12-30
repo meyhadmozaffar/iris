@@ -49,7 +49,7 @@ Account deletion reads posts and comments in pages to find legacy reactions and 
 
 ## Firebase setup (once)
 
-Iris runs on Firebase's free **Spark** plan.
+Iris runs on Firebase's **Blaze** plan, which the server that names artworks needs.
 
 1. Create a project at [console.firebase.google.com](https://console.firebase.google.com) (no billing needed).
 2. **Authentication → Get started → Sign-in method**: enable **Anonymous** and **Email/Password** before releasing the client. Existing anonymous users can link credentials without changing their Firebase UID.
