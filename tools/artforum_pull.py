@@ -18,6 +18,8 @@ from concurrent.futures import ThreadPoolExecutor
 UA = 'Mozilla/5.0 (compatible; IrisBeta/1.0)'
 API = 'https://artguide.artforum.com/wp-json'
 CITIES = {'new-york': 'New York', 'los-angeles': 'Los Angeles', 'san-francisco': 'San Francisco'}
+# Artforum lists these venues under the wrong neighbourhood, or several. Venue id: the right one.
+HOODS = {'876': 'Midtown'}  # MoMA
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # Muted gallery-wall palettes for the colour block each show gets instead of a press image.
@@ -81,7 +83,7 @@ def build(cards, meta):
         for c in items:
             m = meta.get(c['exhibition_id'], {})
             vid = f"v_af_{c['venue_id']}"
-            hood = clean(m.get('neighborhood_name'))
+            hood = HOODS.get(str(c['venue_id'])) or clean(m.get('neighborhood_name'))
             if vid not in venues:
                 kind = 'gallery' if 'Galler' in clean(m.get('venue_type_name')) else 'museum'
                 place = f'{hood}, NYC' if slug == 'new-york' and hood else city
