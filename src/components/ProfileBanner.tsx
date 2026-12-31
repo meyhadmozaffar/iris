@@ -1,27 +1,32 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { User } from '../data/types';
+import { BannerImage, User } from '../data/types';
 import { haptics } from '../feedback';
 import { PHOTO_UPLOADS } from '../config';
 import { artworkById, useStore } from '../store';
 import { colors, radius } from '../theme';
 import { ArtImage } from './ArtImage';
+import { BannerAdjuster } from './BannerAdjuster';
+import { BannerPhoto } from './BannerPhoto';
 import { useToast } from './Toast';
 
 export const BANNER_HEIGHT = 190;
 
 /**
  * The artwork across the top of a profile: an uploaded banner, else the person's favorite artwork,
- * else solid violet. On your own profile, a button changes or resets it, and the gear opens settings.
+ * else solid violet. On your own profile, buttons change or adjust it, and the gear opens settings.
  */
 export function ProfileBanner({ user, isMe, onBack }: { user: User; isMe: boolean; onBack?: () => void }) {
   const insets = useSafeAreaInsets();
   const { setBanner, setBannerArtwork, posts } = useStore();
   const toast = useToast();
+  /** The photo being positioned: a new one, or the current banner. */
+  const [adjusting, setAdjusting] = useState<BannerImage>();
   const uploaded = user.banner ?? undefined;
   const favorite = user.bannerArtworkId ? artworkById[user.bannerArtworkId] : undefined;
 
@@ -40,32 +45,36 @@ export function ProfileBanner({ user, isMe, onBack }: { user: User; isMe: boolea
   const change = async () => {
     if (!PHOTO_UPLOADS) return nextArtwork();
     try {
-      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.85, allowsEditing: true, aspect: [16, 9] });
+      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.85 });
       if (result.canceled || !result.assets[0]) return;
       const a = result.assets[0];
-      const before = uploaded;
-      setBanner({ uri: a.uri, width: a.width || 16, height: a.height || 9 });
-      haptics.success();
-      toast({ message: 'Banner updated', icon: 'image', actionLabel: 'Undo', onAction: () => setBanner(before) });
+      setAdjusting({ uri: a.uri, width: a.width || 16, height: a.height || 9 });
     } catch {
       toast({ message: 'Couldn’t open your photos. Try again.', icon: 'alert-circle-outline' });
     }
   };
 
-  const reset = () => {
+  const save = (photo: BannerImage) => {
+    const before = uploaded;
+    setBanner(photo);
+    setAdjusting(undefined);
+    haptics.success();
+    toast({ message: 'Banner updated', icon: 'image', actionLabel: 'Undo', onAction: () => setBanner(before) });
+  };
+
+  const remove = () => {
     const before = uploaded;
     setBanner(undefined);
-    toast({ message: 'Banner reset', icon: 'image-outline', actionLabel: 'Undo', onAction: () => setBanner(before) });
+    setAdjusting(undefined);
+    toast({ message: 'Banner photo removed', icon: 'image-outline', actionLabel: 'Undo', onAction: () => setBanner(before) });
   };
 
   return (
     <View style={{ height: BANNER_HEIGHT + insets.top }}>
-      {uploaded || favorite ? (
-        <ArtImage
-          artwork={favorite ?? { id: 'banner', title: '', artist: '', year: '', aspect: 16 / 9, palette: [colors.iris800, colors.iris600, colors.iris300, colors.iris900] }}
-          photo={uploaded}
-          style={StyleSheet.absoluteFill}
-        />
+      {uploaded ? (
+        <BannerPhoto photo={uploaded} frame={uploaded.frame} />
+      ) : favorite ? (
+        <ArtImage artwork={favorite} style={StyleSheet.absoluteFill} />
       ) : (
         <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.iris800 }]} />
       )}
@@ -85,24 +94,25 @@ export function ProfileBanner({ user, isMe, onBack }: { user: User; isMe: boolea
         )}
       </View>
 
+      {/* Either side of the profile photo, which overlaps the middle. */}
+      {isMe && uploaded && (
+        <Pressable onPress={() => setAdjusting(uploaded)} style={[styles.editBtn, { left: 12 }]} accessibilityRole="button" accessibilityLabel="Adjust banner">
+          <Ionicons name="move-outline" size={14} color={colors.white} />
+          <Text style={styles.editText}>Adjust</Text>
+        </Pressable>
+      )}
       {isMe && (
-        <View style={styles.editRow}>
-          {uploaded && (
-            <Pressable onPress={reset} style={styles.editBtn} accessibilityRole="button" accessibilityLabel="Reset banner to your favorite artwork">
-              <Ionicons name="refresh" size={14} color={colors.white} />
-            </Pressable>
-          )}
-          <Pressable onPress={change} style={styles.editBtn} accessibilityRole="button">
-            <Ionicons name="image-outline" size={14} color={colors.white} />
-            <Text style={styles.editText}>Change banner</Text>
-          </Pressable>
-        </View>
+        <Pressable onPress={change} style={[styles.editBtn, { right: 12 }]} accessibilityRole="button" accessibilityLabel="Change banner">
+          <Ionicons name="image-outline" size={14} color={colors.white} />
+          <Text style={styles.editText}>{uploaded ? 'Change' : 'Change banner'}</Text>
+        </Pressable>
       )}
       {!uploaded && favorite && (
         <Text style={styles.credit} numberOfLines={1}>
           {favorite.title} · {favorite.artist}
         </Text>
       )}
+      {adjusting && <BannerAdjuster photo={adjusting} user={user} height={BANNER_HEIGHT + insets.top} onCancel={() => setAdjusting(undefined)} onSave={save} onRemove={adjusting === uploaded ? remove : undefined} />}
     </View>
   );
 }
@@ -110,8 +120,7 @@ export function ProfileBanner({ user, isMe, onBack }: { user: User; isMe: boolea
 const styles = StyleSheet.create({
   topBar: { position: 'absolute', left: 12, right: 12, flexDirection: 'row', justifyContent: 'space-between' },
   iconBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(20,10,40,0.6)' },
-  editRow: { position: 'absolute', right: 12, bottom: 12, flexDirection: 'row', gap: 8 },
-  editBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 34, paddingHorizontal: 12, borderRadius: radius.pill, backgroundColor: 'rgba(20,10,40,0.6)' },
+  editBtn: { position: 'absolute', bottom: 12, flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 34, paddingHorizontal: 12, borderRadius: radius.pill, backgroundColor: 'rgba(20,10,40,0.6)' },
   editText: { color: colors.white, fontWeight: '700', fontSize: 12 },
   credit: { position: 'absolute', left: 12, bottom: 14, maxWidth: '32%', color: 'rgba(255,255,255,0.9)', fontSize: 10, fontStyle: 'italic', textShadowColor: 'rgba(0,0,0,0.7)', textShadowRadius: 3 },
 });
