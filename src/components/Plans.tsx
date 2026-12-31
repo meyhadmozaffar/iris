@@ -1,16 +1,16 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Linking, Modal, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { DAY_PARTS, DayPart, googleCalendarUrl, isDayPart, planIcs, planTimes, planUrl, slotLabel, timeLabel } from '../calendar';
 import { addPlanToDevice, deviceCalendar, removePlanFromDevice, useSyncedPlanIds } from '../calendarDevice';
 import { haptics } from '../feedback';
 import { dayKey, Plan, planDayLabel, planWhen, Rsvp, rsvpOf, Slot, undecided, usePlans } from '../plans';
 import { exhibitionById, userById, userOf, useStore, venueById } from '../store';
-import { colors, fonts, noWebOutline, radius } from '../theme';
+import { colors, noWebOutline, radius } from '../theme';
+import { Sheet } from './Sheet';
 import { useToast } from './Toast';
 import { Avatar } from './ui';
 
@@ -497,28 +497,6 @@ function SlotPicker({ value, onChange }: { value: Slot; onChange: (s: Slot) => v
 
 const slotKey = (s: Slot) => `${s.date}|${s.time ?? ''}`;
 
-/** A bottom sheet frame shared by the plan and suggestion sheets. */
-function Sheet({ title, onClose, children, footer }: { title: string; onClose: () => void; children: ReactNode; footer: ReactNode }) {
-  const insets = useSafeAreaInsets();
-  return (
-    <Modal visible animationType="slide" transparent onRequestClose={onClose}>
-      <Pressable style={styles.scrim} onPress={onClose} accessibilityLabel="Close" />
-      <View style={[styles.sheet, { paddingBottom: insets.bottom + 12 }]}>
-        <View style={styles.head}>
-          <Text style={styles.sheetTitle}>{title}</Text>
-          <Pressable onPress={onClose} hitSlop={10} accessibilityRole="button" accessibilityLabel="Close">
-            <Ionicons name="close" size={24} color={colors.iris700} />
-          </Pressable>
-        </View>
-        <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
-          {children}
-        </ScrollView>
-        {footer}
-      </View>
-    </Modal>
-  );
-}
-
 /** "Suggest another time": a friend proposes a day and time; the host can use it in one tap. */
 function SuggestSheet({ plan, onClose }: { plan: Plan; onClose: () => void }) {
   const { suggest } = usePlans();
@@ -695,10 +673,6 @@ const styles = StyleSheet.create({
   linkText: { color: colors.iris700, fontWeight: '700', fontSize: 13 },
   calMenu: { marginTop: 2, borderRadius: radius.md, backgroundColor: colors.iris50, borderWidth: 1, borderColor: colors.line, overflow: 'hidden' },
   calOption: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 10 },
-  scrim: { flex: 1, backgroundColor: 'rgba(20,12,40,0.35)' },
-  sheet: { maxHeight: '88%', backgroundColor: colors.white, borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingHorizontal: 16, paddingTop: 14 },
-  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 },
-  sheetTitle: { fontFamily: fonts.serif, fontSize: 22, fontWeight: '700', color: colors.ink },
   label: { fontWeight: '800', color: colors.ink, marginTop: 16, marginBottom: 8 },
   hint: { color: colors.muted, fontSize: 13 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
