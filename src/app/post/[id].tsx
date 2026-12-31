@@ -102,7 +102,7 @@ export default function PostDetail() {
 
         <View style={{ padding: 16 }}>
           <Text style={styles.title}>{work.title}</Text>
-          <Text style={styles.meta}>
+          <Text style={styles.artist}>
             {work.artist}
             {work.year ? `, ${work.year}` : ''}
           </Text>
@@ -116,9 +116,7 @@ export default function PostDetail() {
           <Pressable style={styles.author} onPress={() => router.push(`/user/${user.id}`)}>
             <Avatar user={user} size={40} />
             <View style={{ flex: 1, marginLeft: 10 }}>
-              <Text style={{ color: colors.ink }}>
-                Posted by <Text style={{ fontWeight: '700' }}>{post.userId === me ? 'you' : user.name}</Text>
-              </Text>
+              <Text style={{ fontWeight: '700', color: colors.ink }}>{user.name}</Text>
               <Text style={{ color: colors.muted, fontSize: 12 }}>
                 {post.status === 'want' ? 'Wants to see' : verdict ? `${verdict.emoji} ${verdict.label}` : 'Visited'} · {timeAgo(post.createdAt)} ago
                 {visitedLabel(post) && ` · ${visitedLabel(post)}`}
@@ -199,8 +197,8 @@ const styles = StyleSheet.create({
   stripThumb: { width: '100%', height: 84, borderRadius: 8 },
   stripTitle: { fontSize: 11, fontWeight: '700', color: colors.ink, marginTop: 4 },
   stripArtist: { fontSize: 10, color: colors.muted },
-  title: { fontFamily: fonts.serif, fontSize: 26, fontWeight: '700', fontStyle: 'italic', color: colors.ink },
-  meta: { color: colors.muted, marginTop: 2 },
+  title: { fontFamily: fonts.serif, fontSize: 32, lineHeight: 38, fontWeight: '700', fontStyle: 'italic', color: colors.ink },
+  artist: { fontSize: 19, color: colors.muted, marginTop: 3 },
   exRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10 },
   exText: { color: colors.iris700, fontWeight: '600', flex: 1 },
   author: { flexDirection: 'row', alignItems: 'center', marginTop: 18 },

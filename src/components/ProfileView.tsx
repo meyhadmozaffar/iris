@@ -45,12 +45,8 @@ export function ProfileView({ userId, onBack }: { userId: string; onBack?: () =>
   const isMe = userId === me;
 
   const { seen, wantIds, badges, venues, cities, stamps } = useMemo(() => {
-    const own = posts.filter((p) => p.userId === userId);
-    // Visits someone else logged and tagged this person in also hang on their wall,
-    // unless they logged that show themselves.
-    const ownShows = new Set(own.filter((p) => p.status === 'seen').map((p) => p.exhibitionId));
-    const tagged = posts.filter((p) => p.userId !== userId && p.status === 'seen' && p.withUserIds?.includes(userId) && !ownShows.has(p.exhibitionId));
-    const mine = [...own, ...tagged];
+    // Only what they posted themselves. Visits they were tagged in stay on the poster's wall.
+    const mine = posts.filter((p) => p.userId === userId);
     const seen = mine.filter((p) => p.status === 'seen');
     const wantIds = isMe ? [...wantToSee] : [...new Set([...(user.want ?? []), ...mine.filter((p) => p.status === 'want').map((p) => p.exhibitionId)])];
     return { seen, wantIds, ...badgesFor(seen) };
@@ -106,7 +102,6 @@ export function ProfileView({ userId, onBack }: { userId: string; onBack?: () =>
             (seen.length ? (
               <GalleryWall
                 posts={seen}
-                ownerId={userId}
                 layout={user.wallLayout ?? undefined}
                 onLayoutChange={
                   isMe

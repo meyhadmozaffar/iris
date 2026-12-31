@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Post, VERDICTS } from '../data/types';
-import { artworkById, companionsOf, coverPhoto, exhibitionById, postWork, userOf, venueById } from '../store';
+import { artworkById, companionsOf, coverPhoto, exhibitionById, postWork, venueById } from '../store';
 import { colors, fonts, radius, shadow } from '../theme';
 import { ArtImage, postAspect } from './ArtImage';
 
@@ -39,19 +39,18 @@ export function orderedPosts(posts: Post[], layout?: WallLayout) {
   return [...posts.filter((p) => !pos.has(p.id)), ...posts.filter((p) => pos.has(p.id)).sort((a, b) => pos.get(a.id)! - pos.get(b.id)!)];
 }
 
-/** On someone's wall: who else came to their own visit, or who posted a visit they were tagged in. */
-function wallCredit(post: Post, ownerId: string) {
-  const first = (name: string) => name.split(' ')[0];
-  if (post.userId !== ownerId) return `Posted by ${first(userOf(post.userId).name)}`;
+/** "with Ben" or "with Ben +2", else nothing. */
+function withLabel(post: Post) {
   const [one, ...more] = companionsOf(post);
-  return one && `with ${first(one.name)}${more.length ? ` +${more.length}` : ''}`;
+  return one && `with ${one.name.split(' ')[0]}${more.length ? ` +${more.length}` : ''}`;
 }
 
-function Frame({ post, ownerId, artWidth, selected, onPress }: { post: Post; ownerId: string; artWidth: number; selected?: boolean; onPress: () => void }) {
+function Frame({ post, artWidth, selected, onPress }: { post: Post; artWidth: number; selected?: boolean; onPress: () => void }) {
   const artwork = artworkById[post.artworkId];
   const exhibition = exhibitionById[post.exhibitionId];
   const frame = frameFor(post.id);
-  const credit = wallCredit(post, ownerId);
+  const work = postWork(post);
+  const joined = withLabel(post);
   return (
     <Pressable onPress={onPress} style={{ alignItems: 'center' }} accessibilityRole="button" accessibilityState={{ selected }}>
       <View style={[styles.ring, selected && styles.ringOn]}>
@@ -60,15 +59,18 @@ function Frame({ post, ownerId, artWidth, selected, onPress }: { post: Post; own
         </View>
       </View>
       <View style={[styles.plaque, { maxWidth: artWidth + 2 * (FRAME + MAT) }]}>
-        <Text style={styles.plaqueTitle} numberOfLines={1}>
-          {postWork(post).title}
+        <Text style={styles.plaqueTitle} numberOfLines={2}>
+          {work.title}
+        </Text>
+        <Text style={styles.plaqueArtist} numberOfLines={2}>
+          {work.artist}
         </Text>
         <Text style={styles.plaqueMeta} numberOfLines={1}>
           {venueById[exhibition.venueId].name}
         </Text>
-        {!!credit && (
-          <Text style={styles.plaqueCredit} numberOfLines={1}>
-            {credit}
+        {!!joined && (
+          <Text style={styles.plaqueWith} numberOfLines={1}>
+            {joined}
           </Text>
         )}
       </View>
@@ -89,7 +91,7 @@ function ToolButton({ icon, label, onPress, disabled }: { icon: keyof typeof Ion
  * Salon-style hang: rows of frames centered on a common eye line, sizes varied for rhythm.
  * With `onLayoutChange`, the owner can arrange it: tap a piece, then resize or move it.
  */
-export function GalleryWall({ posts, ownerId, layout, onLayoutChange }: { posts: Post[]; ownerId: string; layout?: WallLayout; onLayoutChange?: (l: WallLayout | undefined) => void }) {
+export function GalleryWall({ posts, layout, onLayoutChange }: { posts: Post[]; layout?: WallLayout; onLayoutChange?: (l: WallLayout | undefined) => void }) {
   const [width, setWidth] = useState(0);
   const [arranging, setArranging] = useState(false);
   const [draft, setDraft] = useState<WallLayout | undefined>(layout);
@@ -196,7 +198,6 @@ export function GalleryWall({ posts, ownerId, layout, onLayoutChange }: { posts:
               <Frame
                 key={f.post.id}
                 post={f.post}
-                ownerId={ownerId}
                 artWidth={f.artWidth}
                 selected={arranging && f.post.id === selectedId}
                 onPress={() => (arranging ? setSelectedId(f.post.id) : router.push(`/post/${f.post.id}`))}
@@ -241,9 +242,10 @@ const styles = StyleSheet.create({
   ring: { padding: 3, borderWidth: 2, borderColor: 'transparent', borderRadius: 4 },
   ringOn: { borderColor: colors.iris500 },
   plaque: { marginTop: 8, alignItems: 'center' },
-  plaqueTitle: { fontFamily: fonts.serif, fontStyle: 'italic', fontSize: 11, color: colors.ink },
-  plaqueMeta: { fontSize: 9, color: colors.muted, marginTop: 1 },
-  plaqueCredit: { fontSize: 9, fontWeight: '700', color: colors.iris700, marginTop: 1 },
+  plaqueTitle: { fontFamily: fonts.serif, fontStyle: 'italic', fontSize: 15, lineHeight: 19, textAlign: 'center', color: colors.ink },
+  plaqueArtist: { fontSize: 13, textAlign: 'center', color: colors.ink, marginTop: 1 },
+  plaqueMeta: { fontSize: 11, color: colors.muted, marginTop: 1 },
+  plaqueWith: { fontSize: 11, fontWeight: '700', color: colors.iris700, marginTop: 1 },
   floor: { height: 6, marginHorizontal: -16, marginTop: 4, backgroundColor: '#CDBFE6' },
   arrangeBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-end', minHeight: 36, paddingHorizontal: 12, marginBottom: 8, borderRadius: radius.pill, backgroundColor: colors.iris100 },
   arrangeText: { color: colors.iris700, fontWeight: '700', fontSize: 13 },

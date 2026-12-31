@@ -57,7 +57,7 @@ export const PostCard = memo(function PostCard({ post, me, rank }: { post: Post;
         <View style={{ flex: 1, marginLeft: 10 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <Text style={styles.name} onPress={() => router.push(`/user/${user.id}`)}>
-              {post.userId === me ? 'You' : user.name}
+              {user.name}
             </Text>
           </View>
           <Text style={styles.meta} numberOfLines={1}>
@@ -152,8 +152,8 @@ const styles = StyleSheet.create({
   verdict: { position: 'absolute', right: 10, top: 10, backgroundColor: 'rgba(255,255,255,0.92)', paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.pill },
   verdictText: { fontSize: 12, fontWeight: '700', color: colors.iris800 },
   body: { padding: 14, paddingTop: 12 },
-  artwork: { fontFamily: fonts.serif, fontSize: 17, color: colors.ink },
-  artworkBy: { fontFamily: undefined, fontSize: 13, color: colors.muted, fontStyle: 'normal' },
+  artwork: { fontFamily: fonts.serif, fontSize: 21, color: colors.ink },
+  artworkBy: { fontFamily: undefined, fontSize: 16, color: colors.muted, fontStyle: 'normal' },
   caption: { color: colors.ink, fontSize: 15, lineHeight: 21, marginTop: 6 },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 },
   reactions: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 12 },
