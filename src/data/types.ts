@@ -1,3 +1,5 @@
+import type { BannerFrame } from '../bannerFrame';
+
 export type ReactionKey = 'heart' | 'love' | 'mind' | 'sad' | 'laugh' | 'gross';
 
 export const REACTIONS: { key: ReactionKey; emoji: string }[] = [
@@ -26,7 +28,7 @@ export interface User {
   /** Favorite artwork shown as the profile banner until they upload their own. */
   bannerArtworkId?: string;
   /** Uploaded banner. */
-  banner?: UserPhoto;
+  banner?: BannerImage;
   /** How they arranged their gallery wall (see GalleryWall). */
   wallLayout?: { order: string[]; sizes: Record<string, number> };
   /** Exhibition ids on their Want to see list. */
@@ -84,6 +86,11 @@ export interface UserPhoto {
   uri: string;
   width: number;
   height: number;
+}
+
+/** A banner photo, and the part of it that shows (the middle, until they adjust it). */
+export interface BannerImage extends UserPhoto {
+  frame?: BannerFrame;
 }
 
 /** One of the user's photos on a visit, with the work it shows. */

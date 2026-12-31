@@ -6,7 +6,7 @@ import { useStore } from '../../store';
 import { colors } from '../../theme';
 
 export default function FriendsFeed() {
-  const { posts, users, friendPage, moreFriends, loadMoreFriends } = useStore();
+  const { posts, me, users, friendPage, moreFriends, loadMoreFriends } = useStore();
   const friendPosts = useMemo(() => posts.filter((p) => friendPage.has(p.id)).sort((a, b) => b.createdAt.localeCompare(a.createdAt)), [posts, friendPage]);
   return (
     <FlatList
@@ -21,7 +21,7 @@ export default function FriendsFeed() {
           <Text style={{ color: colors.iris700, fontWeight: '700' }}>Load older visits</Text>
         </Pressable>
       ) : undefined}
-      renderItem={({ item }) => <PostCard users={users} post={item} />}
+      renderItem={({ item }) => <PostCard me={me} users={users} post={item} />}
     />
   );
 }

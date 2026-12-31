@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Post, VERDICTS } from '../data/types';
-import { artworkById, coverPhoto, exhibitionById, postWork, venueById } from '../store';
+import { artworkById, companionsOf, coverPhoto, exhibitionById, postWork, venueById } from '../store';
 import { colors, fonts, radius, shadow } from '../theme';
 import { ArtImage, postAspect } from './ArtImage';
 
@@ -39,10 +39,18 @@ export function orderedPosts(posts: Post[], layout?: WallLayout) {
   return [...posts.filter((p) => !pos.has(p.id)), ...posts.filter((p) => pos.has(p.id)).sort((a, b) => pos.get(a.id)! - pos.get(b.id)!)];
 }
 
+/** "with Ben" or "with Ben +2", else nothing. */
+function withLabel(post: Post) {
+  const [one, ...more] = companionsOf(post);
+  return one && `with ${one.name.split(' ')[0]}${more.length ? ` +${more.length}` : ''}`;
+}
+
 function Frame({ post, artWidth, selected, onPress }: { post: Post; artWidth: number; selected?: boolean; onPress: () => void }) {
   const artwork = artworkById[post.artworkId];
   const exhibition = exhibitionById[post.exhibitionId];
   const frame = frameFor(post.id);
+  const work = postWork(post);
+  const joined = withLabel(post);
   return (
     <Pressable onPress={onPress} style={{ alignItems: 'center' }} accessibilityRole="button" accessibilityState={{ selected }}>
       <View style={[styles.ring, selected && styles.ringOn]}>
@@ -51,12 +59,20 @@ function Frame({ post, artWidth, selected, onPress }: { post: Post; artWidth: nu
         </View>
       </View>
       <View style={[styles.plaque, { maxWidth: artWidth + 2 * (FRAME + MAT) }]}>
-        <Text style={styles.plaqueTitle} numberOfLines={1}>
-          {postWork(post).title}
+        <Text style={styles.plaqueTitle} numberOfLines={2}>
+          {work.title}
+        </Text>
+        <Text style={styles.plaqueArtist} numberOfLines={2}>
+          {work.artist}
         </Text>
         <Text style={styles.plaqueMeta} numberOfLines={1}>
           {venueById[exhibition.venueId].name}
         </Text>
+        {!!joined && (
+          <Text style={styles.plaqueWith} numberOfLines={1}>
+            {joined}
+          </Text>
+        )}
       </View>
     </Pressable>
   );
@@ -226,8 +242,10 @@ const styles = StyleSheet.create({
   ring: { padding: 3, borderWidth: 2, borderColor: 'transparent', borderRadius: 4 },
   ringOn: { borderColor: colors.iris500 },
   plaque: { marginTop: 8, alignItems: 'center' },
-  plaqueTitle: { fontFamily: fonts.serif, fontStyle: 'italic', fontSize: 11, color: colors.ink },
-  plaqueMeta: { fontSize: 9, color: colors.muted, marginTop: 1 },
+  plaqueTitle: { fontFamily: fonts.serif, fontStyle: 'italic', fontSize: 15, lineHeight: 19, textAlign: 'center', color: colors.ink },
+  plaqueArtist: { fontSize: 13, textAlign: 'center', color: colors.ink, marginTop: 1 },
+  plaqueMeta: { fontSize: 11, color: colors.muted, marginTop: 1 },
+  plaqueWith: { fontSize: 11, fontWeight: '700', color: colors.iris700, marginTop: 1 },
   floor: { height: 6, marginHorizontal: -16, marginTop: 4, backgroundColor: '#CDBFE6' },
   arrangeBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-end', minHeight: 36, paddingHorizontal: 12, marginBottom: 8, borderRadius: radius.pill, backgroundColor: colors.iris100 },
   arrangeText: { color: colors.iris700, fontWeight: '700', fontSize: 13 },

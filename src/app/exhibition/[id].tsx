@@ -16,7 +16,7 @@ import { colors, fonts, radius } from '../../theme';
 
 export default function ExhibitionDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { posts, users, wantToSee } = useStore();
+  const { posts, me, users, wantToSee } = useStore();
   usePostScope('exhibition', id);
   const toggleWant = useToggleWant();
   const { plans } = usePlans();
@@ -116,7 +116,7 @@ export default function ExhibitionDetail() {
 
         <Text style={styles.section}>Visits ({related.length})</Text>
         {related.map((p) => (
-          <PostCard users={users} key={p.id} post={p} />
+          <PostCard me={me} users={users} key={p.id} post={p} />
         ))}
       </View>
     </ScrollView>

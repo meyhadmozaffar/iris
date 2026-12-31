@@ -26,7 +26,7 @@ import { usePostSources } from './hooks/usePostSources';
 import type { PostScope } from './firebase/postQueries';
 import { PHOTO_STORE, PHOTO_UPLOADS } from './config';
 import { artworks, exhibitions, venues } from './data/seed';
-import { Artwork, Comment, Exhibition, Post, PostPhoto, ReactionKey, REACTIONS, User, UserPhoto, Venue, Verdict } from './data/types';
+import { Artwork, BannerImage, Comment, Exhibition, Post, PostPhoto, ReactionKey, REACTIONS, User, UserPhoto, Venue, Verdict } from './data/types';
 import { rememberLogOut } from './deviceNotes';
 import { auth, db } from './firebase';
 import { deletePhoto, deletePhotos, isLocalPhoto, uploadPhoto } from './firebase/photos';
@@ -147,7 +147,7 @@ interface Store {
   restoreComment: (postId: string, comment: Comment) => void;
 
   addExhibition: (input: NewExhibition) => Promise<string>;
-  setBanner: (photo: UserPhoto | undefined) => void;
+  setBanner: (photo: BannerImage | undefined) => void;
   /** Uses a catalog artwork as the banner (no upload needed). */
   setBannerArtwork: (artworkId: string | undefined) => void;
   setWallLayout: (layout: WallLayout | undefined) => void;
@@ -408,11 +408,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // ---- Profile bits ----
 
   const setBanner = useCallback(
-    (photo: UserPhoto | undefined) => {
+    (photo: BannerImage | undefined) => {
       if (!me) return;
       (async () => {
         const old = userById[me]?.banner;
-        const banner = photo && isLocalPhoto(photo) ? (PHOTO_UPLOADS ? await uploadPhoto(photo, `users/${me}/banner-${Date.now()}.jpg`) : undefined) : photo;
+        const banner = photo && isLocalPhoto(photo) ? (PHOTO_UPLOADS ? { ...(await uploadPhoto(photo, `users/${me}/banner-${Date.now()}.jpg`)), ...(photo.frame && { frame: photo.frame }) } : undefined) : photo;
         await updateDoc(doc(db, 'users', me), { banner: banner ?? deleteField() });
         // Keep the replaced banner while Undo can still bring it back.
         if (old && old.uri !== banner?.uri) setTimeout(() => userById[me]?.banner?.uri !== old.uri && deletePhoto(old), UNDO_WINDOW_MS);
@@ -755,14 +755,9 @@ export function shortArtist(name: string) {
   return /^van /.test(short) ? 'V' + short.slice(1) : short;
 }
 
-/** "with Maya" / "with Maya and Jonah" / "with Maya, Jonah, and 2 others". */
-export function withNames(ids: string[] | undefined) {
-  if (!ids?.length) return '';
-  const names = ids.map((id) => userById[id]?.name.split(' ')[0]).filter(Boolean);
-  if (!names.length) return '';
-  if (names.length === 1) return `with ${names[0]}`;
-  if (names.length === 2) return `with ${names[0]} and ${names[1]}`;
-  return `with ${names[0]}, ${names[1]}, and ${names.length - 2} ${names.length - 2 === 1 ? 'other' : 'others'}`;
+/** The other members tagged in a visit. */
+export function companionsOf(post: Post): User[] {
+  return (post.withUserIds ?? []).filter((id) => id !== post.userId).map((id) => userById[id]).filter(Boolean);
 }
 
 /** "Visited Oct 25" when the visit was on a different day than the post, else ''. */
