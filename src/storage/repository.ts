@@ -5,7 +5,7 @@ type Cipher = typeof import('./cipher');
 
 const sections = ['added', 'posts', 'following', 'wantToSee', 'banners', 'wallLayouts'] as const;
 type Section = typeof sections[number];
-type LocalRecord = 'logDraft' | 'recentSearches' | 'photoNaming';
+type LocalRecord = 'logDraft' | 'recentSearches' | 'photoNaming' | 'declinedFavorites';
 type RecordName = Section | LocalRecord;
 const legacy = ['iris.state.v1', 'iris.logDraft.v1', 'iris.recentSearches.v1'];
 const id = (name: RecordName) => `iris.${name}.v2`;

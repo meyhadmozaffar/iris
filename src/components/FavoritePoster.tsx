@@ -3,13 +3,16 @@ import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Artwork, Post, UserPhoto } from '../data/types';
-import { Favorite, FAVORITE_KINDS, FavoriteKind, isWork, KIND_COLOR, plain, POSTER_COLORS, PosterColor } from '../favorites';
+import { AUTO_LABEL, canAuto, Favorite, FAVORITE_KINDS, FavoriteKind, isWork, KIND_COLOR, plain, POSTER_COLORS, PosterColor } from '../favorites';
 import { artworkById, exhibitionById, postVenueName } from '../store';
 import { fonts, shadow } from '../theme';
 import { ArtImage, fitText } from './ArtImage';
 import { cityStampFor } from './CityStamp';
 
 export const kindOf = (key: FavoriteKind) => FAVORITE_KINDS.find((k) => k.key === key)!;
+
+/** What the poster says it is: "Favorite artist", or "Most-logged artist" when it updates itself. */
+export const labelOf = (f: Favorite) => (f.auto && canAuto(f.kind) ? AUTO_LABEL[f.kind] : kindOf(f.kind).label);
 
 /** Every photo on a person's visits, with the work it shows and where it was taken. */
 const visitPhotos = (posts: Post[]) =>
@@ -71,7 +74,7 @@ export function FavoritePoster({ favorite, posts, matted, compact }: { favorite:
 
   const label = (
     <Text style={[styles.label, { color: ink.soft, fontSize: small }]} numberOfLines={2}>
-      {kindOf(favorite.kind).label}
+      {labelOf(favorite)}
     </Text>
   );
   const picture = pictured ? (
