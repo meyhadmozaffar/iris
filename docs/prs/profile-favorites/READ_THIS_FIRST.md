@@ -26,7 +26,7 @@ Profiles now have four favorites between the profile photo and the gallery wall,
 
 - The same category can be used more than once.
 - **Pictures:** the photo you add comes first, then your own visit photos, then the public-domain art in Iris. Cities use their stamp. With no picture, the name fills the poster in large type.
-- Each category has its own color. Posters sit two by two on a phone and four in a row on a computer.
+- Each category has its own color. The posters sit in one small row, with the category underneath, so the gallery wall stays the focus.
 - Visitors see only the filled posters. If there are none, the section is hidden.
 - Favorites and their photos are public, like the rest of a profile. The privacy policy now says so.
 - A replaced photo is deleted once Undo has gone away.

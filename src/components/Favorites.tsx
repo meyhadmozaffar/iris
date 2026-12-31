@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { PHOTO_UPLOADS } from '../config';
 import { CITY_EMOJI } from '../data/cities';
@@ -41,15 +41,14 @@ function choicesFor(kind: FavoriteKind, posts: Post[]): Favorite[] {
   });
 }
 
-/** Four posters under the profile photo. The owner taps one to fill or change it; visitors see only the filled ones. */
+/** The category under a poster. The heading already says "Favorites". */
+const captionOf = (kind: FavoriteKind) => kindOf(kind).label.replace(/^Favorite (.)/, (_, c: string) => c.toUpperCase());
+
+/** Four small posters under the profile photo. The owner taps one to fill or change it; visitors see only the filled ones. */
 export function Favorites({ user, isMe, posts }: { user: User; isMe: boolean; posts: Post[] }) {
-  const { width } = useWindowDimensions();
   const [editing, setEditing] = useState<number>();
   const favorites = useMemo(() => cleanFavorites(user.favorites), [user.favorites]);
   if (!isMe && !favorites.length) return null;
-  // Two by two on a phone, so the posters can be read; four in a row where there's room.
-  const wide = width >= 700;
-  const box = { width: wide ? '23.5%' : '49%' } as const;
   return (
     <View style={styles.section}>
       <Text style={styles.heading}>Favorites</Text>
@@ -58,23 +57,23 @@ export function Favorites({ user, isMe, posts }: { user: User; isMe: boolean; po
           const favorite = favorites[i];
           if (!favorite) {
             return (
-              <Pressable key={i} style={[box, styles.empty]} onPress={() => setEditing(i)} accessibilityRole="button" accessibilityLabel={`Add favorite ${i + 1}`}>
-                <Ionicons name="add" size={30} color={colors.iris500} />
-                <Text style={styles.emptyText}>Add a favorite</Text>
+              <Pressable key={i} style={[styles.box, styles.empty]} onPress={() => setEditing(i)} accessibilityRole="button" accessibilityLabel={`Add favorite ${i + 1}`}>
+                <Ionicons name="add" size={26} color={colors.iris500} />
               </Pressable>
             );
           }
           return (
             <Pressable
               key={i}
-              style={box}
+              style={styles.box}
               disabled={!isMe}
               onPress={() => setEditing(i)}
               accessibilityRole={isMe ? 'button' : undefined}
               accessibilityLabel={`${kindOf(favorite.kind).label}: ${favorite.name}${favorite.by ? ` by ${favorite.by}` : ''}`}
               accessibilityHint={isMe ? 'Change or remove it' : undefined}
             >
-              <FavoritePoster favorite={favorite} posts={posts} matted={i === 1 || i === 2} />
+              <FavoritePoster favorite={favorite} posts={posts} matted={i % 2 === 1} compact />
+              <Text style={styles.kind} numberOfLines={3}>{captionOf(favorite.kind)}</Text>
             </Pressable>
           );
         })}
@@ -160,7 +159,7 @@ function FavoriteSheet({ index, favorites, posts, onClose }: { index: number; fa
       >
         <View style={styles.preview}>
           <View style={{ width: 210 }}>
-            <FavoritePoster favorite={draft} posts={posts} matted={index === 1 || index === 2} />
+            <FavoritePoster favorite={draft} posts={posts} matted={index % 2 === 1} />
           </View>
           {PHOTO_UPLOADS && <Action icon="image-outline" label={draft.photo ? 'Change photo' : 'Add your own photo'} onPress={pickPhoto} />}
           {draft.photo && <Action icon="close" label="Remove photo" onPress={() => setDraft({ kind: draft.kind, name: draft.name, ...(draft.by && { by: draft.by }) })} />}
@@ -226,9 +225,11 @@ function Choice({ name, detail, chosen, onPress }: { name: string; detail?: stri
 const styles = StyleSheet.create({
   section: { paddingHorizontal: 16, marginTop: 22 },
   heading: { fontFamily: fonts.serif, fontSize: 20, color: colors.ink, fontWeight: '700', marginBottom: 10 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: '2%', rowGap: 14, justifyContent: 'flex-start' },
+  // One slim row, so the gallery wall below stays the focus.
+  grid: { flexDirection: 'row', gap: 8, width: '100%', maxWidth: 520 },
+  box: { width: '23%', flexGrow: 1, maxWidth: '25%' },
+  kind: { color: colors.muted, fontSize: 11, lineHeight: 14, marginTop: 6 },
   empty: { aspectRatio: POSTER_ASPECT, borderRadius: 3, alignItems: 'center', justifyContent: 'center', gap: 4, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.iris300, backgroundColor: colors.white },
-  emptyText: { color: colors.iris700, fontSize: 13, fontWeight: '700' },
   label: { fontWeight: '800', color: colors.ink, marginTop: 8, marginBottom: 8 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   input: { marginTop: 14, backgroundColor: colors.iris50, borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16, color: colors.ink, ...noWebOutline },

@@ -51,9 +51,10 @@ function pictureOf(favorite: Favorite, posts: Post[]): { photo?: UserPhoto; artw
 
 /**
  * A favorite as an exhibition poster. `matted` prints it on cream paper with a border; otherwise the picture
- * runs to the edges above a block of color. Without a picture, the name fills the poster.
+ * runs to the edges above a block of color. Without a picture, the name fills the poster. `compact` leaves only the
+ * picture and name, for the small row on a profile.
  */
-export function FavoritePoster({ favorite, posts, matted }: { favorite: Favorite; posts: Post[]; matted?: boolean }) {
+export function FavoritePoster({ favorite, posts, matted, compact }: { favorite: Favorite; posts: Post[]; matted?: boolean; compact?: boolean }) {
   const [box, setBox] = useState({ w: 0, h: 0 });
   const { photo, artwork } = useMemo(() => pictureOf(favorite, posts), [favorite, posts]);
   const stamp = favorite.kind === 'city' && !photo ? cityStampFor(favorite.name) : undefined;
@@ -66,8 +67,8 @@ export function FavoritePoster({ favorite, posts, matted }: { favorite: Favorite
   const pad = Math.round(w * 0.07);
   const small = Math.max(9, w * 0.056);
   // Room for the name: a third of the poster under a picture, or most of it when there is none.
-  const room = h * (pictured || stamp ? 0.24 : 0.6);
-  const name = w > 0 ? (fitText(favorite.name, w - pad * 2, room, w * (pictured || stamp ? 0.13 : 0.19), 9) ?? { size: 11, lineHeight: 13 }) : null;
+  const room = h * (pictured || stamp ? (compact ? 0.3 : 0.24) : compact ? 0.8 : 0.6);
+  const name = w > 0 ? (fitText(favorite.name, w - pad * 2, room, w * (pictured || stamp ? 0.13 : 0.19), 9) ?? { size: compact ? 9 : 11, lineHeight: compact ? 11 : 13 }) : null;
   const blank: Artwork = { id: `favorite-${favorite.name}`, title: favorite.name, artist: favorite.by ?? '', year: '', aspect: 1, palette: [color.bg, color.bg, color.soft, color.ink] };
 
   const label = (
@@ -87,14 +88,14 @@ export function FavoritePoster({ favorite, posts, matted }: { favorite: Favorite
     <View style={[styles.poster, { backgroundColor: onPaper ? PAPER : color.bg }]} onLayout={({ nativeEvent: { layout } }) => setBox({ w: layout.width, h: layout.height })}>
       {!!name && (
         <>
-          {onPaper || !picture ? <View style={{ padding: pad, paddingBottom: pad * 0.7 }}>{label}</View> : null}
-          {picture && <View style={[styles.fill, onPaper && { marginHorizontal: pad }]}>{picture}</View>}
+          {!compact && (onPaper || !picture) ? <View style={{ padding: pad, paddingBottom: pad * 0.7 }}>{label}</View> : null}
+          {picture && <View style={[styles.fill, onPaper && { marginHorizontal: pad, marginTop: compact ? pad : 0 }]}>{picture}</View>}
           <View style={[{ padding: pad, gap: 2 }, !picture && styles.bottom]}>
-            {!onPaper && picture ? label : null}
-            <Text style={[styles.name, { color: ink.ink, fontSize: name.size, lineHeight: name.lineHeight }]} numberOfLines={6}>
+            {!compact && !onPaper && picture ? label : null}
+            <Text style={[styles.name, { color: ink.ink, fontSize: name.size, lineHeight: name.lineHeight }]} numberOfLines={Math.max(1, Math.floor(room / name.lineHeight))}>
               {favorite.name}
             </Text>
-            {!!favorite.by && (
+            {!compact && !!favorite.by && (
               <Text style={{ color: ink.soft, fontSize: small + 1, fontWeight: '600' }} numberOfLines={1}>
                 {favorite.by}
               </Text>
