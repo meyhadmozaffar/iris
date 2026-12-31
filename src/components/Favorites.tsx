@@ -6,12 +6,12 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 
 import { PHOTO_UPLOADS } from '../config';
 import { CITY_EMOJI } from '../data/cities';
 import { Post, User } from '../data/types';
-import { cleanFavorites, Favorite, FAVORITE_KINDS, FavoriteKind, GENRES, isWork, MAX_FAVORITES, plain, sameFavorite, searchChoices, withFavorite } from '../favorites';
+import { cleanFavorites, Favorite, FAVORITE_KINDS, FavoriteKind, GENRES, isWork, MAX_FAVORITES, plain, POSTER_COLORS, PosterColor, sameFavorite, searchChoices, withFavorite } from '../favorites';
 import { haptics } from '../feedback';
 import { artworkById, exhibitionById, postVenueName, postWork, useStore, venueById } from '../store';
 import { colors, fonts, noWebOutline, radius } from '../theme';
 import { cityStampFor } from './CityStamp';
-import { FavoritePoster, kindOf, POSTER_ASPECT } from './FavoritePoster';
+import { FavoritePoster, kindOf, POSTER_ASPECT, posterColor } from './FavoritePoster';
 import { Sheet } from './Sheet';
 import { useToast } from './Toast';
 import { Chip } from './ui';
@@ -143,6 +143,7 @@ function FavoriteSheet({ index, favorites, posts, onClose }: { index: number; fa
   };
 
   if (draft) {
+    const color = posterColor(draft, posts, index % 2 === 1);
     return (
       <Sheet
         tall
@@ -161,8 +162,18 @@ function FavoriteSheet({ index, favorites, posts, onClose }: { index: number; fa
           <View style={{ width: 210 }}>
             <FavoritePoster favorite={draft} posts={posts} matted={index % 2 === 1} />
           </View>
+          <View style={styles.swatches} accessibilityRole="radiogroup" accessibilityLabel="Background color">
+            {(Object.keys(POSTER_COLORS) as PosterColor[]).map((c) => {
+              const on = c === color;
+              return (
+                <Pressable key={c} onPress={() => { haptics.tap(); setDraft({ ...draft, color: c }); }} style={[styles.ring, on && styles.ringOn]} accessibilityRole="radio" aria-checked={on} accessibilityLabel={`${c} background`}>
+                  <View style={[styles.swatch, { backgroundColor: POSTER_COLORS[c].bg }]}>{on && <Ionicons name="checkmark" size={18} color={POSTER_COLORS[c].ink} />}</View>
+                </Pressable>
+              );
+            })}
+          </View>
           {PHOTO_UPLOADS && <Action icon="image-outline" label={draft.photo ? 'Change photo' : 'Add your own photo'} onPress={pickPhoto} />}
-          {draft.photo && <Action icon="close" label="Remove photo" onPress={() => setDraft({ kind: draft.kind, name: draft.name, ...(draft.by && { by: draft.by }) })} />}
+          {draft.photo && <Action icon="close" label="Remove photo" onPress={() => setDraft({ ...draft, photo: undefined })} />}
           <Action icon="swap-horizontal" label="Choose something else" onPress={restart} />
           {current && <Action icon="trash-outline" label="Remove from favorites" danger onPress={() => save()} />}
         </View>
@@ -226,7 +237,7 @@ const styles = StyleSheet.create({
   section: { paddingHorizontal: 16, marginTop: 22 },
   heading: { fontFamily: fonts.serif, fontSize: 20, color: colors.ink, fontWeight: '700', marginBottom: 10 },
   // One slim row, so the gallery wall below stays the focus.
-  grid: { flexDirection: 'row', gap: 8, width: '100%', maxWidth: 520 },
+  grid: { flexDirection: 'row', gap: 5, maxWidth: 600 },
   box: { width: '23%', flexGrow: 1, maxWidth: '25%' },
   kind: { color: colors.muted, fontSize: 11, lineHeight: 14, marginTop: 6 },
   empty: { aspectRatio: POSTER_ASPECT, borderRadius: 3, alignItems: 'center', justifyContent: 'center', gap: 4, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.iris300, backgroundColor: colors.white },
@@ -238,6 +249,10 @@ const styles = StyleSheet.create({
   choiceName: { color: colors.ink, fontSize: 15, fontWeight: '600' },
   choiceDetail: { color: colors.muted, fontSize: 13, marginTop: 1 },
   preview: { alignItems: 'center', paddingTop: 12, paddingBottom: 16 },
+  swatches: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', width: 276, marginTop: 14 },
+  ring: { width: 46, height: 44, alignItems: 'center', justifyContent: 'center' },
+  ringOn: { transform: [{ scale: 1.1 }] },
+  swatch: { width: 34, height: 34, borderRadius: 17, borderWidth: 1, borderColor: 'rgba(30,20,51,0.18)', alignItems: 'center', justifyContent: 'center' },
   action: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingHorizontal: 12, marginTop: 6 },
   save: { minHeight: 50, borderRadius: radius.pill, backgroundColor: colors.iris700, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
   problem: { color: '#B3261E', fontWeight: '600', textAlign: 'center', marginTop: 6 },

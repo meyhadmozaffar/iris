@@ -1,6 +1,36 @@
 /** The four favorites on a profile, each from a category the person picks. */
 export type FavoriteKind = 'artist' | 'genre' | 'place' | 'painting' | 'city' | 'cried' | 'steal' | 'spot';
 
+/** Background colors for a poster: `bg` is the paper, `ink` the name on it, `soft` the smaller text. */
+export const POSTER_COLORS = {
+  purple: { bg: '#3A1F6E', ink: '#FFFFFF', soft: '#D8CCF7' },
+  lavender: { bg: '#C9B8F5', ink: '#1E1433', soft: '#4B2A8C' },
+  blue: { bg: '#1F4272', ink: '#FFFFFF', soft: '#C5D9F2' },
+  sky: { bg: '#A9D3EA', ink: '#0F2A3D', soft: '#1D4B68' },
+  green: { bg: '#2F5540', ink: '#FFFFFF', soft: '#CFE3D5' },
+  sage: { bg: '#B9CDA8', ink: '#1B2A14', soft: '#35502A' },
+  yellow: { bg: '#F4C430', ink: '#1E1433', soft: '#5A4300' },
+  orange: { bg: '#E7A07A', ink: '#2B1408', soft: '#5E2B12' },
+  red: { bg: '#A3282F', ink: '#FFFFFF', soft: '#F9D3D0' },
+  pink: { bg: '#F2B6C6', ink: '#3B0F1E', soft: '#6E2238' },
+  black: { bg: '#1E1433', ink: '#FFFFFF', soft: '#CDBFE6' },
+  cream: { bg: '#F8F3E8', ink: '#1E1433', soft: '#5B4E6E' },
+} as const;
+
+export type PosterColor = keyof typeof POSTER_COLORS;
+
+/** The color a category starts with. */
+export const KIND_COLOR: Record<FavoriteKind, PosterColor> = {
+  artist: 'purple',
+  genre: 'yellow',
+  place: 'green',
+  painting: 'black',
+  city: 'lavender',
+  cried: 'blue',
+  steal: 'red',
+  spot: 'orange',
+};
+
 export interface Favorite {
   kind: FavoriteKind;
   name: string;
@@ -8,6 +38,8 @@ export interface Favorite {
   by?: string;
   /** Their own picture for the poster. Without one, Iris looks for a fitting picture. */
   photo?: { uri: string; width: number; height: number };
+  /** The background they picked. Without one, the category's own color. */
+  color?: PosterColor;
 }
 
 export const MAX_FAVORITES = 4;
@@ -55,7 +87,7 @@ export function cleanFavorites(value: unknown): Favorite[] {
     .filter((f) => f && typeof f === 'object' && FAVORITE_KINDS.some((k) => k.key === f.kind) && text(f.name))
     .map((f) => {
       const photo = savedPhoto(f.photo);
-      return { kind: f.kind, name: text(f.name), ...(text(f.by) && { by: text(f.by) }), ...(photo && { photo }) };
+      return { kind: f.kind, name: text(f.name), ...(text(f.by) && { by: text(f.by) }), ...(photo && { photo }), ...(typeof f.color === 'string' && Object.hasOwn(POSTER_COLORS, f.color) && { color: f.color }) };
     })
     .slice(0, MAX_FAVORITES);
 }

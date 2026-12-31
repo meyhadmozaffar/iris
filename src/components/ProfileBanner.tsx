@@ -112,7 +112,7 @@ export function ProfileBanner({ user, isMe, onBack }: { user: User; isMe: boolea
           {favorite.title} · {favorite.artist}
         </Text>
       )}
-      {adjusting && <BannerAdjuster photo={adjusting} user={user} height={BANNER_HEIGHT + insets.top} onCancel={() => setAdjusting(undefined)} onSave={save} onRemove={adjusting === uploaded ? remove : undefined} />}
+      {adjusting && <BannerAdjuster photo={adjusting} user={user} height={BANNER_HEIGHT + insets.top} onCancel={() => setAdjusting(undefined)} onSave={save} onRemove={adjusting.uri === uploaded?.uri ? remove : undefined} />}
     </View>
   );
 }

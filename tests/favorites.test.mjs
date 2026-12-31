@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { cleanFavorites, searchChoices, withFavorite } from '../src/favorites.ts';
+import { cleanFavorites, searchChoices, withFavorite, POSTER_COLORS } from '../src/favorites.ts';
 
 const monet = { kind: 'artist', name: 'Claude Monet' };
 const lilies = { kind: 'painting', name: 'Water Lilies', by: 'Claude Monet' };
@@ -39,4 +39,12 @@ test('a favorite keeps a photo saved in Iris, but never a link to another site',
 
 test('the same work can be in two categories', () => {
   assert.equal(withFavorite([lilies], 1, { ...lilies, kind: 'steal' }).length, 2);
+});
+
+test('a poster keeps a color Iris offers, and every color is readable', () => {
+  assert.deepEqual(cleanFavorites([{ ...paris, color: 'pink' }]), [{ ...paris, color: 'pink' }]);
+  for (const color of ['#123456', 'toString', 7, null]) assert.deepEqual(cleanFavorites([{ ...paris, color }]), [paris]);
+  const light = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)).reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
+  const contrast = (a, b) => (Math.max(light(a), light(b)) + 0.05) / (Math.min(light(a), light(b)) + 0.05);
+  for (const [name, c] of Object.entries(POSTER_COLORS)) for (const text of [c.ink, c.soft]) assert.ok(contrast(c.bg, text) >= 4.5, `${name} ${text}`);
 });

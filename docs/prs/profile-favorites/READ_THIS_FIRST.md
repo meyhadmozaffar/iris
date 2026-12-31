@@ -13,20 +13,20 @@ Profiles now have four favorites between the profile photo and the gallery wall,
 - Work I'd steal
 - Favorite room or spot to sit in
 
-![Making a poster, four favorites with pictures, and four without](favorites.png)
+![Choosing a background color, four favorites with pictures, and four without](favorites.png)
 
 ## How to try it
 
 1. Open your profile and tap an empty box.
 2. Pick a category, then choose from the list or type your own.
-3. See the poster. Tap **Add your own photo** if you'd like one, then **Save to profile**.
+3. See the poster. Pick a background color, tap **Add your own photo** if you'd like one, then **Save to profile**.
 4. Tap a poster later to change its photo, choose something else or remove it. **Undo** appears after every change.
 
 ## Good to know
 
 - The same category can be used more than once.
 - **Pictures:** the photo you add comes first, then your own visit photos, then the public-domain art in Iris. Cities use their stamp. With no picture, the name fills the poster in large type.
-- Each category has its own color. The posters sit in one small row, with the category underneath, so the gallery wall stays the focus.
+- Each category starts with its own color, and there are 12 to choose from. The posters sit in one small row, with the category underneath, so the gallery wall stays the focus.
 - Visitors see only the filled posters. If there are none, the section is hidden.
 - Favorites and their photos are public, like the rest of a profile. The privacy policy now says so.
 - A replaced photo is deleted once Undo has gone away.

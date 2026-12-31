@@ -445,7 +445,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (!me) return;
       const before = cleanFavorites(userById[me]?.favorites);
       const saved: Favorite[] = [];
-      for (const f of favorites) saved.push(f.photo && isLocalPhoto(f.photo) ? { ...f, photo: await uploadPhoto(f.photo, `users/${me}/favorites/${Date.now()}.jpg`) } : f);
+      for (const { photo, ...f } of favorites) {
+        const kept = photo && isLocalPhoto(photo) ? await uploadPhoto(photo, `users/${me}/favorites/${Date.now()}.jpg`) : photo;
+        saved.push(kept ? { ...f, photo: kept } : f);
+      }
       await updateDoc(doc(db, 'users', me), { favorites: saved });
       // Keep replaced photos while Undo can still bring them back.
       setTimeout(() => {
