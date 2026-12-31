@@ -447,7 +447,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const saved: Favorite[] = [];
       for (const { photo, ...f } of favorites) {
         const kept = photo && isLocalPhoto(photo) ? await uploadPhoto(photo, `users/${me}/favorites/${Date.now()}.jpg`) : photo;
-        saved.push(kept ? { ...f, photo: kept } : f);
+        // The database refuses fields that are set to undefined.
+        const fields = Object.fromEntries(Object.entries(f).filter(([, v]) => v !== undefined)) as Omit<Favorite, 'photo'>;
+        saved.push(kept ? { ...fields, photo: kept } : fields);
       }
       await updateDoc(doc(db, 'users', me), { favorites: saved });
       // Keep replaced photos while Undo can still bring them back.

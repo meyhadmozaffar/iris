@@ -11,6 +11,7 @@ import { cityStampFor } from './CityStamp';
 import { colors, fonts, radius } from '../theme';
 import { ShowImage } from './ArtImage';
 import { Favorites } from './Favorites';
+import { Lately, visitsOf } from './Lately';
 import { GalleryGrid, GalleryWall } from './GalleryWall';
 import { ProfileBanner } from './ProfileBanner';
 import { SaveAccountCard } from './SaveAccountCard';
@@ -52,6 +53,7 @@ export function ProfileView({ userId, onBack }: { userId: string; onBack?: () =>
     const wantIds = isMe ? [...wantToSee] : [...new Set([...(user.want ?? []), ...mine.filter((p) => p.status === 'want').map((p) => p.exhibitionId)])];
     return { seen, wantIds, ...badgesFor(seen) };
   }, [posts, userId, isMe, wantToSee, user.want]);
+  const visits = useMemo(() => visitsOf(seen), [seen]);
   const followingCount = countFollowing(userId);
   const followers = followerCount(userId);
 
@@ -87,7 +89,7 @@ export function ProfileView({ userId, onBack }: { userId: string; onBack?: () =>
 
       {isMe && <SaveAccountCard />}
 
-      <Favorites user={user} isMe={isMe} posts={seen} />
+      <Favorites user={user} isMe={isMe} posts={seen} visits={visits} />
 
       <View style={{ paddingHorizontal: 16, marginTop: 18 }}>
         <Text style={[styles.section, { marginLeft: 0 }]}>{isMe ? 'Your gallery wall' : `${user.name.split(' ')[0]}’s gallery wall`}</Text>
@@ -145,6 +147,8 @@ export function ProfileView({ userId, onBack }: { userId: string; onBack?: () =>
             ))}
         </View>
       </View>
+
+      <Lately visits={visits} isMe={isMe} />
 
       <Text style={styles.section}>Badges</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 10 }}>

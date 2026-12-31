@@ -40,7 +40,14 @@ export interface Favorite {
   photo?: { uri: string; width: number; height: number };
   /** The background they picked. Without one, the category's own color. */
   color?: PosterColor;
+  /** Follows what they log most, instead of staying on `name`. */
+  auto?: boolean;
 }
+
+/** Categories Iris can count, so their posters can update themselves. */
+export type AutoKind = 'artist' | 'genre' | 'place' | 'city';
+export const canAuto = (kind: FavoriteKind): kind is AutoKind => kind === 'artist' || kind === 'genre' || kind === 'place' || kind === 'city';
+export const AUTO_LABEL: Record<AutoKind, string> = { artist: 'Most-logged artist', genre: 'Most-logged genre', place: 'Most-visited museum', city: 'Most-visited city' };
 
 export const MAX_FAVORITES = 4;
 const NAME_LIMIT = 100;
@@ -87,7 +94,7 @@ export function cleanFavorites(value: unknown): Favorite[] {
     .filter((f) => f && typeof f === 'object' && FAVORITE_KINDS.some((k) => k.key === f.kind) && text(f.name))
     .map((f) => {
       const photo = savedPhoto(f.photo);
-      return { kind: f.kind, name: text(f.name), ...(text(f.by) && { by: text(f.by) }), ...(photo && { photo }), ...(typeof f.color === 'string' && Object.hasOwn(POSTER_COLORS, f.color) && { color: f.color }) };
+      return { kind: f.kind, name: text(f.name), ...(text(f.by) && { by: text(f.by) }), ...(photo && { photo }), ...(typeof f.color === 'string' && Object.hasOwn(POSTER_COLORS, f.color) && { color: f.color }), ...(f.auto === true && canAuto(f.kind) && { auto: true }) };
     })
     .slice(0, MAX_FAVORITES);
 }
@@ -98,7 +105,7 @@ export function withFavorite(list: Favorite[], index: number, next?: Favorite): 
   const at = Math.min(index, list.length);
   const changed = [...list];
   changed[at] = next;
-  return changed.filter((f, i) => i === at || !sameFavorite(f, next)).slice(0, MAX_FAVORITES);
+  return changed.filter((f, i) => i === at || !(f.auto || next.auto ? f.auto && next.auto && f.kind === next.kind : sameFavorite(f, next))).slice(0, MAX_FAVORITES);
 }
 
 /** Choices matching what was typed: those starting with it first, then those containing every word. */
