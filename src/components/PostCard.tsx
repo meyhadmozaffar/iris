@@ -4,9 +4,10 @@ import { memo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Post, REACTIONS, User, VERDICTS } from '../data/types';
-import { artworkById, coverPhoto, exhibitionById, postShowTitle, postWork, timeAgo, userOf, useReactionAction, venueById, visitedLabel, withNames } from '../store';
+import { artworkById, coverPhoto, exhibitionById, postShowTitle, postWork, timeAgo, userOf, useReactionAction, venueById, visitedLabel } from '../store';
 import { colors, fonts, radius, shadow } from '../theme';
 import { ArtImage, postAspect } from './ArtImage';
+import { Companions } from './Companions';
 import { Avatar, Chip } from './ui';
 
 export function ReactionBar({ post, compact }: { post: Post; compact?: boolean }) {
@@ -38,14 +39,14 @@ export function ReactionBar({ post, compact }: { post: Post; compact?: boolean }
 }
 
 // Names, avatars and comment handles can change independently of a visit.
-export const PostCard = memo(function PostCard({ post, rank }: { post: Post; rank?: number; users: User[] }) {
+export const PostCard = memo(function PostCard({ post, me, rank }: { post: Post; me: string; rank?: number; users: User[] }) {
   const user = userOf(post.userId);
   const exhibition = exhibitionById[post.exhibitionId];
   const venue = venueById[exhibition.venueId];
   const artwork = artworkById[post.artworkId];
   const work = postWork(post);
   const verdict = VERDICTS.find((v) => v.key === post.verdict);
-  const extra = [withNames(post.withUserIds), visitedLabel(post)].filter(Boolean).join(' · ');
+  const extra = visitedLabel(post);
 
   return (
     <View style={styles.card}>
@@ -56,7 +57,7 @@ export const PostCard = memo(function PostCard({ post, rank }: { post: Post; ran
         <View style={{ flex: 1, marginLeft: 10 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <Text style={styles.name} onPress={() => router.push(`/user/${user.id}`)}>
-              {user.name}
+              {post.userId === me ? 'You' : user.name}
             </Text>
           </View>
           <Text style={styles.meta} numberOfLines={1}>
@@ -110,6 +111,7 @@ export const PostCard = memo(function PostCard({ post, rank }: { post: Post; ran
           </Text>
         </Text>
         <Text style={styles.caption}>{post.caption}</Text>
+        <Companions post={post} me={me} />
         {post.tags.length > 0 && (
           <View style={styles.tags}>
             {post.tags.map((t) => (

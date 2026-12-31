@@ -106,6 +106,7 @@ export function ProfileView({ userId, onBack }: { userId: string; onBack?: () =>
             (seen.length ? (
               <GalleryWall
                 posts={seen}
+                ownerId={userId}
                 layout={user.wallLayout ?? undefined}
                 onLayoutChange={
                   isMe

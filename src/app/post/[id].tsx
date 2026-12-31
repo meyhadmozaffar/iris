@@ -7,12 +7,13 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text
 import { CityStamp, cityStampFor } from '../../components/CityStamp';
 import { ArtImage, postAspect } from '../../components/ArtImage';
 import { ReactionBar } from '../../components/PostCard';
+import { Companions } from '../../components/Companions';
 import { useToast } from '../../components/Toast';
 import { Avatar, Chip } from '../../components/ui';
 import { VERDICTS } from '../../data/types';
 import { isLocalPhoto } from '../../firebase/photos';
 import { haptics } from '../../feedback';
-import { artworkById, coverPhoto, exhibitionById, postShowTitle, postWork, timeAgo, userOf, usePostScope, useStore, venueById, visitedLabel, withNames } from '../../store';
+import { artworkById, coverPhoto, exhibitionById, postShowTitle, postWork, timeAgo, userOf, usePostScope, useStore, venueById, visitedLabel } from '../../store';
 import { colors, fonts, noWebOutline, radius } from '../../theme';
 
 export default function PostDetail() {
@@ -115,13 +116,12 @@ export default function PostDetail() {
           <Pressable style={styles.author} onPress={() => router.push(`/user/${user.id}`)}>
             <Avatar user={user} size={40} />
             <View style={{ flex: 1, marginLeft: 10 }}>
-              <Text style={{ fontWeight: '700', color: colors.ink }}>{user.name}</Text>
+              <Text style={{ color: colors.ink }}>
+                Posted by <Text style={{ fontWeight: '700' }}>{post.userId === me ? 'you' : user.name}</Text>
+              </Text>
               <Text style={{ color: colors.muted, fontSize: 12 }}>
-                {post.status === 'want' ? 'Wants to see' : verdict ? `${verdict.emoji} ${verdict.label}` : 'Posted'} · {timeAgo(post.createdAt)} ago
-                {[withNames(post.withUserIds), visitedLabel(post)]
-                  .filter(Boolean)
-                  .map((t) => ` · ${t}`)
-                  .join('')}
+                {post.status === 'want' ? 'Wants to see' : verdict ? `${verdict.emoji} ${verdict.label}` : 'Visited'} · {timeAgo(post.createdAt)} ago
+                {visitedLabel(post) && ` · ${visitedLabel(post)}`}
               </Text>
             </View>
           </Pressable>
@@ -138,6 +138,7 @@ export default function PostDetail() {
             </View>
           )}
           <Text style={styles.caption}>{post.caption}</Text>
+          <Companions post={post} me={me} />
           <View style={styles.tags}>
             {post.tags.map((t) => (
               <Chip key={t} label={`#${t}`} />

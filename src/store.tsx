@@ -755,14 +755,9 @@ export function shortArtist(name: string) {
   return /^van /.test(short) ? 'V' + short.slice(1) : short;
 }
 
-/** "with Maya" / "with Maya and Jonah" / "with Maya, Jonah, and 2 others". */
-export function withNames(ids: string[] | undefined) {
-  if (!ids?.length) return '';
-  const names = ids.map((id) => userById[id]?.name.split(' ')[0]).filter(Boolean);
-  if (!names.length) return '';
-  if (names.length === 1) return `with ${names[0]}`;
-  if (names.length === 2) return `with ${names[0]} and ${names[1]}`;
-  return `with ${names[0]}, ${names[1]}, and ${names.length - 2} ${names.length - 2 === 1 ? 'other' : 'others'}`;
+/** The other members tagged in a visit. */
+export function companionsOf(post: Post): User[] {
+  return (post.withUserIds ?? []).filter((id) => id !== post.userId).map((id) => userById[id]).filter(Boolean);
 }
 
 /** "Visited Oct 25" when the visit was on a different day than the post, else ''. */
