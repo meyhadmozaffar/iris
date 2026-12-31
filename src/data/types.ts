@@ -1,4 +1,5 @@
 import type { BannerFrame } from '../bannerFrame';
+import type { Favorite } from '../favorites';
 
 export type ReactionKey = 'heart' | 'love' | 'mind' | 'sad' | 'laugh' | 'gross';
 
@@ -29,6 +30,8 @@ export interface User {
   bannerArtworkId?: string;
   /** Uploaded banner. */
   banner?: BannerImage;
+  /** Up to four favorites shown on their profile (see favorites.ts; read with cleanFavorites). */
+  favorites?: Favorite[];
   /** How they arranged their gallery wall (see GalleryWall). */
   wallLayout?: { order: string[]; sizes: Record<string, number> };
   /** Exhibition ids on their Want to see list. */

@@ -10,6 +10,7 @@ import { artworkById, exhibitionById, exhibitionDates, userOf, usePostScope, use
 import { cityStampFor } from './CityStamp';
 import { colors, fonts, radius } from '../theme';
 import { ShowImage } from './ArtImage';
+import { Favorites } from './Favorites';
 import { GalleryGrid, GalleryWall } from './GalleryWall';
 import { ProfileBanner } from './ProfileBanner';
 import { SaveAccountCard } from './SaveAccountCard';
@@ -85,6 +86,8 @@ export function ProfileView({ userId, onBack }: { userId: string; onBack?: () =>
       </View>
 
       {isMe && <SaveAccountCard />}
+
+      <Favorites user={user} isMe={isMe} posts={seen} />
 
       <View style={{ paddingHorizontal: 16, marginTop: 18 }}>
         <Text style={[styles.section, { marginLeft: 0 }]}>{isMe ? 'Your gallery wall' : `${user.name.split(' ')[0]}’s gallery wall`}</Text>

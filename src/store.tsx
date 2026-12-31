@@ -27,6 +27,7 @@ import type { PostScope } from './firebase/postQueries';
 import { PHOTO_STORE, PHOTO_UPLOADS } from './config';
 import { artworks, exhibitions, venues } from './data/seed';
 import { Artwork, BannerImage, Comment, Exhibition, Post, PostPhoto, ReactionKey, REACTIONS, User, UserPhoto, Venue, Verdict } from './data/types';
+import { cleanFavorites, type Favorite } from './favorites';
 import { rememberLogOut } from './deviceNotes';
 import { auth, db } from './firebase';
 import { deletePhoto, deletePhotos, isLocalPhoto, uploadPhoto } from './firebase/photos';
@@ -151,6 +152,8 @@ interface Store {
   /** Uses a catalog artwork as the banner (no upload needed). */
   setBannerArtwork: (artworkId: string | undefined) => void;
   setWallLayout: (layout: WallLayout | undefined) => void;
+  /** Uploads any new photos, then saves. Rejects if that didn't work. */
+  setFavorites: (favorites: Favorite[]) => Promise<void>;
   toggleReaction: (postId: string, key: ReactionKey) => void;
   addComment: (postId: string, text: string) => void;
   addPost: (input: NewPost) => Promise<string>;
@@ -437,6 +440,25 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [me, fail],
   );
 
+  const setFavorites = useCallback(
+    async (favorites: Favorite[]) => {
+      if (!me) return;
+      const before = cleanFavorites(userById[me]?.favorites);
+      const saved: Favorite[] = [];
+      for (const { photo, ...f } of favorites) {
+        const kept = photo && isLocalPhoto(photo) ? await uploadPhoto(photo, `users/${me}/favorites/${Date.now()}.jpg`) : photo;
+        saved.push(kept ? { ...f, photo: kept } : f);
+      }
+      await updateDoc(doc(db, 'users', me), { favorites: saved });
+      // Keep replaced photos while Undo can still bring them back.
+      setTimeout(() => {
+        const inUse = new Set(cleanFavorites(userById[me]?.favorites).map((f) => f.photo?.uri));
+        for (const f of before) if (f.photo && !inUse.has(f.photo.uri)) deletePhoto(f.photo);
+      }, UNDO_WINDOW_MS);
+    },
+    [me],
+  );
+
   const setWant = useCallback(
     (exhibitionId: string, on: boolean) => {
       if (!me) return;
@@ -631,6 +653,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setBanner,
       setBannerArtwork,
       setWallLayout,
+      setFavorites,
       toggleReaction,
       addComment,
       addPost,
@@ -642,7 +665,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setWant,
       setFollow,
     }),
-    [status, guest, me, users, posts, watchPosts, friendPage, moreFriends, loadMoreFriends, deletion, follows, following, followerCount, followingCount, wantToSee, catalog, syncError, handleAvailable, saveProfile, deleteAccount, logOut, deleteComment, restoreComment, addExhibition, setBanner, setBannerArtwork, setWallLayout, toggleReaction, addComment, addPost, updatePost, removePost, restorePost, toggleFollow, toggleWant, setWant, setFollow],
+    [status, guest, me, users, posts, watchPosts, friendPage, moreFriends, loadMoreFriends, deletion, follows, following, followerCount, followingCount, wantToSee, catalog, syncError, handleAvailable, saveProfile, deleteAccount, logOut, deleteComment, restoreComment, addExhibition, setBanner, setBannerArtwork, setWallLayout, setFavorites, toggleReaction, addComment, addPost, updatePost, removePost, restorePost, toggleFollow, toggleWant, setWant, setFollow],
   );
 
   return (
