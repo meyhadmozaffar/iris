@@ -1,23 +1,32 @@
 /** The four favorites on a profile, each from a category the person picks. */
-export type FavoriteKind = 'artist' | 'genre' | 'place' | 'painting' | 'city';
+export type FavoriteKind = 'artist' | 'genre' | 'place' | 'painting' | 'city' | 'cried' | 'steal' | 'spot';
 
 export interface Favorite {
   kind: FavoriteKind;
   name: string;
-  /** A painting's artist. */
+  /** A work's artist. */
   by?: string;
+  /** Their own picture for the poster. Without one, Iris looks for a fitting picture. */
+  photo?: { uri: string; width: number; height: number };
 }
 
 export const MAX_FAVORITES = 4;
 const NAME_LIMIT = 100;
 
-export const FAVORITE_KINDS: { key: FavoriteKind; label: string; icon: 'person' | 'color-palette' | 'business' | 'image' | 'location'; ask: string }[] = [
-  { key: 'artist', label: 'Artist', icon: 'person', ask: 'Search or type an artist' },
-  { key: 'genre', label: 'Genre', icon: 'color-palette', ask: 'Search or type a genre' },
-  { key: 'place', label: 'Museum or gallery', icon: 'business', ask: 'Search or type a museum or gallery' },
-  { key: 'painting', label: 'Painting', icon: 'image', ask: 'Search or type a painting' },
-  { key: 'city', label: 'City', icon: 'location', ask: 'Search or type a city' },
+/** `chip` is the category when picking, `label` is what the poster says. */
+export const FAVORITE_KINDS: { key: FavoriteKind; chip: string; label: string; ask: string }[] = [
+  { key: 'artist', chip: 'Artist', label: 'Favorite artist', ask: 'Search or type an artist' },
+  { key: 'genre', chip: 'Genre', label: 'Favorite genre', ask: 'Search or type a genre' },
+  { key: 'place', chip: 'Museum or gallery', label: 'Favorite museum or gallery', ask: 'Search or type a museum or gallery' },
+  { key: 'painting', chip: 'Painting', label: 'Favorite painting', ask: 'Search or type a painting' },
+  { key: 'city', chip: 'City', label: 'Favorite city', ask: 'Search or type a city' },
+  { key: 'cried', chip: 'Work that made me cry', label: 'Work that made me cry', ask: 'Search or type a work' },
+  { key: 'steal', chip: 'Work I’d steal', label: 'Work I’d steal', ask: 'Search or type a work' },
+  { key: 'spot', chip: 'Favorite room or spot to sit in', label: 'Favorite room or spot to sit in', ask: 'e.g. The bench by the Water Lilies' },
 ];
+
+/** Categories that name an artwork. */
+export const isWork = (kind: FavoriteKind) => kind === 'painting' || kind === 'cried' || kind === 'steal';
 
 export const GENRES = [
   'Abstract Expressionism', 'Abstraction', 'Ancient art', 'Art Deco', 'Art Nouveau', 'Baroque', 'Bauhaus', 'Calligraphy', 'Color Field', 'Conceptual art', 'Contemporary', 'Cubism', 'Dada',
@@ -31,13 +40,23 @@ export const plain = (text: string) => text.normalize('NFD').replace(/[\u0300-\u
 
 export const sameFavorite = (a: Favorite, b: Favorite) => a.kind === b.kind && plain(a.name) === plain(b.name) && plain(a.by ?? '') === plain(b.by ?? '');
 
+/** A photo saved through Iris, never a link to somewhere else. */
+function savedPhoto(photo: unknown): Favorite['photo'] {
+  const p = photo as Favorite['photo'];
+  const ok = !!p && typeof p.uri === 'string' && /^(iris-photo:|https:\/\/firebasestorage\.googleapis\.com\/)/.test(p.uri) && p.width > 0 && p.height > 0;
+  return ok ? { uri: p.uri, width: Number(p.width), height: Number(p.height) } : undefined;
+}
+
 /** Only well-formed favorites, at most four. Members write their own profiles, so what's stored can't be trusted. */
 export function cleanFavorites(value: unknown): Favorite[] {
   if (!Array.isArray(value)) return [];
   const text = (v: unknown) => (typeof v === 'string' ? v.trim().slice(0, NAME_LIMIT) : '');
   return value
     .filter((f) => f && typeof f === 'object' && FAVORITE_KINDS.some((k) => k.key === f.kind) && text(f.name))
-    .map((f) => ({ kind: f.kind, name: text(f.name), ...(text(f.by) && { by: text(f.by) }) }))
+    .map((f) => {
+      const photo = savedPhoto(f.photo);
+      return { kind: f.kind, name: text(f.name), ...(text(f.by) && { by: text(f.by) }), ...(photo && { photo }) };
+    })
     .slice(0, MAX_FAVORITES);
 }
 
@@ -47,7 +66,7 @@ export function withFavorite(list: Favorite[], index: number, next?: Favorite): 
   const at = Math.min(index, list.length);
   const changed = [...list];
   changed[at] = next;
-  return cleanFavorites(changed.filter((f, i) => i === at || !sameFavorite(f, next)));
+  return changed.filter((f, i) => i === at || !sameFavorite(f, next)).slice(0, MAX_FAVORITES);
 }
 
 /** Choices matching what was typed: those starting with it first, then those containing every word. */

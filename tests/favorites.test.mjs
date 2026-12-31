@@ -28,3 +28,15 @@ test('search ignores accents and finds paintings by their artist', () => {
   assert.deepEqual(searchChoices(choices, 'monet lil'), [lilies]);
   assert.equal(searchChoices(choices, 'lil')[0].name, 'Lilies');
 });
+
+test('a favorite keeps a photo saved in Iris, but never a link to another site', () => {
+  const photo = { uri: 'iris-photo:abc', width: 800, height: 600 };
+  assert.deepEqual(cleanFavorites([{ ...paris, photo }]), [{ ...paris, photo }]);
+  for (const bad of ['x', {}, { ...photo, uri: 'https://example.com/a.jpg' }, { ...photo, width: 0 }, { ...photo, height: 'tall' }]) assert.deepEqual(cleanFavorites([{ ...paris, photo: bad }]), [paris]);
+  // A photo that is still on the phone stays until it is uploaded.
+  assert.equal(withFavorite([], 0, { ...paris, photo: { ...photo, uri: 'file:///a.jpg' } })[0].photo.uri, 'file:///a.jpg');
+});
+
+test('the same work can be in two categories', () => {
+  assert.equal(withFavorite([lilies], 1, { ...lilies, kind: 'steal' }).length, 2);
+});

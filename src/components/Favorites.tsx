@@ -1,50 +1,22 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Image } from 'expo-image';
+import * as ImagePicker from 'expo-image-picker';
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 
+import { PHOTO_UPLOADS } from '../config';
 import { CITY_EMOJI } from '../data/cities';
-import { Artwork, Post, User, UserPhoto } from '../data/types';
-import { cleanFavorites, Favorite, FAVORITE_KINDS, FavoriteKind, GENRES, MAX_FAVORITES, plain, sameFavorite, searchChoices, withFavorite } from '../favorites';
+import { Post, User } from '../data/types';
+import { cleanFavorites, Favorite, FAVORITE_KINDS, FavoriteKind, GENRES, isWork, MAX_FAVORITES, plain, sameFavorite, searchChoices, withFavorite } from '../favorites';
 import { haptics } from '../feedback';
 import { artworkById, exhibitionById, postVenueName, postWork, useStore, venueById } from '../store';
 import { colors, fonts, noWebOutline, radius } from '../theme';
-import { ArtImage } from './ArtImage';
 import { cityStampFor } from './CityStamp';
+import { FavoritePoster, kindOf, POSTER_ASPECT } from './FavoritePoster';
 import { Sheet } from './Sheet';
 import { useToast } from './Toast';
 import { Chip } from './ui';
 
-const kindOf = (key: FavoriteKind) => FAVORITE_KINDS.find((k) => k.key === key)!;
 const NOT_AN_ARTIST = /^(unknown|group (exhibition|show)|various|untitled)/i;
-
-/** Every photo on a person's visits, with the work it shows and where it was taken. */
-const visitPhotos = (posts: Post[]) =>
-  posts.flatMap((p) => (p.photos ?? []).map((x) => ({ photo: x.photo, title: plain(x.artworkTitle), artist: plain(x.artistName), venue: plain(postVenueName(p)) })));
-
-/** A favorite's picture: the person's own photo of it if they have one, else a public-domain image that comes with Iris. */
-function pictureOf(favorite: Favorite, posts: Post[]): { photo?: UserPhoto; artwork?: Artwork } {
-  const name = plain(favorite.name);
-  const by = plain(favorite.by ?? '');
-  const photos = visitPhotos(posts);
-  const bundled = Object.values(artworkById).filter((a) => a.image);
-  switch (favorite.kind) {
-    case 'painting': {
-      const same = (title: string, artist: string) => title === name && (!by || artist === by);
-      return { photo: photos.find((p) => same(p.title, p.artist))?.photo, artwork: bundled.find((a) => same(plain(a.title), plain(a.artist))) };
-    }
-    case 'artist':
-      return { photo: photos.find((p) => p.artist === name)?.photo, artwork: bundled.find((a) => plain(a.artist) === name) };
-    case 'place':
-      return { photo: photos.find((p) => p.venue === name)?.photo };
-    case 'genre': {
-      const show = Object.values(exhibitionById).find((e) => artworkById[e.artworkIds[0]]?.image && e.tags.some((t) => plain(t) === name));
-      return { artwork: show && artworkById[show.artworkIds[0]] };
-    }
-    default:
-      return {};
-  }
-}
 
 /** Things to choose from: what's on the person's own visits first, then what Iris knows. */
 function choicesFor(kind: FavoriteKind, posts: Post[]): Favorite[] {
@@ -54,7 +26,7 @@ function choicesFor(kind: FavoriteKind, posts: Post[]): Favorite[] {
     ...posts.flatMap((p) => (p.photos?.length ? p.photos.map((x) => ({ title: x.artworkTitle, artist: x.artistName })) : artworkById[p.artworkId]?.standIn ? [] : [postWork(p)])),
     ...Object.values(artworkById).filter((a) => !a.standIn),
   ];
-  if (kind === 'painting') works.filter((w) => !/^untitled$/i.test(w.title.trim())).forEach((w) => add(w.title, NOT_AN_ARTIST.test(w.artist) ? undefined : w.artist));
+  if (isWork(kind)) works.filter((w) => !/^untitled$/i.test(w.title.trim())).forEach((w) => add(w.title, NOT_AN_ARTIST.test(w.artist) ? undefined : w.artist));
   if (kind === 'artist') [...works, ...Object.values(artworkById)].filter((w) => !NOT_AN_ARTIST.test(w.artist)).forEach((w) => add(w.artist));
   if (kind === 'place') [...posts.map(postVenueName), ...Object.values(venueById).map((v) => v.name)].forEach((n) => add(n));
   if (kind === 'genre') GENRES.forEach((g) => add(g));
@@ -69,56 +41,40 @@ function choicesFor(kind: FavoriteKind, posts: Post[]): Favorite[] {
   });
 }
 
-function Tile({ favorite, posts }: { favorite: Favorite; posts: Post[] }) {
-  const { photo, artwork } = useMemo(() => pictureOf(favorite, posts), [favorite, posts]);
-  const stamp = favorite.kind === 'city' ? cityStampFor(favorite.name) : undefined;
-  if (photo || artwork) {
-    const blank: Artwork = { id: `favorite-${favorite.name}`, title: favorite.name, artist: favorite.by ?? '', year: '', aspect: 1, palette: [colors.iris200, colors.iris300, colors.iris400, colors.iris100] };
-    return <ArtImage artwork={artwork ?? blank} photo={photo} style={styles.picture} />;
-  }
-  return (
-    <View style={[styles.picture, styles.plainTile]}>
-      {stamp ? <Image source={stamp.image} style={styles.stamp} contentFit="contain" /> : <Ionicons name={kindOf(favorite.kind).icon} size={28} color={colors.iris700} />}
-    </View>
-  );
-}
-
-/** Four favorites under the profile photo. The owner taps a box to fill or change it; visitors see only the filled ones. */
+/** Four posters under the profile photo. The owner taps one to fill or change it; visitors see only the filled ones. */
 export function Favorites({ user, isMe, posts }: { user: User; isMe: boolean; posts: Post[] }) {
+  const { width } = useWindowDimensions();
   const [editing, setEditing] = useState<number>();
   const favorites = useMemo(() => cleanFavorites(user.favorites), [user.favorites]);
   if (!isMe && !favorites.length) return null;
+  // Two by two on a phone, so the posters can be read; four in a row where there's room.
+  const wide = width >= 700;
+  const box = { width: wide ? '23.5%' : '49%' } as const;
   return (
     <View style={styles.section}>
       <Text style={styles.heading}>Favorites</Text>
-      <View style={styles.row}>
-        {Array.from({ length: MAX_FAVORITES }, (_, i) => {
+      <View style={styles.grid}>
+        {Array.from({ length: isMe ? MAX_FAVORITES : favorites.length }, (_, i) => {
           const favorite = favorites[i];
           if (!favorite) {
-            // Keeps the filled boxes the same size on other people's profiles.
-            if (!isMe) return <View key={i} style={styles.box} />;
             return (
-              <Pressable key={i} style={styles.box} onPress={() => setEditing(i)} accessibilityRole="button" accessibilityLabel={`Add favorite ${i + 1}`}>
-                <View style={[styles.picture, styles.empty]}>
-                  <Ionicons name="add" size={26} color={colors.iris500} />
-                </View>
+              <Pressable key={i} style={[box, styles.empty]} onPress={() => setEditing(i)} accessibilityRole="button" accessibilityLabel={`Add favorite ${i + 1}`}>
+                <Ionicons name="add" size={30} color={colors.iris500} />
+                <Text style={styles.emptyText}>Add a favorite</Text>
               </Pressable>
             );
           }
-          const label = kindOf(favorite.kind).label;
           return (
             <Pressable
               key={i}
-              style={styles.box}
+              style={box}
               disabled={!isMe}
               onPress={() => setEditing(i)}
               accessibilityRole={isMe ? 'button' : undefined}
-              accessibilityLabel={`Favorite ${label.toLowerCase()}: ${favorite.name}${favorite.by ? ` by ${favorite.by}` : ''}`}
+              accessibilityLabel={`${kindOf(favorite.kind).label}: ${favorite.name}${favorite.by ? ` by ${favorite.by}` : ''}`}
               accessibilityHint={isMe ? 'Change or remove it' : undefined}
             >
-              <Tile favorite={favorite} posts={posts} />
-              <Text style={styles.kind} numberOfLines={2}>{label}</Text>
-              <Text style={styles.name} numberOfLines={3}>{favorite.name}</Text>
+              <FavoritePoster favorite={favorite} posts={posts} matted={i === 1 || i === 2} />
             </Pressable>
           );
         })}
@@ -128,23 +84,92 @@ export function Favorites({ user, isMe, posts }: { user: User; isMe: boolean; po
   );
 }
 
+/** Pick a category, then what it is, then see the poster and add a photo if you like. */
 function FavoriteSheet({ index, favorites, posts, onClose }: { index: number; favorites: Favorite[]; posts: Post[]; onClose: () => void }) {
   const { setFavorites } = useStore();
   const toast = useToast();
   const current = favorites[index];
   const [kind, setKind] = useState<FavoriteKind | undefined>(current?.kind);
   const [typed, setTyped] = useState('');
+  /** What's been picked, shown as a poster before it's saved. */
+  const [draft, setDraft] = useState<Favorite | undefined>(current);
+  const [saving, setSaving] = useState(false);
+  // Shown in the panel itself: a toast would be hidden behind it on a phone.
+  const [problem, setProblem] = useState('');
   const choices = useMemo(() => (kind ? choicesFor(kind, posts) : []), [kind, posts]);
   const matches = searchChoices(choices, typed);
   const own = typed.trim();
   const exact = matches.some((m) => plain(m.name) === plain(own));
 
-  const save = (next?: Favorite) => {
-    setFavorites(withFavorite(favorites, index, next));
-    haptics.success();
-    onClose();
-    toast({ message: next ? `Favorite ${kindOf(next.kind).label.toLowerCase()}: ${next.name}` : 'Favorite removed', icon: 'star', actionLabel: 'Undo', onAction: () => setFavorites(favorites) });
+  const save = async (next?: Favorite) => {
+    if (saving) return;
+    setSaving(true);
+    setProblem('');
+    try {
+      await setFavorites(withFavorite(favorites, index, next));
+      haptics.success();
+      onClose();
+      toast({
+        message: next ? `Saved: ${next.name}` : 'Favorite removed',
+        icon: 'star',
+        actionLabel: 'Undo',
+        onAction: () => setFavorites(favorites).catch(() => toast({ message: 'Couldn’t undo that. Try again.', icon: 'alert-circle-outline' })),
+      });
+    } catch {
+      setSaving(false);
+      setProblem('Couldn’t save this. Check your connection and try again.');
+    }
   };
+
+  const pickPhoto = async () => {
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.85 });
+      const a = result.assets?.[0];
+      if (result.canceled || !a) return;
+      setDraft((d) => d && { ...d, photo: { uri: a.uri, width: a.width || 3, height: a.height || 4 } });
+    } catch {
+      setProblem('Couldn’t open your photos. Try again.');
+    }
+  };
+
+  const choose = (favorite: Favorite) => {
+    haptics.tap();
+    setDraft(favorite);
+    setTyped('');
+  };
+  const restart = () => {
+    setDraft(undefined);
+    setKind(undefined);
+    setTyped('');
+  };
+
+  if (draft) {
+    return (
+      <Sheet
+        tall
+        title={current ? 'Your favorite' : 'Your poster'}
+        onClose={onClose}
+        footer={
+          <View>
+            {!!problem && <Text style={styles.problem} accessibilityLiveRegion="polite">{problem}</Text>}
+            <Pressable onPress={() => save(draft)} disabled={saving} style={styles.save} accessibilityRole="button">
+              {saving ? <ActivityIndicator color={colors.white} /> : <Text style={styles.saveText}>Save to profile</Text>}
+            </Pressable>
+          </View>
+        }
+      >
+        <View style={styles.preview}>
+          <View style={{ width: 210 }}>
+            <FavoritePoster favorite={draft} posts={posts} matted={index === 1 || index === 2} />
+          </View>
+          {PHOTO_UPLOADS && <Action icon="image-outline" label={draft.photo ? 'Change photo' : 'Add your own photo'} onPress={pickPhoto} />}
+          {draft.photo && <Action icon="close" label="Remove photo" onPress={() => setDraft({ kind: draft.kind, name: draft.name, ...(draft.by && { by: draft.by }) })} />}
+          <Action icon="swap-horizontal" label="Choose something else" onPress={restart} />
+          {current && <Action icon="trash-outline" label="Remove from favorites" danger onPress={() => save()} />}
+        </View>
+      </Sheet>
+    );
+  }
 
   return (
     <Sheet
@@ -153,30 +178,36 @@ function FavoriteSheet({ index, favorites, posts, onClose }: { index: number; fa
       onClose={onClose}
       top={
         <View style={{ paddingBottom: 10 }}>
-          <Text style={styles.label}>Favorite…</Text>
+          <Text style={styles.label}>{kind ? 'Category' : 'Pick a category'}</Text>
           <View style={styles.chips}>
-            {FAVORITE_KINDS.map((k) => (
-              <Chip key={k.key} label={k.label} active={kind === k.key} onPress={() => { haptics.tap(); setKind(k.key); setTyped(''); }} />
+            {/* Once one is picked the rest fold away, leaving room for the list. */}
+            {FAVORITE_KINDS.filter((k) => !kind || k.key === kind).map((k) => (
+              <Chip key={k.key} label={k.chip} active={kind === k.key} onPress={() => { haptics.tap(); setKind(kind ? undefined : k.key); setTyped(''); }} />
             ))}
+            {kind && <Chip label="Change" onPress={() => { setKind(undefined); setTyped(''); }} />}
           </View>
           {kind && (
             <TextInput key={kind} onChangeText={setTyped} placeholder={kindOf(kind).ask} placeholderTextColor={colors.muted} style={styles.input} maxLength={100} autoCorrect={false} accessibilityLabel={kindOf(kind).ask} />
           )}
         </View>
       }
-      footer={
-        current && (
-          <Pressable onPress={() => save()} style={styles.remove} accessibilityRole="button">
-            <Text style={styles.removeText}>Remove {current.name}</Text>
-          </Pressable>
-        )
-      }
     >
-      {kind && !!own && !exact && <Choice name={`Use “${own}”`} onPress={() => save({ kind, name: own })} />}
+      {kind && !!own && !exact && <Choice name={`Use “${own}”`} onPress={() => choose({ kind, name: own })} />}
       {matches.map((m) => (
-        <Choice key={`${m.name}|${m.by ?? ''}`} name={m.name} detail={m.by} chosen={!!current && sameFavorite(m, current)} onPress={() => save(m)} />
+        <Choice key={`${m.name}|${m.by ?? ''}`} name={m.name} detail={m.by} chosen={!!current && sameFavorite(m, current)} onPress={() => choose(m)} />
       ))}
+      {kind === 'spot' && !own && <Text style={styles.hint}>Type the room, bench or corner you love, and add a photo of it next.</Text>}
     </Sheet>
+  );
+}
+
+function Action({ icon, label, onPress, danger }: { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void; danger?: boolean }) {
+  const color = danger ? '#B3261E' : colors.iris700;
+  return (
+    <Pressable onPress={onPress} style={styles.action} accessibilityRole="button">
+      <Ionicons name={icon} size={18} color={color} />
+      <Text style={{ color, fontWeight: '700', fontSize: 15 }}>{label}</Text>
+    </Pressable>
   );
 }
 
@@ -195,20 +226,19 @@ function Choice({ name, detail, chosen, onPress }: { name: string; detail?: stri
 const styles = StyleSheet.create({
   section: { paddingHorizontal: 16, marginTop: 22 },
   heading: { fontFamily: fonts.serif, fontSize: 20, color: colors.ink, fontWeight: '700', marginBottom: 10 },
-  row: { flexDirection: 'row', gap: 8, width: '100%', maxWidth: 560 },
-  box: { flex: 1, minWidth: 0 },
-  picture: { width: '100%', aspectRatio: 0.72, borderRadius: radius.sm, overflow: 'hidden' },
-  plainTile: { backgroundColor: colors.iris100, alignItems: 'center', justifyContent: 'center' },
-  stamp: { width: '84%', aspectRatio: 1 },
-  empty: { alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.iris300, backgroundColor: colors.white },
-  kind: { color: colors.muted, fontSize: 11, marginTop: 6 },
-  name: { color: colors.ink, fontSize: 13, lineHeight: 17, fontWeight: '700', marginTop: 1 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: '2%', rowGap: 14, justifyContent: 'flex-start' },
+  empty: { aspectRatio: POSTER_ASPECT, borderRadius: 3, alignItems: 'center', justifyContent: 'center', gap: 4, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.iris300, backgroundColor: colors.white },
+  emptyText: { color: colors.iris700, fontSize: 13, fontWeight: '700' },
   label: { fontWeight: '800', color: colors.ink, marginTop: 8, marginBottom: 8 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   input: { marginTop: 14, backgroundColor: colors.iris50, borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16, color: colors.ink, ...noWebOutline },
+  hint: { color: colors.muted, fontSize: 14, lineHeight: 20, marginTop: 6 },
   choice: { flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.line },
   choiceName: { color: colors.ink, fontSize: 15, fontWeight: '600' },
   choiceDetail: { color: colors.muted, fontSize: 13, marginTop: 1 },
-  remove: { minHeight: 48, alignItems: 'center', justifyContent: 'center', marginTop: 6 },
-  removeText: { color: '#B3261E', fontWeight: '700', fontSize: 15 },
+  preview: { alignItems: 'center', paddingTop: 12, paddingBottom: 16 },
+  action: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingHorizontal: 12, marginTop: 6 },
+  save: { minHeight: 50, borderRadius: radius.pill, backgroundColor: colors.iris700, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
+  problem: { color: '#B3261E', fontWeight: '600', textAlign: 'center', marginTop: 6 },
+  saveText: { color: colors.white, fontWeight: '800', fontSize: 16 },
 });

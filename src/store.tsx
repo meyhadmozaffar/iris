@@ -27,7 +27,7 @@ import type { PostScope } from './firebase/postQueries';
 import { PHOTO_STORE, PHOTO_UPLOADS } from './config';
 import { artworks, exhibitions, venues } from './data/seed';
 import { Artwork, BannerImage, Comment, Exhibition, Post, PostPhoto, ReactionKey, REACTIONS, User, UserPhoto, Venue, Verdict } from './data/types';
-import type { Favorite } from './favorites';
+import { cleanFavorites, type Favorite } from './favorites';
 import { rememberLogOut } from './deviceNotes';
 import { auth, db } from './firebase';
 import { deletePhoto, deletePhotos, isLocalPhoto, uploadPhoto } from './firebase/photos';
@@ -152,7 +152,8 @@ interface Store {
   /** Uses a catalog artwork as the banner (no upload needed). */
   setBannerArtwork: (artworkId: string | undefined) => void;
   setWallLayout: (layout: WallLayout | undefined) => void;
-  setFavorites: (favorites: Favorite[]) => void;
+  /** Uploads any new photos, then saves. Rejects if that didn't work. */
+  setFavorites: (favorites: Favorite[]) => Promise<void>;
   toggleReaction: (postId: string, key: ReactionKey) => void;
   addComment: (postId: string, text: string) => void;
   addPost: (input: NewPost) => Promise<string>;
@@ -440,11 +441,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   );
 
   const setFavorites = useCallback(
-    (favorites: Favorite[]) => {
+    async (favorites: Favorite[]) => {
       if (!me) return;
-      updateDoc(doc(db, 'users', me), { favorites }).catch(fail('Couldn’t save your favorites'));
+      const before = cleanFavorites(userById[me]?.favorites);
+      const saved: Favorite[] = [];
+      for (const f of favorites) saved.push(f.photo && isLocalPhoto(f.photo) ? { ...f, photo: await uploadPhoto(f.photo, `users/${me}/favorites/${Date.now()}.jpg`) } : f);
+      await updateDoc(doc(db, 'users', me), { favorites: saved });
+      // Keep replaced photos while Undo can still bring them back.
+      setTimeout(() => {
+        const inUse = new Set(cleanFavorites(userById[me]?.favorites).map((f) => f.photo?.uri));
+        for (const f of before) if (f.photo && !inUse.has(f.photo.uri)) deletePhoto(f.photo);
+      }, UNDO_WINDOW_MS);
     },
-    [me, fail],
+    [me],
   );
 
   const setWant = useCallback(

@@ -1,34 +1,40 @@
-# Four favorites on your profile
+# Four favorites on your profile, as exhibition posters
 
 ## What changed
 
-Profiles now have four boxes between the profile photo and the gallery wall, like Letterboxd's top four. Each person picks a category for each box:
+Profiles now have four favorites between the profile photo and the gallery wall, like Letterboxd's top four. Each one looks like an exhibition poster. People pick a category for each:
 
 - Artist
 - Genre
 - Museum or gallery
 - Painting
 - City
+- Work that made me cry
+- Work I'd steal
+- Favorite room or spot to sit in
 
-![Picking a favorite, your profile, and what a visitor sees](favorites.png)
+![Making a poster, four favorites with pictures, and four without](favorites.png)
 
 ## How to try it
 
 1. Open your profile and tap an empty box.
 2. Pick a category, then choose from the list or type your own.
-3. Tap a filled box to change or remove it. **Undo** appears after every change.
+3. See the poster. Tap **Add your own photo** if you'd like one, then **Save to profile**.
+4. Tap a poster later to change its photo, choose something else or remove it. **Undo** appears after every change.
 
 ## Good to know
 
-- The same category can be used more than once, such as four favorite paintings.
-- **Pictures** come from the person's own visit photos first, then the public-domain art in Iris. Cities use their stamp. Anything else shows a simple icon.
-- Visitors see only the filled boxes. If there are none, the section is hidden.
-- Favorites are public, like the rest of a profile. The privacy policy now mentions them.
+- The same category can be used more than once.
+- **Pictures:** the photo you add comes first, then your own visit photos, then the public-domain art in Iris. Cities use their stamp. With no picture, the name fills the poster in large type.
+- Each category has its own color. Posters sit two by two on a phone and four in a row on a computer.
+- Visitors see only the filled posters. If there are none, the section is hidden.
+- Favorites and their photos are public, like the rest of a profile. The privacy policy now says so.
+- A replaced photo is deleted once Undo has gone away.
 - No Firebase rules change is needed.
 
 ## Example
 
-Maya picks Artist: Brancusi, Painting: *Water Lilies*, City: New York and Artist: Vincent van Gogh.
+Maya picks Work that made me cry: *The Kiss*, Work I'd steal: *The Starry Night*, Favorite room or spot to sit in: "The bench by the Water Lilies" with a photo, and City: New York.
 
 ## Checks
 
