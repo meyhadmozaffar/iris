@@ -6,7 +6,7 @@
 
 **Pinned or auto.** Artist, genre, museum and city posters can stay on your pick, or follow what you log most. Auto posters have a refresh icon and a label such as "Most-visited museum".
 
-**Lately.** Between the gallery wall and the badges: your top artist, museum and city from the last 3 months, with one rotating fun fact. Visitors see it too. It's hidden if nothing was logged in that time.
+**Lately.** Between the gallery wall and the badges: your top artist, top museum and kind of art from the last 3 months, with one rotating fun fact. Until there are 3 works of one kind, the last card shows your favorite art day instead, if you have one. Visitors see it too. It's hidden if nothing was logged in that time.
 
 ![A suggestion, pinned or auto, a swap, and Lately](lately.png)
 

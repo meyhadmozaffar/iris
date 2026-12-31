@@ -140,6 +140,18 @@ export interface Fact {
   detail: string;
 }
 
+/** The Lately card for the kind of art they've been seeing, or their usual day for it when there isn't enough to say what kind. */
+export function artHabit(visits: Visit[]): { kind: 'art' | 'day'; name: string; count: number } | undefined {
+  const { genre } = topsOf(visits);
+  if (genre && genre.count >= 3) return { kind: 'art', ...genre };
+  // One museum day is one day, however many shows were logged on it.
+  const days = [...new Map(newestFirst(visits).map((v) => [new Date(v.at).toDateString(), v.at])).values()].map((at) => new Date(at).toLocaleDateString('en-US', { weekday: 'long' }));
+  const day = top(days);
+  const tied = !!day && days.some((d) => d !== day.name && days.filter((x) => x === d).length === day.count);
+  if (day && day.count >= 2 && !tied) return { kind: 'day', ...day };
+  return genre && { kind: 'art', ...genre };
+}
+
 /** Fun facts from the last three months, each shown only once there's enough behind it. */
 export function funFacts(all: Visit[], now: number, nameOf: (userId: string) => string | undefined, whose = 'your'): Fact[] {
   const visits = lately(all, now);

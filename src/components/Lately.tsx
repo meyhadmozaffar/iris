@@ -4,7 +4,7 @@ import { AccessibilityInfo, Animated, Platform, Pressable, StyleSheet, Text, Vie
 
 import { Post } from '../data/types';
 import { haptics } from '../feedback';
-import { Fact, funFacts, lately, topsOf, Visit } from '../lately';
+import { artHabit, Fact, funFacts, lately, topsOf, Visit } from '../lately';
 import { artworkById, exhibitionById, postVenueName, postWork, userById, venueById } from '../store';
 import { colors, fonts, radius } from '../theme';
 import { cityStampFor } from './CityStamp';
@@ -31,12 +31,16 @@ const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 /** What someone has been into for the last three months. Hidden when they haven't logged anything in that time. */
 export function Lately({ visits, isMe }: { visits: Visit[]; isMe: boolean }) {
   const [now] = useState(() => Date.now());
-  const tops = useMemo(() => topsOf(lately(visits, now)), [visits, now]);
+  const { tops, habit } = useMemo(() => {
+    const recent = lately(visits, now);
+    return { tops: topsOf(recent), habit: artHabit(recent) };
+  }, [visits, now]);
   const facts = useMemo(() => funFacts(visits, now, (id) => userById[id]?.name.split(' ')[0], isMe ? 'your' : 'their'), [visits, now, isMe]);
   const cells = [
     tops.artist && { icon: 'person-outline' as const, label: 'Artist', name: tops.artist.name, detail: count(tops.artist.count, 'work') },
     tops.place && { icon: 'business-outline' as const, label: 'Museum', name: tops.place.name, detail: count(tops.place.count, 'visit') },
-    tops.city && { icon: 'location-outline' as const, label: 'City', name: tops.city.name, detail: count(tops.city.count, 'visit') },
+    habit?.kind === 'art' && { icon: 'color-palette-outline' as const, label: 'Kind of art', name: habit.name, detail: count(habit.count, 'work') },
+    habit?.kind === 'day' && { icon: 'calendar-outline' as const, label: 'Favorite art day', name: habit.name, detail: `${habit.count} ${habit.name}s` },
   ].filter((c) => !!c);
   if (!cells.length) return null;
   return (
@@ -51,7 +55,7 @@ export function Lately({ visits, isMe }: { visits: Visit[]; isMe: boolean }) {
             <View key={c.label} style={[styles.cell, i > 0 && styles.divided]} accessible accessibilityLabel={`Top ${c.label.toLowerCase()} lately: ${c.name}, ${c.detail}`}>
               <View style={styles.cellHead}>
                 <Ionicons name={c.icon} size={13} color={colors.iris700} />
-                <Text style={styles.small}>{c.label}</Text>
+                <Text style={[styles.small, { flexShrink: 1 }]}>{c.label}</Text>
               </View>
               <Text style={styles.name} numberOfLines={3}>{c.name}</Text>
               <Text style={styles.small}>{c.detail}</Text>

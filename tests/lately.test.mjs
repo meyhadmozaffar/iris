@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { MOVEMENTS } from '../src/data/movements.ts';
 import { cleanFavorites, GENRES, plain, withFavorite } from '../src/favorites.ts';
-import { funFacts, movementOf, resolveFavorite, suggestFavorite, suggestionKey, topsOf } from '../src/lately.ts';
+import { artHabit, funFacts, movementOf, resolveFavorite, suggestFavorite, suggestionKey, topsOf } from '../src/lately.ts';
 
 const NOW = new Date(2026, 5, 24, 18).getTime(); // a Wednesday
 const ago = (days) => NOW - days * 864e5;
@@ -71,6 +71,15 @@ test('fun facts need enough behind them', () => {
   assert.deepEqual(text([visit(3, big)]), ['Biggest art day: Jun 21 (4 works)']);
   assert.deepEqual(text(['A', 'B', 'C'].map((venue, i) => visit(i + 1, [], { venue }))), ['On a gallery hop (3 different places)']);
   assert.deepEqual(text([visit(150, [['Old Friend', 'x']]), visit(1, [['Ana', 'a'], ['Bo', 'b'], ['Cy', 'c'], ['Old Friend', 'd']].slice(0, 3))]), ['Meeting new artists (3 first-timers)']);
+});
+
+test('the habit card shows the kind of art, or the usual day when that is unclear', () => {
+  const munch = [['Edvard Munch', 'The Scream'], ['Munch', 'Vampire'], ['Edvard Munch', 'The Kiss']];
+  assert.equal(artHabit([]), undefined);
+  assert.deepEqual(artHabit([visit(1, munch), visit(8)]), { kind: 'art', name: 'Expressionism', count: 3 });
+  assert.deepEqual(artHabit([visit(4, munch.slice(1)), visit(11), visit(1)]), { kind: 'day', name: 'Saturday', count: 2 });
+  assert.deepEqual(artHabit([visit(4, munch.slice(2)), visit(4)]), { kind: 'art', name: 'Expressionism', count: 1 });
+  assert.equal(artHabit([visit(4), visit(1)]), undefined);
 });
 
 test('the artist list is consistent', () => {
