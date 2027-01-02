@@ -17,7 +17,8 @@ import { artworkById, coverPhoto, exhibitionById, postShowTitle, postWork, timeA
 import { colors, fonts, noWebOutline, radius } from '../../theme';
 
 export default function PostDetail() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // `photo` (counted from 1) opens the post on that photo.
+  const { id, photo: startPhoto } = useLocalSearchParams<{ id: string; photo?: string }>();
   const { posts, me, addComment, deleteComment, restoreComment, removePost, restorePost } = useStore();
   const loaded = usePostScope('post', id);
   // Lift the comment bar by the real header height (it varies by iPhone), so the keyboard never covers it.
@@ -25,7 +26,8 @@ export default function PostDetail() {
   const toast = useToast();
   const commentInput = useRef<ComponentRef<typeof TextInput>>(null);
   const [draft, setDraft] = useState('');
-  const [shown, setShown] = useState(0);
+  const strip = useRef<ComponentRef<typeof ScrollView>>(null);
+  const [shown, setShown] = useState(() => Math.max(0, (parseInt(startPhoto ?? '', 10) || 1) - 1));
   const post = posts.find((p) => p.id === id);
   if (!post && !loaded) return <Text style={{ padding: 40 }}>Loading visit…</Text>;
   if (!post) return <Text style={{ padding: 40 }}>Post not found.</Text>;
@@ -78,10 +80,12 @@ export default function PostDetail() {
           )}
         </View>
         {photos.length > 1 && (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.strip}>
+          <ScrollView ref={strip} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.strip}>
             {photos.map((p, i) => (
               <Pressable
                 key={i}
+                // Opened on a later photo: bring its thumbnail into view.
+                onLayout={i > 0 && i === shown ? (e) => strip.current?.scrollTo({ x: e.nativeEvent.layout.x - 16, animated: false }) : undefined}
                 onPress={() => setShown(i)}
                 style={[styles.stripItem, i === shown && styles.stripItemOn]}
                 accessibilityRole="button"

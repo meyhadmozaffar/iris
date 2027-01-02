@@ -148,7 +148,7 @@ export function ProfileView({ userId, onBack }: { userId: string; onBack?: () =>
         </View>
       </View>
 
-      <Lately visits={visits} isMe={isMe} />
+      <Lately posts={seen} visits={visits} isMe={isMe} />
 
       <Text style={styles.section}>Badges</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 10 }}>

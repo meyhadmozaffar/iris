@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { MOVEMENTS } from '../src/data/movements.ts';
 import { cleanFavorites, GENRES, plain, withFavorite } from '../src/favorites.ts';
-import { artHabit, funFacts, movementOf, resolveFavorite, suggestFavorite, suggestionKey, topsOf } from '../src/lately.ts';
+import { artHabit, behindCard, funFacts, movementOf, resolveFavorite, suggestFavorite, suggestionKey, topsOf } from '../src/lately.ts';
 
 const NOW = new Date(2026, 5, 24, 18).getTime(); // a Wednesday
 const ago = (days) => NOW - days * 864e5;
-const visit = (days, works = [], more = {}) => ({ at: ago(days), venue: 'The Met', city: 'New York', withIds: [], works: works.map(([artist, title]) => ({ artist, title })), ...more });
+const visit = (days, works = [], more = {}) => ({ id: `d${days}`, at: ago(days), venue: 'The Met', city: 'New York', withIds: [], works: works.map(([artist, title]) => ({ artist, title })), ...more });
 const brancusi = [['Constantin Brâncuși', 'A Muse'], ['Brancusi', 'Bird in Space'], ['Constantin Brancusi', 'Fish']];
 const people = (id) => ({ ben: 'Ben', cara: 'Cara' })[id];
 
@@ -80,6 +80,26 @@ test('the habit card shows the kind of art, or the usual day when that is unclea
   assert.deepEqual(artHabit([visit(4, munch.slice(1)), visit(11), visit(1)]), { kind: 'day', name: 'Saturday', count: 2 });
   assert.deepEqual(artHabit([visit(4, munch.slice(2)), visit(4)]), { kind: 'art', name: 'Expressionism', count: 1 });
   assert.equal(artHabit([visit(4), visit(1)]), undefined);
+});
+
+test('every number can show what is behind it', () => {
+  const list = [
+    visit(4, [['Delacroix', 'Tiger'], ['Someone', 'x']], { withIds: ['ben'] }),
+    visit(11, [['Eugène Delacroix', 'Tiger'], ['Eugène Delacroix', 'Liberty'], ['Théodore Géricault', 'Raft']], { withIds: ['ben'], venue: 'MoMA' }),
+    visit(18, [], { venue: 'Whitney' }),
+  ];
+  const ids = (behind) => behind.map((b) => (b.work === undefined ? b.visitId : `${b.visitId}/${b.work}`));
+  const facts = Object.fromEntries(funFacts(list, NOW, people).map((f) => [f.text, f]));
+  // The same work logged twice shows once, from the newer visit.
+  assert.deepEqual(ids(facts['In your French Romantic phase'].behind), ['d4/0', 'd11/1', 'd11/2']);
+  assert.deepEqual(ids(facts['Art buddy: Ben'].behind), ['d4', 'd11']);
+  assert.deepEqual(ids(facts['Favorite art day: Saturday'].behind), ['d4', 'd11', 'd18']);
+  assert.deepEqual(ids(facts['On a gallery hop'].behind), ['d4', 'd11', 'd18']);
+  const tops = topsOf(list);
+  assert.equal(behindCard(list, 'artist', tops.artist.name).length, tops.artist.count);
+  assert.equal(behindCard(list, 'genre', tops.genre.name).length, tops.genre.count);
+  assert.deepEqual(ids(behindCard(list, 'place', 'moma')), ['d11']);
+  assert.equal(behindCard(list, 'day', 'Saturday').length, 3);
 });
 
 test('the artist list is consistent', () => {
