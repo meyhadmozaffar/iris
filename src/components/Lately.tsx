@@ -111,7 +111,7 @@ function BehindSheet({ title, detail, behind, posts, onClose }: Opened & { posts
             style={styles.row}
             onPress={() => {
               onClose();
-              router.push(`/post/${visitId}`);
+              router.push(work ? `/post/${visitId}?photo=${work + 1}` : `/post/${visitId}`);
             }}
             accessibilityRole="button"
             accessibilityLabel={`${heading}, ${under}, ${meta}`}

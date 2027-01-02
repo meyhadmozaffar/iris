@@ -2,7 +2,7 @@
 
 ## What changed
 
-Tapping a card or the rotating line in Lately opens the works or visits it's based on. Tapping one of those opens the post. Visitors can do the same on someone else's profile.
+Tapping a card or the rotating line in Lately opens the works or visits it's based on. Tapping one of those opens the post, on the photo of that work. Visitors can do the same on someone else's profile.
 
 ![Lately, the works behind a phase, and the visits behind an art buddy](tap.png)
 
